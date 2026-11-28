@@ -43,6 +43,17 @@ class DataStoreUserSessionRepository @Inject constructor(
 
     override suspend fun getUserId(): UUID? = userId.first()
 
+    override suspend fun saveSession(serverUrl: String, userId: UUID, accessToken: String) {
+        userSessionDataStore.updateData {
+            it.copy(
+                url = serverUrl,
+                userId = userId,
+                accessToken = accessToken,
+                loggedIn = true
+            )
+        }
+    }
+
     override val isLoggedIn: Flow<Boolean> = session.map { it.loggedIn }.distinctUntilChanged()
 
     override suspend fun setLoggedIn(isLoggedIn: Boolean) {

@@ -15,6 +15,8 @@ interface UserSessionRepository {
     suspend fun getUserId(): UUID?
 
     val isLoggedIn: Flow<Boolean>
+    suspend fun saveSession(serverUrl: String, userId: UUID, accessToken: String)
+
     suspend fun setLoggedIn(isLoggedIn: Boolean)
     suspend fun logout()
 

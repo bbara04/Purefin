@@ -43,7 +43,7 @@ class JellyfinAuthenticationRepository @Inject constructor(
         return try {
             val authResult = jellyfinApiClient.authenticate(url = url, username = username, password = password)
                 ?: return false
-            saveAuthenticationResult(authResult)
+            saveAuthenticationResult(url, authResult)
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Login failed")
             false
@@ -54,20 +54,22 @@ class JellyfinAuthenticationRepository @Inject constructor(
         return try {
             val authResult = jellyfinApiClient.authenticateWithQuickConnect(url = url, secret = secret)
                 ?: return false
-            saveAuthenticationResult(authResult)
+            saveAuthenticationResult(url, authResult)
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Quick Connect login failed")
             false
         }
     }
 
-    private suspend fun saveAuthenticationResult(authResult: AuthenticationResult): Boolean {
+    private suspend fun saveAuthenticationResult(url: String, authResult: AuthenticationResult): Boolean {
         val token = authResult.accessToken ?: return false
         val userId = authResult.user?.id ?: return false
 
-        userSessionRepository.setAccessToken(accessToken = token)
-        userSessionRepository.setUserId(userId)
-        userSessionRepository.setLoggedIn(true)
+        userSessionRepository.saveSession(
+            serverUrl = url.trim(),
+            userId = userId,
+            accessToken = token
+        )
         return true
     }
 

@@ -87,7 +87,6 @@ class JellyfinApiClient @Inject constructor(
         val serverUrl = userSessionRepository.serverUrl.first().trim()
         val accessToken = userSessionRepository.accessToken.first().trim()
         if (serverUrl.isBlank() || accessToken.isBlank()) {
-            userSessionRepository.setLoggedIn(false)
             return false
         }
         api.update(baseUrl = serverUrl, accessToken = accessToken)
