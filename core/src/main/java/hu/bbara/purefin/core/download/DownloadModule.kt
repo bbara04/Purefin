@@ -13,6 +13,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
+import androidx.media3.exoplayer.scheduler.Requirements
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -68,13 +69,15 @@ object DownloadModule {
         cache: SimpleCache,
         okHttpDataSourceFactory: OkHttpDataSource.Factory
     ): DownloadManager {
-        return DownloadManager(
+        val downloadManager = DownloadManager(
             context,
             StandaloneDatabaseProvider(context),
             cache,
             okHttpDataSourceFactory,
             Executors.newFixedThreadPool(2)
         )
+        downloadManager.requirements = Requirements(Requirements.NETWORK)
+        return downloadManager
     }
 
     @Provides

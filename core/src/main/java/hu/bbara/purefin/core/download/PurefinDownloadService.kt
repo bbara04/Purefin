@@ -4,18 +4,28 @@ import android.app.Notification
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.media3.common.util.NotificationUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.scheduler.PlatformScheduler
 import androidx.media3.exoplayer.scheduler.Scheduler
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import hu.bbara.purefin.core.data.OfflineMediaManager
 import hu.bbara.purefin.core.download.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.util.UUID
 
 @OptIn(UnstableApi::class)
 class PurefinDownloadService : DownloadService(
@@ -31,6 +41,7 @@ class PurefinDownloadService : DownloadService(
     interface DownloadServiceEntryPoint {
         fun downloadManager(): DownloadManager
         fun downloadNotificationHelper(): DownloadNotificationHelper
+        fun offlineMediaManager(): OfflineMediaManager
     }
 
     private val entryPoint: DownloadServiceEntryPoint by lazy {
@@ -39,6 +50,23 @@ class PurefinDownloadService : DownloadService(
 
     private var lastBytesDownloaded: Long = 0L
     private var lastUpdateTimeMs: Long = 0L
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var terminalStateListener: TerminalStateListener? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        terminalStateListener = TerminalStateListener().also {
+            entryPoint.downloadManager().addListener(it)
+        }
+    }
+
+    override fun onDestroy() {
+        terminalStateListener?.let { entryPoint.downloadManager().removeListener(it) }
+        terminalStateListener = null
+        serviceScope.cancel()
+        super.onDestroy()
+    }
 
     override fun getDownloadManager(): DownloadManager = entryPoint.downloadManager()
 
@@ -105,7 +133,59 @@ class PurefinDownloadService : DownloadService(
             .build()
     }
 
-    override fun getScheduler(): Scheduler? = null
+    override fun getScheduler(): Scheduler = PlatformScheduler(this, JOB_ID)
+
+    /** Posts a completed or failed notification and removes the offline row of failed downloads. */
+    private inner class TerminalStateListener : DownloadManager.Listener {
+        override fun onDownloadChanged(
+            downloadManager: DownloadManager,
+            download: Download,
+            finalException: Exception?
+        ) {
+            val helper = entryPoint.downloadNotificationHelper()
+            val title = download.request.data
+                ?.toString(Charsets.UTF_8)
+                ?.takeIf { it.isNotBlank() }
+            val notification = when (download.state) {
+                Download.STATE_COMPLETED -> helper.buildDownloadCompletedNotification(
+                    this@PurefinDownloadService,
+                    android.R.drawable.stat_sys_download_done,
+                    null,
+                    title
+                )
+                Download.STATE_FAILED -> {
+                    removeOfflineRow(download.request.id)
+                    helper.buildDownloadFailedNotification(
+                        this@PurefinDownloadService,
+                        android.R.drawable.stat_notify_error,
+                        null,
+                        title
+                    )
+                }
+                else -> return
+            }
+            // Offset from the foreground notification id so each download keeps its own notification.
+            NotificationUtil.setNotification(
+                this@PurefinDownloadService,
+                FOREGROUND_NOTIFICATION_ID + 1 + download.request.id.hashCode(),
+                notification
+            )
+        }
+    }
+
+    private fun removeOfflineRow(contentId: String) {
+        val mediaId = runCatching { UUID.fromString(contentId) }.getOrNull() ?: return
+        val offlineMediaManager = entryPoint.offlineMediaManager()
+        serviceScope.launch {
+            try {
+                offlineMediaManager.deleteMovie(mediaId)
+                offlineMediaManager.deleteEpisodeAndCleanup(mediaId)
+                offlineMediaManager.deleteSubtitles(mediaId)
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to remove offline row of failed download $contentId")
+            }
+        }
+    }
 
     private fun formatSpeed(bytesPerSec: Long): String {
         if (bytesPerSec <= 0) return ""
@@ -119,6 +199,8 @@ class PurefinDownloadService : DownloadService(
     companion object {
         private const val FOREGROUND_NOTIFICATION_ID = 1
         private const val DOWNLOAD_CHANNEL_ID = "purefin_downloads"
+        private const val JOB_ID = 1
+        private const val TAG = "PurefinDownloadService"
 
         fun sendAddDownload(context: Context, request: DownloadRequest) {
             sendAddDownload(
