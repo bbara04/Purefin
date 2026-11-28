@@ -77,6 +77,7 @@ internal fun TvQualitySelectionButton(
         contentDescription = "Quality",
         onClick = onClick,
         enabled = enabled,
+        label = if (enabled) null else "No quality options",
         modifier = modifier
     )
 }
@@ -92,6 +93,7 @@ internal fun TvAudioSelectionButton(
         contentDescription = "Audio",
         onClick = onClick,
         enabled = enabled,
+        label = if (enabled) null else "No audio tracks",
         modifier = modifier
     )
 }
@@ -107,6 +109,7 @@ internal fun TvSubtitlesSelectionButton(
         contentDescription = "Subtitles",
         onClick = onClick,
         enabled = enabled,
+        label = if (enabled) null else "No subtitles available",
         modifier = modifier
     )
 }
