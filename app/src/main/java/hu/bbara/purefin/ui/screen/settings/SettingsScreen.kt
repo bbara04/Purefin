@@ -232,6 +232,7 @@ private fun <T> DropdownSettingOptionItem(
             title = option.title,
             value = it,
             options = option.options,
+            label = option.label,
             onValueChange = { value -> viewModel.set(option, value) }
         )
     }

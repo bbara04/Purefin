@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.bbara.purefin.R
-import hu.bbara.purefin.core.data.SmartDownloadStore
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.feature.content.series.SeriesViewModel
 import hu.bbara.purefin.core.image.ArtworkKind
@@ -90,7 +89,8 @@ fun SeriesScreen(
         val seriesDownloadState = viewModel.seriesDownloadState.collectAsStateWithLifecycle().value
         val seasonDownloadState = viewModel.seasonDownloadState.collectAsStateWithLifecycle().value
         val isSmartDownloadEnabled = viewModel.isSmartDownloadEnabled.collectAsStateWithLifecycle().value
-        var smartDownloadCount by remember { mutableStateOf(SmartDownloadStore.DEFAULT_SMART_DOWNLOAD_COUNT) }
+        val smartDownloadDefaultCount = viewModel.smartDownloadDefaultCount.collectAsStateWithLifecycle().value
+        var smartDownloadCount by remember { mutableStateOf(smartDownloadDefaultCount) }
         val smartDownloadCountOptions = remember { listOf(1, 3, 5, 10, 15) }
         var showSmartDownloadCountSheet by remember { mutableStateOf(false) }
 
@@ -110,6 +110,7 @@ fun SeriesScreen(
                     viewModel.downloadSeries(seriesData)
 
                 SeriesDownloadOption.SMART -> {
+                    smartDownloadCount = smartDownloadDefaultCount
                     showSmartDownloadCountSheet = true
                 }
 

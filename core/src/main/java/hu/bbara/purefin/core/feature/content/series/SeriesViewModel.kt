@@ -12,6 +12,8 @@ import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Series
 import kotlinx.coroutines.CancellationException
@@ -37,6 +39,7 @@ class SeriesViewModel @Inject constructor(
     private val navigationManager: NavigationManager,
     private val mediaDownloadManager: MediaDownloadController,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _series = MutableStateFlow<SeriesDto?>(null)
@@ -62,6 +65,14 @@ class SeriesViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val smartDownloadDefaultCount: StateFlow<Int> = settingsRepository
+        .value(SettingsOptions.smartDownloadDefaultCount)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            SettingsOptions.smartDownloadDefaultCount.defaultValue
+        )
 
     private val _loadFailed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()

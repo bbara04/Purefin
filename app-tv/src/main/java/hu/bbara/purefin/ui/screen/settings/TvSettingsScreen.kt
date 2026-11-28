@@ -203,6 +203,7 @@ private fun <T> TvDropdownSettingOptionItem(
             title = option.title,
             value = it,
             options = option.options,
+            label = option.label,
             onValueChange = { value -> viewModel.set(option, value) },
             modifier = modifier
         )
@@ -268,6 +269,7 @@ private fun <T> TvDropdownSettingItem(
     value: T,
     options: List<T>,
     onValueChange: (T) -> Unit,
+    label: (T) -> String,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -278,7 +280,7 @@ private fun <T> TvDropdownSettingItem(
             onClick = { expanded = true },
             trailingContent = {
                 TvText(
-                    text = value.toString(),
+                    text = label(value),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -289,7 +291,7 @@ private fun <T> TvDropdownSettingItem(
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.toString()) },
+                    text = { Text(label(option)) },
                     onClick = {
                         expanded = false
                         onValueChange(option)

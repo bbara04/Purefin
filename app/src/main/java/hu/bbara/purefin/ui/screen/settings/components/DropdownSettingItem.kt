@@ -25,6 +25,7 @@ fun <T> DropdownSettingItem(
     value: T,
     options: List<T>,
     onValueChange: (T) -> Unit,
+    label: (T) -> String = { it.toString() },
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -37,7 +38,7 @@ fun <T> DropdownSettingItem(
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         OutlinedTextField(
-            value = value.toString(),
+            value = label(value),
             onValueChange = {},
             readOnly = true,
             label = { Text(title) },
@@ -55,7 +56,7 @@ fun <T> DropdownSettingItem(
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.toString()) },
+                    text = { Text(label(option)) },
                     onClick = {
                         expanded = false
                         onValueChange(option)
