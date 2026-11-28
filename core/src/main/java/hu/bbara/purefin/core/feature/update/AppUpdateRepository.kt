@@ -31,6 +31,7 @@ class AppUpdateRepository @Inject constructor(
             releaseNotes = manifest.releaseNotes,
             apkUrl = manifest.apkUrl,
             manifestUrl = manifestUrl,
+            sha256 = manifest.sha256,
             currentVersionCode = appVersionProvider.versionCode,
             currentVersionName = appVersionProvider.versionName
         )
@@ -55,5 +56,6 @@ private data class AppUpdateManifest(
     val versionCode: Long,
     val versionName: String? = null,
     val apkUrl: String,
-    val releaseNotes: String? = null
+    val releaseNotes: String? = null,
+    val sha256: String? = null
 )

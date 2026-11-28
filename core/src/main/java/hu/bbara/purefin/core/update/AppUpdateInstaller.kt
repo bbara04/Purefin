@@ -18,7 +18,9 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import timber.log.Timber
 import java.io.File
+import java.security.MessageDigest
 import javax.inject.Inject
 
 class AndroidAppUpdateInstaller @Inject constructor(
@@ -35,7 +37,7 @@ class AndroidAppUpdateInstaller @Inject constructor(
 
         val apkFile = withContext(Dispatchers.IO) {
             downloadApk(update)
-                .also { validateApk(it) }
+                .also { validateApk(it, update) }
         }
 
         withContext(Dispatchers.IO) {
@@ -49,6 +51,9 @@ class AndroidAppUpdateInstaller @Inject constructor(
     private fun downloadApk(update: AppUpdateInfo): File {
         val apkUrl = update.manifestUrl.toHttpUrl().resolve(update.apkUrl)
             ?: throw IllegalStateException("APK URL invalid")
+        if (!apkUrl.isHttps) {
+            throw IllegalStateException("Update URL must use HTTPS")
+        }
         val request = Request.Builder()
             .url(apkUrl)
             .build()
@@ -61,6 +66,9 @@ class AndroidAppUpdateInstaller @Inject constructor(
             if (!response.isSuccessful) {
                 throw IllegalStateException("APK download failed: HTTP ${response.code}")
             }
+            if (!response.request.url.isHttps) {
+                throw IllegalStateException("Update URL must use HTTPS")
+            }
             val body = response.body ?: throw IllegalStateException("APK download empty")
             body.byteStream().use { input ->
                 apkFile.outputStream().use { output ->
@@ -72,9 +80,49 @@ class AndroidAppUpdateInstaller @Inject constructor(
         return apkFile
     }
 
-    private fun validateApk(apkFile: File) {
-        appContext.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
-            ?: throw IllegalStateException("Downloaded file is not a valid APK")
+    private fun validateApk(apkFile: File, update: AppUpdateInfo) {
+        try {
+            val packageInfo = appContext.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+                ?: throw IllegalStateException("Downloaded file is not a valid APK")
+            if (packageInfo.packageName != appContext.packageName) {
+                throw IllegalStateException("Update APK is for a different app")
+            }
+            val apkVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                packageInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                packageInfo.versionCode.toLong()
+            }
+            if (apkVersionCode != update.versionCode) {
+                throw IllegalStateException("Update APK version does not match the update feed")
+            }
+            if (apkVersionCode <= update.currentVersionCode) {
+                throw IllegalStateException("Update APK is not newer than the installed version")
+            }
+
+            val expectedSha256 = update.sha256?.trim()?.takeIf { it.isNotEmpty() }
+            if (expectedSha256 == null) {
+                Timber.w("Update feed has no sha256, skipping checksum verification")
+            } else if (!sha256(apkFile).equals(expectedSha256, ignoreCase = true)) {
+                throw IllegalStateException("Update APK checksum mismatch")
+            }
+        } catch (e: Exception) {
+            apkFile.delete()
+            throw e
+        }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun commitInstallSession(apkFile: File, versionCode: Long) {
