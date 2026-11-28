@@ -8,6 +8,7 @@ import hu.bbara.purefin.model.Media
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.model.Series
 import kotlinx.serialization.Serializable
+import java.time.Instant
 import java.util.UUID
 
 @Serializable
@@ -30,7 +31,10 @@ data class CachedMovie(
     val format: String,
     val synopsis: String,
     val imageUrlPrefix: String,
-    val cast: List<CachedCastMember> = emptyList()
+    val cast: List<CachedCastMember> = emptyList(),
+    val favorite: Boolean = false,
+    val dateAddedEpochMillis: Long? = null,
+    val communityRating: Float? = null,
 )
 
 @Serializable
@@ -43,7 +47,10 @@ data class CachedSeries(
     val imageUrlPrefix: String,
     val unwatchedEpisodeCount: Int,
     val seasonCount: Int,
-    val cast: List<CachedCastMember> = emptyList()
+    val cast: List<CachedCastMember> = emptyList(),
+    val favorite: Boolean = false,
+    val dateAddedEpochMillis: Long? = null,
+    val communityRating: Float? = null,
 )
 
 @Serializable
@@ -161,6 +168,9 @@ fun Movie.toCachedMovie() = CachedMovie(
     synopsis = synopsis,
     imageUrlPrefix = imageUrlPrefix,
     cast = cast.map { it.toCachedCastMember() },
+    favorite = favorite,
+    dateAddedEpochMillis = dateAdded?.toEpochMilli(),
+    communityRating = communityRating,
 )
 
 fun CachedMovie.toMovie(): Movie? {
@@ -179,6 +189,9 @@ fun CachedMovie.toMovie(): Movie? {
         synopsis = synopsis,
         imageUrlPrefix = imageUrlPrefix,
         cast = cast.map { it.toCastMember() },
+        favorite = favorite,
+        dateAdded = dateAddedEpochMillis?.let { Instant.ofEpochMilli(it) },
+        communityRating = communityRating,
     )
 }
 
@@ -192,6 +205,9 @@ fun Series.toCachedSeries() = CachedSeries(
     unwatchedEpisodeCount = unwatchedEpisodeCount,
     seasonCount = seasonCount,
     cast = cast.map { it.toCachedCastMember() },
+    favorite = favorite,
+    dateAddedEpochMillis = dateAdded?.toEpochMilli(),
+    communityRating = communityRating,
 )
 
 fun CachedSeries.toSeries(): Series? {
@@ -208,6 +224,9 @@ fun CachedSeries.toSeries(): Series? {
         seasonCount = seasonCount,
         seasons = emptyList(),
         cast = cast.map { it.toCastMember() },
+        favorite = favorite,
+        dateAdded = dateAddedEpochMillis?.let { Instant.ofEpochMilli(it) },
+        communityRating = communityRating,
     )
 }
 

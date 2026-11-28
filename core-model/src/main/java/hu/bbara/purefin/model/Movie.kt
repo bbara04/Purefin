@@ -1,5 +1,6 @@
 package hu.bbara.purefin.model
 
+import java.time.Instant
 import java.util.UUID
 
 data class Movie(
@@ -16,4 +17,6 @@ data class Movie(
     val imageUrlPrefix: String,
     val cast: List<CastMember>,
     val favorite: Boolean = false,
+    val dateAdded: Instant? = null,
+    val communityRating: Float? = null,
 )

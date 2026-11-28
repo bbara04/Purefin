@@ -17,6 +17,7 @@ import org.jellyfin.sdk.model.api.CollectionType
 import org.jellyfin.sdk.model.api.PersonKind
 import timber.log.Timber
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
@@ -81,6 +82,8 @@ fun BaseItemDto.toMovie(serverUrl: String): Movie? {
         imageUrlPrefix = ImageUrlBuilder.toPrefixImageUrl(url = serverUrl, itemId = id),
         cast = toCastMembers(serverUrl),
         favorite = userData?.isFavorite == true,
+        dateAdded = dateCreated?.toInstant(ZoneOffset.UTC),
+        communityRating = communityRating,
     )
 }
 
@@ -101,6 +104,8 @@ fun BaseItemDto.toSeries(serverUrl: String): Series? {
         seasons = emptyList(),
         cast = toCastMembers(serverUrl),
         favorite = userData?.isFavorite == true,
+        dateAdded = dateCreated?.toInstant(ZoneOffset.UTC),
+        communityRating = communityRating,
     )
 }
 

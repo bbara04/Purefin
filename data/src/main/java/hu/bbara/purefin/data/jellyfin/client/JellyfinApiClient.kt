@@ -246,7 +246,7 @@ class JellyfinApiClient @Inject constructor(
                 userId = getUserId(),
                 enableImages = true,
                 parentId = libraryId,
-                fields = defaultItemFields + ItemFields.OVERVIEW,
+                fields = defaultItemFields + ItemFields.OVERVIEW + ItemFields.DATE_CREATED,
                 enableUserData = true,
                 includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
                 recursive = true,

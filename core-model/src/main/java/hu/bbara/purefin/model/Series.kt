@@ -1,5 +1,6 @@
 package hu.bbara.purefin.model
 
+import java.time.Instant
 import java.util.UUID
 
 /** Pre-v15 shared id of the synthetic uncategorized season; only kept for the DB migration. */
@@ -26,6 +27,8 @@ data class Series(
     val uncategorizedEpisodes: List<Episode> = emptyList(),
     val cast: List<CastMember>,
     val favorite: Boolean = false,
+    val dateAdded: Instant? = null,
+    val communityRating: Float? = null,
 ) {
 
     /**
