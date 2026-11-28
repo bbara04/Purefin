@@ -4,6 +4,7 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
 import hu.bbara.purefin.core.data.PlaybackProgressReporter
 import hu.bbara.purefin.core.data.PlaybackReportContext
+import hu.bbara.purefin.core.download.MediaDownloadController
 import hu.bbara.purefin.core.player.model.MetadataState
 import hu.bbara.purefin.core.player.model.PlaybackProgressSnapshot
 import hu.bbara.purefin.core.player.model.PlaybackStateSnapshot
@@ -28,6 +29,7 @@ class ProgressManager @Inject constructor(
     private val playbackProgressReporter: PlaybackProgressReporter,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
     private val pendingPlaybackProgressRepository: PendingPlaybackProgressRepository,
+    private val mediaDownloadController: MediaDownloadController,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
@@ -118,7 +120,10 @@ class ProgressManager @Inject constructor(
                 }
                 when {
                     isStart -> playbackProgressReporter.reportPlaybackStart(itemId, ticks, reportContext)
-                    isStop -> playbackProgressReporter.reportPlaybackStopped(itemId, ticks, reportContext)
+                    isStop -> {
+                        playbackProgressReporter.reportPlaybackStopped(itemId, ticks, reportContext)
+                        syncSmartDownloads(itemId)
+                    }
                     else -> playbackProgressReporter.reportPlaybackProgress(itemId, ticks, isPaused, reportContext)
                 }
                 Timber.tag(TAG).d("${if (isStart) "Start" else if (isStop) "Stop" else "Progress"}: $itemId at ${positionMs}ms, paused=$isPaused")
@@ -127,6 +132,19 @@ class ProgressManager @Inject constructor(
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Report failed")
                 savePendingProgress(itemId, ticks, runtimeTicks)
+            }
+        }
+    }
+
+    /** Runs outside the player scope so closing the player does not cancel the sync. */
+    private fun syncSmartDownloads(itemId: UUID) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                mediaDownloadController.syncSmartDownloadsForEpisode(itemId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Smart download sync after playback failed")
             }
         }
     }
@@ -154,6 +172,7 @@ class ProgressManager @Inject constructor(
                     reportContext?.let {
                         try {
                             playbackProgressReporter.reportPlaybackStopped(itemId, ticks, it)
+                            syncSmartDownloads(itemId)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {

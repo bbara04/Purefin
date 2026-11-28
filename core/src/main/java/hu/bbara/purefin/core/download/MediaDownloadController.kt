@@ -18,4 +18,7 @@ interface MediaDownloadController {
     suspend fun deleteSmartDownloads(seriesId: UUID)
     fun isSmartDownloadEnabled(seriesId: UUID): Flow<Boolean>
     suspend fun syncSmartDownloads()
+
+    /** Syncs the smart downloads of the episode's series, if it has smart downloads enabled. */
+    suspend fun syncSmartDownloadsForEpisode(episodeId: UUID)
 }

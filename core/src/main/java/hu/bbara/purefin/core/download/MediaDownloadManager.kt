@@ -297,6 +297,17 @@ class MediaDownloadManager @Inject constructor(
         }
     }
 
+    override suspend fun syncSmartDownloadsForEpisode(episodeId: UUID) {
+        withContext(Dispatchers.IO) {
+            if (smartDownloadStore.getEnabledSeriesIds().isEmpty()) return@withContext
+            val seriesId = downloadMediaSourceResolver.getEpisodeSeriesId(episodeId) ?: return@withContext
+            if (seriesId !in smartDownloadStore.getEnabledSeriesIds()) return@withContext
+            val count = smartDownloadStore.getCount(seriesId)
+                ?: SmartDownloadStore.DEFAULT_SMART_DOWNLOAD_COUNT
+            syncSmartDownloadsForSeries(seriesId, count)
+        }
+    }
+
     private suspend fun syncSmartDownloadsForSeries(seriesId: UUID, count: Int) {
         withContext(Dispatchers.IO) {
             // 1. Get currently downloaded episodes for this series; only SMART ones are managed here

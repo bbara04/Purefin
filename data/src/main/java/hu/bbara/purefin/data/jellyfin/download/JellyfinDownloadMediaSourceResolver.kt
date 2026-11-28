@@ -85,6 +85,10 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
         return jellyfinApiClient.getItemInfo(episodeId)?.userData?.played == true
     }
 
+    override suspend fun getEpisodeSeriesId(episodeId: UUID): UUID? {
+        return jellyfinApiClient.getItemInfo(episodeId)?.seriesId
+    }
+
     override suspend fun getEpisodeWatchedAt(episodeId: UUID): Instant? {
         val userData = jellyfinApiClient.getItemInfo(episodeId)?.userData ?: return null
         if (userData.played != true) return null

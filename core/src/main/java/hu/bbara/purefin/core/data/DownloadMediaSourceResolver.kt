@@ -13,6 +13,9 @@ interface DownloadMediaSourceResolver {
     suspend fun resolveEpisodeDownload(episodeId: UUID): EpisodeDownloadSource?
     suspend fun isEpisodeWatched(episodeId: UUID): Boolean
 
+    /** Series id of an episode, or null if the item is not an episode. */
+    suspend fun getEpisodeSeriesId(episodeId: UUID): UUID?
+
     /** When the episode was played to completion, or null if it is not watched. */
     suspend fun getEpisodeWatchedAt(episodeId: UUID): Instant?
     suspend fun getUnwatchedEpisodeIds(
