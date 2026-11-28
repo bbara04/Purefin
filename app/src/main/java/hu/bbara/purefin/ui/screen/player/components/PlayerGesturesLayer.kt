@@ -5,8 +5,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.player.helper.HorizontalSeekGestureHelper
 import kotlin.math.abs
@@ -39,11 +41,12 @@ fun PlayerGesturesLayer(
     val directionThresholdPx = with(density) { 20.dp.toPx() }
     val dragActive = remember { mutableStateOf(false) }
     val currentControlsVisible = rememberUpdatedState(controlsVisible)
+    val systemGestureInsets = WindowInsets.systemGestures
+    val layoutDirection = LocalLayoutDirection.current
 
     Box(
         modifier = modifier
-            .fillMaxWidth(0.90f)
-            .fillMaxHeight(0.90f)
+            .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { if (!dragActive.value) onTap() },
@@ -70,6 +73,16 @@ fun PlayerGesturesLayer(
                         // Swipe gestures are disabled while the controls overlay is visible.
                         // Tap gestures (single/double tap) are still handled by the
                         // pointerInput block above.
+                        return@awaitEachGesture
+                    }
+
+                    val isInSystemGestureArea =
+                        down.position.x < systemGestureInsets.getLeft(this, layoutDirection) ||
+                            down.position.x > size.width - systemGestureInsets.getRight(this, layoutDirection) ||
+                            down.position.y < systemGestureInsets.getTop(this) ||
+                            down.position.y > size.height - systemGestureInsets.getBottom(this)
+                    if (isInSystemGestureArea) {
+                        // Leave edge swipes to the system (back, home, notification shade).
                         return@awaitEachGesture
                     }
 
