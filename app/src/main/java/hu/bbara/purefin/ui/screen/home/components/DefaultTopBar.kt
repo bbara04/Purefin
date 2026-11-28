@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.navigation.HOME_SEARCH_SHARED_BOUNDS_KEY
 import hu.bbara.purefin.navigation.LocalNavSharedAnimatedVisibilityScope
@@ -48,16 +49,29 @@ fun DefaultTopBar(
     leftActions: (@Composable RowScope.() -> Unit)? = null,
     rightActions: (@Composable RowScope.() -> Unit)? = null,
     withIcon: Boolean = true,
+    title: String? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null
 ) {
     val scheme = MaterialTheme.colorScheme
 
     TopAppBar(
         title = {
-            if (withIcon) {
-                PurefinLogo(
-                    modifier = Modifier.size(56.dp),
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (withIcon) {
+                    PurefinLogo(
+                        modifier = Modifier.size(56.dp),
+                    )
+                }
+                if (title != null) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         },
         navigationIcon = {

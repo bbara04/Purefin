@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.bbara.purefin.core.Offline
 import hu.bbara.purefin.core.data.LocalMediaRepository
+import hu.bbara.purefin.core.data.SmartDownloadStore
 import hu.bbara.purefin.core.download.MediaDownloadController
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
@@ -12,6 +13,7 @@ import hu.bbara.purefin.core.model.EpisodeUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
 import hu.bbara.purefin.core.model.SeriesUiModel
+import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.core.navigation.MovieDto
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
@@ -28,6 +30,7 @@ class DownloadsViewModel @Inject constructor(
     @param:Offline private val offlineCatalogReader: LocalMediaRepository,
     private val navigationManager: NavigationManager,
     private val downloadManager: MediaDownloadController,
+    private val smartDownloadStore: SmartDownloadStore,
 ) : ViewModel() {
 
     fun onMovieSelected(movieId: UUID) {
@@ -35,6 +38,19 @@ class DownloadsViewModel @Inject constructor(
             Route.MovieRoute(
                 MovieDto(id = movieId, offline = true)
         ))
+    }
+
+    fun onEpisodeSelected(episode: EpisodeUiModel) {
+        navigationManager.navigate(
+            Route.EpisodeRoute(
+                EpisodeDto(
+                    id = episode.id,
+                    seasonId = episode.seasonId,
+                    seriesId = episode.seriesId,
+                    offline = true,
+                )
+            )
+        )
     }
 
     fun onSeriesSelected(seriesId: UUID) {
@@ -50,25 +66,39 @@ class DownloadsViewModel @Inject constructor(
     private val activeDownloadsMap = downloadManager.observeActiveDownloads()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Offline items with saved content available, excluding items that are only currently in progress. */
+    /** Downloaded movies, and downloaded episodes grouped by series in season/episode order. */
     val downloads = combine(
         offlineCatalogReader.movies,
         offlineCatalogReader.series,
         offlineCatalogReader.episodes,
         activeDownloadsMap,
     ) { movies, series, episodes, inProgress ->
-        movies.values
-            .filter { it.id.toString() !in inProgress }
-            .map { DownloadedItem(media = MovieUiModel(it)) } +
-        series.values.filter { series ->
-            episodes.values.any { episode ->
-                episode.seriesId == series.id && episode.id.toString() !in inProgress
-            }
-        }.map {
-            DownloadedItem(
-                media = SeriesUiModel(it),
-            )
-        }
+        val downloadedEpisodes = episodes.values.filter { it.id.toString() !in inProgress }
+        DownloadedContent(
+            movies = movies.values
+                .filter { it.id.toString() !in inProgress }
+                .sortedBy { it.title }
+                .map { DownloadedMovie(media = MovieUiModel(it)) },
+            series = downloadedEpisodes
+                .groupBy { it.seriesId }
+                .map { (seriesId, seriesEpisodes) ->
+                    val smartIds = smartDownloadStore.getSmartEpisodeIds(seriesId)
+                    DownloadedSeries(
+                        seriesId = seriesId,
+                        name = series[seriesId]?.name ?: seriesEpisodes.first().seriesName,
+                        episodes = seriesEpisodes
+                            .sortedWith(compareBy({ it.seasonIndex }, { it.index }))
+                            .map {
+                                DownloadedEpisode(
+                                    media = EpisodeUiModel(it),
+                                    title = "S${it.seasonIndex.toString().padStart(2, '0')}xE${it.index.toString().padStart(2, '0')} : ${it.title}",
+                                    isSmart = it.id in smartIds,
+                                )
+                            }
+                    )
+                }
+                .sortedBy { it.name },
+        )
     }
 
     /** Items currently being downloaded with their progress. */

@@ -28,6 +28,7 @@ fun DownloadsScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             DefaultTopBar(
+                title = "Downloads",
                 rightActions = {
                     if (!isOnline) {
                         DefaultTopBarTextButton(
@@ -48,6 +49,7 @@ fun DownloadsScreen(
         }
     ) { innerPadding ->
         DownloadsContent(
+            onBrowse = if (isOnline) ({ onTabSelected(0) }) else null,
             modifier = Modifier.padding(innerPadding)
         )
     }
