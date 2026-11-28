@@ -12,6 +12,7 @@ import hu.bbara.purefin.core.data.NetworkMonitor
 import hu.bbara.purefin.core.data.OfflineMediaManager
 import hu.bbara.purefin.core.data.PlayableMediaRepository
 import hu.bbara.purefin.core.data.PlaybackMediaItemTag
+import hu.bbara.purefin.core.data.PlaybackMethod
 import hu.bbara.purefin.core.data.PlaybackReportContext
 import hu.bbara.purefin.core.data.UserSessionRepository
 import hu.bbara.purefin.core.download.MediaDownloadController
@@ -111,7 +112,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
         val mediaItem = if (downloadedMediaItem == null) {
             getMediaItem(baseItem, playbackSource)
         } else {
-            getDownloadedMediaItem(baseItem, downloadedMediaItem)
+            getDownloadedMediaItem(baseItem, downloadedMediaItem, playbackSource)
         }
         val resumePositionMs = calculateResumePosition(baseItem, playbackSource.mediaSource)
         val preferenceMediaId = when (baseItem.type) {
@@ -165,7 +166,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
                     title = movie.title,
                     subtitle = null,
                     artworkUrl = ImageUrlBuilder.finishImageUrl(movie.imageUrlPrefix, ArtworkKind.PRIMARY),
-                    playbackReportContext = null,
+                    playbackReportContext = offlinePlaybackReportContext(mediaId),
                     subtitleConfigurations = subtitleConfigurations,
                 ),
                 resumePositionMs = calculateOfflineResumePosition(movie.progress, movie.runtime, movie.watched),
@@ -184,7 +185,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
                     title = episode.title,
                     subtitle = episode.seasonEpisodeLabel(),
                     artworkUrl = ImageUrlBuilder.finishImageUrl(episode.imageUrlPrefix, ArtworkKind.PRIMARY),
-                    playbackReportContext = null,
+                    playbackReportContext = offlinePlaybackReportContext(mediaId),
                     subtitleConfigurations = subtitleConfigurations,
                 ),
                 resumePositionMs = calculateOfflineResumePosition(episode.progress, episode.runtime, episode.watched),
@@ -227,6 +228,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
     private suspend fun getDownloadedMediaItem(
         baseItem: BaseItemDto,
         downloadedMediaItem: MediaItem,
+        playbackSource: PlaybackSource,
     ): MediaItem = withContext(Dispatchers.IO) {
         val mediaId = baseItem.id
         val baseItem = jellyfinApiClient.getItemInfo(mediaId)
@@ -240,11 +242,19 @@ class DefaultPlayableMediaRepository @Inject constructor(
             title = baseItem?.name ?: "Unknown",
             subtitle = seasonEpisodeLabel(baseItem),
             artworkUrl = artworkUrl,
-            // TODO
-            playbackReportContext = null,
+            playbackReportContext = playbackSource.playbackReportContext,
             subtitleConfigurations = subtitleConfigurations,
         )
     }
+
+    // No media source id is stored offline; Jellyfin uses the item id as the default media source id.
+    private fun offlinePlaybackReportContext(mediaId: UUID) = PlaybackReportContext(
+        playMethod = PlaybackMethod.DIRECT_PLAY,
+        mediaSourceId = mediaId.toString().replace("-", ""),
+        audioStreamIndex = null,
+        subtitleStreamIndex = null,
+        playSessionId = null,
+    )
 
     private suspend fun getMediaSegments(mediaId: UUID): List<MediaSegment> {
         val mediaSegments = jellyfinApiClient.getMediaSegments(mediaId)
