@@ -29,6 +29,10 @@
     <string name="home_menu_checking_updates">Checking updates...</string>
     <string name="home_menu_check_updates">Check for updates</string>
     <string name="home_menu_settings">Settings</string>
+    <string name="home_menu_switch_account">Switch account</string>
+    <string name="account_switcher_title">Switch account</string>
+    <string name="account_switcher_add">Add account</string>
+    <string name="account_switcher_current">Current account</string>
     <string name="home_menu_logout">Logout</string>
     <string name="common_cast">Cast</string>
     <string name="common_more">More</string>

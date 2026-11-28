@@ -15,6 +15,10 @@
     <string name="tv_app_nav_search">Search</string>
     <string name="tv_app_nav_settings">Settings</string>
     <string name="tv_settings_title">Settings</string>
+    <string name="tv_settings_switch_account">Switch account</string>
+    <string name="tv_account_switcher_add">Add account</string>
+    <string name="tv_account_switcher_current">Current</string>
+    <string name="tv_account_switcher_close">Close</string>
     <string name="tv_settings_back_description">Back</string>
     <string name="tv_home_continue_watching_title">Continue Watching</string>
     <string name="tv_home_next_up_title">Next Up</string>

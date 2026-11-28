@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.Text as TvText
+import hu.bbara.purefin.core.feature.account.AccountSwitcherViewModel
 import hu.bbara.purefin.core.feature.settings.SettingsViewModel
 import hu.bbara.purefin.core.settings.BooleanSetting
 import hu.bbara.purefin.core.settings.DropdownSetting
@@ -60,8 +64,10 @@ import java.util.Locale
 fun TvSettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     onBack: () -> Unit = viewModel::onBack,
+    accountViewModel: AccountSwitcherViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
+    var showAccountDialog by remember { mutableStateOf(false) }
     val settingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val initialFocusKey = settingGroups
@@ -73,6 +79,13 @@ fun TvSettingsScreen(
         viewModel.snackbarMessages.collect { message ->
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
+    }
+
+    if (showAccountDialog) {
+        TvAccountSwitcherDialog(
+            viewModel = accountViewModel,
+            onDismiss = { showAccountDialog = false }
+        )
     }
 
     Scaffold(
@@ -120,8 +133,73 @@ fun TvSettingsScreen(
                     }
                 }
             }
+
+            item(key = "switch_account") {
+                TvVoidSettingItem(
+                    title = stringResource(R.string.tv_settings_switch_account),
+                    onClick = {
+                        accountViewModel.seedCurrentAccount()
+                        showAccountDialog = true
+                    }
+                )
+                HorizontalDivider()
+            }
         }
     }
+}
+
+@Composable
+private fun TvAccountSwitcherDialog(
+    viewModel: AccountSwitcherViewModel,
+    onDismiss: () -> Unit
+) {
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val isSwitching by viewModel.isSwitching.collectAsStateWithLifecycle()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tv_settings_switch_account)) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(accounts, key = { it.account.id }) { item ->
+                    TvSettingRow(
+                        title = "${item.account.userName} · ${item.account.serverName ?: item.account.serverUrl}",
+                        onClick = {
+                            if (item.isCurrent) {
+                                onDismiss()
+                            } else if (!isSwitching) {
+                                viewModel.switchTo(item.account, onDone = onDismiss)
+                            }
+                        },
+                        trailingContent = {
+                            if (item.isCurrent) {
+                                TvText(
+                                    text = stringResource(R.string.tv_account_switcher_current),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    )
+                }
+                item {
+                    TvSettingRow(
+                        title = stringResource(R.string.tv_account_switcher_add),
+                        onClick = {
+                            if (!isSwitching) {
+                                onDismiss()
+                                viewModel.addAccount()
+                            }
+                        }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.tv_account_switcher_close))
+            }
+        }
+    )
 }
 
 @Composable

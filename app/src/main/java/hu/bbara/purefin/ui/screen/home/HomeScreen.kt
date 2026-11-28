@@ -35,6 +35,7 @@ fun HomeScreen(
     isCheckingForUpdates: Boolean,
     onSettingsClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onSwitchAccountClick: () -> Unit = {},
     onSearchClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
     selectedTab: Int,
@@ -57,6 +58,7 @@ fun HomeScreen(
                 isCheckingForUpdates = isCheckingForUpdates,
                 onSettingsClick = onSettingsClick,
                 onLogoutClick = onLogoutClick,
+                onSwitchAccountClick = onSwitchAccountClick,
                 scrollBehavior = topBarScrollBehavior
             )
         },

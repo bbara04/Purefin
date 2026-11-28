@@ -38,6 +38,7 @@ import hu.bbara.purefin.core.feature.browse.home.AppViewModel
 import hu.bbara.purefin.core.feature.update.AppUpdateInfo
 import hu.bbara.purefin.core.feature.update.AppUpdateViewModel
 import hu.bbara.purefin.navigation.LocalNavigationManager
+import hu.bbara.purefin.ui.screen.account.AccountSwitcherSheet
 import hu.bbara.purefin.ui.screen.download.DownloadsScreen
 import hu.bbara.purefin.ui.screen.home.HomeScreen
 import hu.bbara.purefin.ui.screen.libraries.LibrariesScreen
@@ -64,6 +65,7 @@ fun AppScreen(
     val navigationManager = LocalNavigationManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showAccountSheet by remember { mutableStateOf(false) }
 
     @Suppress("UNCHECKED_CAST")
     val backStack = rememberNavBackStack(AppTabRoute.Home) as NavBackStack<AppTabRoute>
@@ -125,6 +127,7 @@ fun AppScreen(
                 isCheckingForUpdates = isCheckingForUpdates,
                 onSettingsClick = viewModel::openSettings,
                 onLogoutClick = { showLogoutDialog = true },
+                onSwitchAccountClick = { showAccountSheet = true },
                 onSearchClick = viewModel::openSearch,
                 snackbarHostState = snackbarHostState,
                 selectedTab = selectedTab,
@@ -186,6 +189,10 @@ fun AppScreen(
             onAccept = updateViewModel::acceptUpdate,
             onDecline = updateViewModel::declineUpdate
         )
+    }
+
+    if (showAccountSheet) {
+        AccountSwitcherSheet(onDismiss = { showAccountSheet = false })
     }
 
     if (showLogoutDialog) {

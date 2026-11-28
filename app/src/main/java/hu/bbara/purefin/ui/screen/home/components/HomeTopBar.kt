@@ -23,6 +23,7 @@ fun HomeTopBar(
     isCheckingForUpdates: Boolean,
     onSettingsClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onSwitchAccountClick: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     var isProfileMenuExpanded by remember { mutableStateOf(false) }
@@ -53,6 +54,13 @@ fun HomeTopBar(
                     onClick = {
                         isProfileMenuExpanded = false
                         onSettingsClick()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.home_menu_switch_account)) },
+                    onClick = {
+                        isProfileMenuExpanded = false
+                        onSwitchAccountClick()
                     }
                 )
                 DropdownMenuItem(
