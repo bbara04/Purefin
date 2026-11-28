@@ -42,13 +42,18 @@ class JellyfinWebSocketService @Inject constructor(
             combine(
                 userSessionRepository.isLoggedIn,
                 networkMonitor.isOnline,
-            ) { loggedIn, online -> loggedIn && online }
+                userSessionRepository.serverUrl,
+                userSessionRepository.userId,
+            ) { loggedIn, online, serverUrl, userId ->
+                // Keyed by server + user so an account switch re-subscribes on the new session.
+                if (loggedIn && online) serverUrl to userId else null
+            }
                 .distinctUntilChanged()
                 // collectLatest cancels the previous body on every new active
                 // value, so a logout / connectivity flap really tears down the
                 // in-flight subscription instead of leaving it running.
                 .collectLatest { active ->
-                    if (!active) return@collectLatest
+                    if (active == null) return@collectLatest
                     while (currentCoroutineContext().isActive) {
                         try {
                             listenForUserDataChanges()
