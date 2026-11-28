@@ -27,6 +27,20 @@
     <string name="tv_movie_audio_subtitles_info">ENG • Subtitles ENG</string>
     <string name="tv_library_error_message">This library is empty or could not be loaded.</string>
     <string name="tv_player_skip_segment_description">Skip segment</string>
+    <string name="tv_player_skip">Skip</string>
+    <string name="tv_player_skip_intro">Skip intro</string>
+    <string name="tv_player_skip_credits">Skip credits</string>
+    <string name="tv_player_skip_recap">Skip recap</string>
+    <string name="tv_player_skip_preview">Skip preview</string>
+    <string name="tv_player_queue_empty">No items in queue</string>
+    <plurals name="tv_player_queue_count">
+        <item quantity="one">%1$d item in queue</item>
+        <item quantity="other">%1$d items in queue</item>
+    </plurals>
+    <plurals name="tv_series_season_count">
+        <item quantity="one">%1$d Season</item>
+        <item quantity="other">%1$d Seasons</item>
+    </plurals>
     <string name="tv_player_playing_description">Playing</string>
     <string name="tv_player_paused_description">Paused</string>
     <string name="tv_player_queue_empty_hint">Add something to the queue to browse it here.</string>

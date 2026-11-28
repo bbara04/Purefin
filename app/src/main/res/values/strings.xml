@@ -51,6 +51,18 @@
     <string name="series_select_season">Select Season</string>
     <string name="series_select_season_content_description">Select season</string>
     <string name="series_episode_subtitle">Episode %1$s • %2$s</string>
+    <plurals name="series_episode_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <plurals name="series_season_count">
+        <item quantity="one">%1$d Season</item>
+        <item quantity="other">%1$d Seasons</item>
+    </plurals>
+    <plurals name="series_smart_downloads_on_count">
+        <item quantity="one">Smart Downloads on · %1$d episode</item>
+        <item quantity="other">Smart Downloads on · %1$d episodes</item>
+    </plurals>
     <string name="downloads_empty_title">No downloads yet</string>
     <string name="downloads_empty_message">Download movies and episodes to watch them offline.</string>
     <string name="downloads_browse_library">Browse library</string>

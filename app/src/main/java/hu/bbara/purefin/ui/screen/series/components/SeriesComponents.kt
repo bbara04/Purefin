@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -285,8 +286,9 @@ internal fun SmartDownloadCountSheet(
     }
 }
 
+@Composable
 private fun episodeCountLabel(count: Int): String =
-    if (count == 1) "$count episode" else "$count episodes"
+    pluralStringResource(R.plurals.series_episode_count, count, count)
 
 @Composable
 private fun DownloadOptionRow(

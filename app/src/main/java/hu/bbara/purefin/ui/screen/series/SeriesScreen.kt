@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -143,6 +144,11 @@ fun SeriesScreen(
         )
 
         if (showSmartDownloadCountSheet) {
+            val smartDownloadsOnText = pluralStringResource(
+                R.plurals.series_smart_downloads_on_count,
+                smartDownloadCount,
+                smartDownloadCount
+            )
             SmartDownloadCountSheet(
                 countOptions = smartDownloadCountOptions,
                 selectedCount = smartDownloadCount,
@@ -152,9 +158,7 @@ fun SeriesScreen(
                     requestNotificationPermission {
                         viewModel.enableSmartDownload(seriesData.id, smartDownloadCount)
                         coroutineScope.launch {
-                            snackbarHostState.showSnackbar(
-                                "Smart Downloads on · $smartDownloadCount ${if (smartDownloadCount == 1) "episode" else "episodes"}"
-                            )
+                            snackbarHostState.showSnackbar(smartDownloadsOnText)
                         }
                     }
                 },
@@ -305,6 +309,7 @@ private fun SeriesScreenInternal(
     }
 }
 
+@Composable
 private fun Series.toMediaDetailScaffoldUiModel(
     selectedSeason: Season?,
     nextUpEpisode: Episode?,
@@ -318,7 +323,10 @@ private fun Series.toMediaDetailScaffoldUiModel(
     title = name,
     titleFontSize = 30.sp,
     titleLineHeight = 36.sp,
-    metadataItems = listOf(year, "$seasonCount Seasons"),
+    metadataItems = listOf(
+        year,
+        pluralStringResource(R.plurals.series_season_count, seasonCount, seasonCount)
+    ),
     actions = selectedSeason?.let {
         val seriesWatched = unwatchedEpisodeCount == 0
         val playButtonText = mediaPlayButtonText(nextUpEpisode?.progress, nextUpEpisode?.watched)

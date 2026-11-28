@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,7 +75,10 @@ internal const val SeriesNextUpEpisodeCardTag = "series-next-up-episode-card"
 @Composable
 internal fun TvSeriesMetaChips(series: Series) {
     MediaMetadataFlowRow(
-        items = listOf(series.year, "${series.seasonCount} Seasons")
+        items = listOf(
+            series.year,
+            pluralStringResource(R.plurals.tv_series_season_count, series.seasonCount, series.seasonCount)
+        )
     )
 }
 

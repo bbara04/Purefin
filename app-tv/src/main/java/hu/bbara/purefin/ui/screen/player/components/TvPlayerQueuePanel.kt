@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,9 +78,8 @@ internal fun TvPlayerQueuePanel(
         initialFirstVisibleItemIndex = (entryIndex - 1).coerceAtLeast(0)
     )
     val queueCountLabel = when (uiState.queue.size) {
-        0 -> "No items in queue"
-        1 -> "1 item in queue"
-        else -> "${uiState.queue.size} items in queue"
+        0 -> stringResource(R.string.tv_player_queue_empty)
+        else -> pluralStringResource(R.plurals.tv_player_queue_count, uiState.queue.size, uiState.queue.size)
     }
 
     // Focus the current item once when the panel opens; later queue emissions must not steal focus.

@@ -351,12 +351,13 @@ internal fun TvPlayerTimeRow(
     }
 }
 
+@Composable
 internal fun tvSkipSegmentLabel(segmentType: SegmentType?): String = when (segmentType) {
-    SegmentType.INTRO -> "Skip intro"
-    SegmentType.OUTRO -> "Skip credits"
-    SegmentType.RECAP -> "Skip recap"
-    SegmentType.PREVIEW -> "Skip preview"
-    else -> "Skip"
+    SegmentType.INTRO -> stringResource(R.string.tv_player_skip_intro)
+    SegmentType.OUTRO -> stringResource(R.string.tv_player_skip_credits)
+    SegmentType.RECAP -> stringResource(R.string.tv_player_skip_recap)
+    SegmentType.PREVIEW -> stringResource(R.string.tv_player_skip_preview)
+    else -> stringResource(R.string.tv_player_skip)
 }
 
 private fun handleExpandPlaylistKey(
