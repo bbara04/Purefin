@@ -58,6 +58,7 @@ fun AppScreen(
     val isCheckingConnection by viewModel.isCheckingConnection.collectAsStateWithLifecycle()
     val isCheckingForUpdates by updateViewModel.isCheckingForUpdates.collectAsStateWithLifecycle()
     val availableUpdate by updateViewModel.availableUpdate.collectAsStateWithLifecycle()
+    val updateError by updateViewModel.updateError.collectAsStateWithLifecycle()
     val navigationManager = LocalNavigationManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -180,6 +181,7 @@ fun AppScreen(
     availableUpdate?.let { update ->
         UpdateAvailableDialog(
             update = update,
+            error = updateError,
             onAccept = updateViewModel::acceptUpdate,
             onDecline = updateViewModel::declineUpdate
         )
@@ -230,6 +232,7 @@ private fun Map<String, Any>.appTabIndex(): Int =
 @Composable
 private fun UpdateAvailableDialog(
     update: AppUpdateInfo,
+    error: String?,
     onAccept: () -> Unit,
     onDecline: () -> Unit
 ) {
@@ -251,11 +254,19 @@ private fun UpdateAvailableDialog(
                     )
                     Text(releaseNotes)
                 }
+                if (error != null) {
+                    Text(
+                        text = "Update failed: $error",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 16.dp)
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = onAccept) {
-                Text("Install")
+                Text(if (error != null) "Retry" else "Install")
             }
         },
         dismissButton = {

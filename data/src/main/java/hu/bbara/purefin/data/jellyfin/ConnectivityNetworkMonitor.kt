@@ -43,6 +43,8 @@ class ConnectivityNetworkMonitor @Inject constructor(
         androidConnected && serverReachable
     }.distinctUntilChanged()
 
+    // This is an app-scoped @Singleton, so the callback is registered once and intentionally
+    // lives for the whole process lifetime (no unregister needed).
     init {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {

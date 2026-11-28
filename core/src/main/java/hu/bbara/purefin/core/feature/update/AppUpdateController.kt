@@ -5,6 +5,7 @@ import hu.bbara.purefin.core.settings.SettingGroup
 import hu.bbara.purefin.core.settings.SettingOption
 import hu.bbara.purefin.core.settings.SettingsGroupProvider
 import hu.bbara.purefin.core.settings.VoidSetting
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,9 @@ class AppUpdateController @Inject constructor(
 
     private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
     val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
+    private val _updateError = MutableStateFlow<String?>(null)
+    val updateError: StateFlow<String?> = _updateError.asStateFlow()
 
     private val _snackbarMessages = MutableSharedFlow<String>()
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
@@ -95,17 +99,23 @@ class AppUpdateController @Inject constructor(
             return
         }
 
-        _availableUpdate.value = null
+        _updateError.value = null
         try {
-            _snackbarMessages.emit(appUpdateInstaller.installUpdate(update))
+            val message = appUpdateInstaller.installUpdate(update)
+            // The prompt stays until the installer has handed off, so a failure can be retried.
+            _availableUpdate.value = null
+            _snackbarMessages.emit(message)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            _snackbarMessages.emit(e.message ?: "Update install failed")
+            _updateError.value = e.message ?: "Update install failed"
         } finally {
             installMutex.unlock()
         }
     }
 
     fun declineUpdate() {
+        _updateError.value = null
         _availableUpdate.value = null
     }
 

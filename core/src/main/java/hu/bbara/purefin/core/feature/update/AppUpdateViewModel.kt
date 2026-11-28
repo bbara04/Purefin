@@ -17,6 +17,8 @@ class AppUpdateViewModel @Inject constructor(
 
     val availableUpdate: StateFlow<AppUpdateInfo?> = appUpdateController.availableUpdate
 
+    val updateError: StateFlow<String?> = appUpdateController.updateError
+
     val snackbarMessages: SharedFlow<String> = appUpdateController.snackbarMessages
 
     fun checkForUpdates(showUpToDateMessage: Boolean = true) {
