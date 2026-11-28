@@ -41,6 +41,13 @@ object MediaDatabaseModule {
                 "CREATE TABLE IF NOT EXISTS `smart_download_episodes` (`seriesId` TEXT NOT NULL, " +
                     "`episodeId` TEXT NOT NULL, PRIMARY KEY(`seriesId`, `episodeId`))"
             )
+            // Before this version every offline episode of a smart series was managed by smart sync,
+            // so tag them as SMART to keep watched-cleanup and the episode count working after upgrade.
+            db.execSQL(
+                "INSERT OR IGNORE INTO `smart_download_episodes` (`seriesId`, `episodeId`) " +
+                    "SELECT e.`seriesId`, e.`id` FROM `episodes` e " +
+                    "INNER JOIN `smart_downloads` s ON s.`seriesId` = e.`seriesId`"
+            )
         }
     }
 
