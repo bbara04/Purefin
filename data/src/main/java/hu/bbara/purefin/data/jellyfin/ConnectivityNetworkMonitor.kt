@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
@@ -32,6 +34,7 @@ class ConnectivityNetworkMonitor @Inject constructor(
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
     private val isAndroidConnected = MutableStateFlow(connectivityManager.isCurrentlyConnected())
     private val isServerReachable = MutableStateFlow(true)
+    private val probeMutex = Mutex()
 
     override val isOnline: Flow<Boolean> = combine(
         isAndroidConnected,
@@ -69,7 +72,8 @@ class ConnectivityNetworkMonitor @Inject constructor(
         return updateServerReachability()
     }
 
-    private suspend fun updateServerReachability(): Boolean {
+    // Serialized so a stale probe (e.g. started before login, with no session yet) cannot overwrite a newer result.
+    private suspend fun updateServerReachability(): Boolean = probeMutex.withLock {
         val reachable = try {
             withTimeoutOrNull(SERVER_CHECK_TIMEOUT_MS) {
                 jellyfinApiClient.probeServer()
@@ -81,7 +85,7 @@ class ConnectivityNetworkMonitor @Inject constructor(
             false
         }
         isServerReachable.value = reachable
-        return reachable
+        reachable
     }
 
     private fun ConnectivityManager.isCurrentlyConnected(): Boolean {

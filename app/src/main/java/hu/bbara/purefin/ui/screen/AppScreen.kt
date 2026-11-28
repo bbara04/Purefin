@@ -33,6 +33,7 @@ import hu.bbara.purefin.navigation.LocalNavigationManager
 import hu.bbara.purefin.ui.screen.download.DownloadsScreen
 import hu.bbara.purefin.ui.screen.home.HomeScreen
 import hu.bbara.purefin.ui.screen.libraries.LibrariesScreen
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 
 @Composable
@@ -62,6 +63,8 @@ fun AppScreen(
 
     LaunchedEffect(isOnline, currentRoute, backStack) {
         if (!isOnline && currentRoute != AppTabRoute.Downloads) {
+            // Ignore transient offline states (startup/login probes) before leaving Home.
+            delay(OFFLINE_REDIRECT_DELAY_MS)
             backStack.clear()
             backStack.add(AppTabRoute.Downloads)
         }
@@ -272,3 +275,4 @@ private fun LogoutDialog(
 }
 
 private const val APP_TAB_INDEX_METADATA = "app_tab_index"
+private const val OFFLINE_REDIRECT_DELAY_MS = 3_000L
