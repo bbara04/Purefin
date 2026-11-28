@@ -127,28 +127,45 @@ class InMemoryLocalMediaRepository @Inject constructor(
     }
 
     fun upsertMovies(movies: List<Movie>) {
-        moviesState.update { current -> current + movies.associateBy { it.id } }
+        moviesState.update { current ->
+            current + movies.associateBy { it.id }.mapValues { (id, movie) ->
+                val existingCast = current[id]?.cast.orEmpty()
+                if (movie.cast.isEmpty() && existingCast.isNotEmpty()) movie.copy(cast = existingCast) else movie
+            }
+        }
     }
 
     fun upsertSeries(series: List<Series>) {
         seriesState.update { current ->
             current + series.associateBy { it.id }.mapValues { (id, newSeries) ->
                 val existing = current[id]
-                if (existing != null && existing.seasons.isNotEmpty() && newSeries.seasons.isEmpty()) {
-                    newSeries.copy(
+                val withCast = if (existing != null && newSeries.cast.isEmpty()) {
+                    newSeries.copy(cast = existing.cast)
+                } else {
+                    newSeries
+                }
+                if (existing != null && existing.seasons.isNotEmpty() && withCast.seasons.isEmpty()) {
+                    withCast.copy(
                         seasons = existing.seasons,
                         uncategorizedEpisodes = existing.uncategorizedEpisodes,
                     )
                 } else {
-                    newSeries
+                    withCast
                 }
             }
         }
     }
 
     fun upsertEpisodes(episodes: List<Episode>) {
-        episodesState.update { current -> current + episodes.associateBy { it.id } }
+        episodesState.update { current -> current + withExistingCast(current, episodes) }
     }
+
+    // List endpoints do not return the cast, so keep what a detail screen already loaded.
+    private fun withExistingCast(current: Map<UUID, Episode>, episodes: List<Episode>): Map<UUID, Episode> =
+        episodes.associateBy { it.id }.mapValues { (id, episode) ->
+            val existingCast = current[id]?.cast.orEmpty()
+            if (episode.cast.isEmpty() && existingCast.isNotEmpty()) episode.copy(cast = existingCast) else episode
+        }
 
     override suspend fun loadSeasons(seriesId: UUID) = singleFlight.run("LocalMedia:loadSeasons:$seriesId") {
         try {
@@ -233,7 +250,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     current + (updatedSeries.id to updatedSeries)
                 }
                 episodesState.update { current ->
-                    current + (categorizedEpisodes + uncategorizedEpisodes).associateBy { it.id }
+                    current + withExistingCast(current, categorizedEpisodes + uncategorizedEpisodes)
                 }
             } catch (error: CancellationException) {
                 throw error
