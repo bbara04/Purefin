@@ -8,6 +8,7 @@ import hu.bbara.purefin.core.data.MediaMetadataUpdater
 import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
 import hu.bbara.purefin.core.model.SeriesUiModel
+import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.core.navigation.MovieDto
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
@@ -66,6 +67,19 @@ class LibraryViewModel @Inject constructor(
                 Route.SeriesRoute(
                     SeriesDto(
                         id = seriesId,
+                    )
+            ))
+        }
+    }
+
+    fun onEpisodeSelected(seriesId: UUID, seasonId: UUID, episodeId: UUID) {
+        viewModelScope.launch {
+            navigationManager.navigate(
+                Route.EpisodeRoute(
+                    EpisodeDto(
+                        id = episodeId,
+                        seasonId = seasonId,
+                        seriesId = seriesId
                     )
             ))
         }

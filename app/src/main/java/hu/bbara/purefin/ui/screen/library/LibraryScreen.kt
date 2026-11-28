@@ -97,7 +97,7 @@ internal fun LibraryPosterGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(libraryItems, key = { item -> item.id }) { item ->
-                val popupActions = remember {
+                val popupActions = remember(item, onMarkAsWatched) {
                     buildList {
                         if (item is MovieUiModel || item is EpisodeUiModel || item is SeriesUiModel) {
                             add(MediaAction(name = "Mark as watched") { onMarkAsWatched(item, true) })
@@ -114,7 +114,7 @@ internal fun LibraryPosterGrid(
                         when (item) {
                             is MovieUiModel -> viewModel.onMovieSelected(item.id)
                             is SeriesUiModel -> viewModel.onSeriesSelected(item.id)
-                            is EpisodeUiModel -> Unit
+                            is EpisodeUiModel -> viewModel.onEpisodeSelected(item.seriesId, item.seasonId, item.id)
                         }
                     },
                     popupActions = popupActions,
