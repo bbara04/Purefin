@@ -8,25 +8,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.player.model.PlayerUiState
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlayerLoadingErrorEndCardContent(
     uiState: PlayerUiState,
@@ -40,24 +39,12 @@ fun PlayerLoadingErrorEndCardContent(
     cardSpacing: Dp = 12.dp,
     backgroundAlpha: Float = 0.9f,
     bufferIndicatorSize: Dp = 40.dp,
-    bufferIndicatorStrokeWidth: Dp = 4.dp,
     headlineStyle: TextStyle = MaterialTheme.typography.bodyLarge
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier = modifier) {
         AnimatedVisibility(visible = uiState.isBuffering && (showBufferWhileError || uiState.error == null)) {
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.5f)
-            ) {
-                CircularProgressIndicator(
-                    color = scheme.primary,
-                    strokeWidth = bufferIndicatorStrokeWidth,
-                    modifier = Modifier
-                        .padding(12.dp)
-                        .size(bufferIndicatorSize)
-                )
-            }
+            ContainedLoadingIndicator(modifier = Modifier.size(bufferIndicatorSize))
         }
 
         AnimatedVisibility(visible = uiState.error != null) {

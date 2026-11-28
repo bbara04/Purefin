@@ -24,7 +24,6 @@ fun PlayerLoadingErrorEndCard(
         modifier = modifier,
         showBufferWhileError = true,
         bufferIndicatorSize = 48.dp,
-        bufferIndicatorStrokeWidth = 5.dp,
         headlineStyle = MaterialTheme.typography.bodyLarge
     )
 }
