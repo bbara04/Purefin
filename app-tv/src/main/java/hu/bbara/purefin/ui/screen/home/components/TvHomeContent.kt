@@ -10,16 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.model.LibraryUiModel
@@ -28,6 +31,8 @@ import java.util.UUID
 
 internal const val TvHomeInitialFocusTag = "tv-home-initial-focus-item"
 internal const val TvHomeContentViewportTag = "tv-home-content-viewport"
+private const val TvHomeContinueWatchingRowKey = "tv-home-continue-watching"
+private const val TvHomeNextUpRowKey = "tv-home-next-up"
 
 @Composable
 fun TvHomeContent(
@@ -47,11 +52,32 @@ fun TvHomeContent(
     val hasVisibleContent = hasContinueWatching || hasNextUp
     val hasInitialFocusableItem = hasContinueWatching || hasNextUp || hasLibraryItems
     val initialFocusRequester = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     var initialFocusApplied by remember { mutableStateOf(false) }
+    // Survives navigation so returning from a detail screen refocuses the row that was left.
+    var lastFocusedRowKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val rowKeys = buildList {
+        if (hasContinueWatching) add(TvHomeContinueWatchingRowKey)
+        if (hasNextUp) add(TvHomeNextUpRowKey)
+        libraries.forEach { add(it.id.toString()) }
+    }
+    val restoredRowRequester = remember { FocusRequester() }
+    val restoredRowIndex = rowKeys.indexOf(lastFocusedRowKey)
+
+    fun rowModifier(rowKey: String): Modifier =
+        Modifier
+            .onFocusChanged { if (it.hasFocus) lastFocusedRowKey = rowKey }
+            .then(if (rowKey == lastFocusedRowKey) Modifier.focusRequester(restoredRowRequester) else Modifier)
 
     LaunchedEffect(hasInitialFocusableItem, initialFocusApplied) {
         if (!initialFocusApplied && hasInitialFocusableItem) {
-            initialFocusRequester.requestFocus()
+            if (restoredRowIndex >= 0) {
+                listState.scrollToItem(restoredRowIndex)
+                runCatching { restoredRowRequester.requestFocus() }
+                    .onFailure { initialFocusRequester.requestFocus() }
+            } else {
+                initialFocusRequester.requestFocus()
+            }
             initialFocusApplied = true
         }
     }
@@ -60,6 +86,7 @@ fun TvHomeContent(
         LocalBringIntoViewSpec provides tvHomeColumnBringIntoViewSpec(topOffsetPx)
     ) {
         LazyColumn(
+            state = listState,
             modifier = modifier
                 .fillMaxSize()
                 .focusRequester(initialFocusRequester),
@@ -70,6 +97,7 @@ fun TvHomeContent(
                 item(key = "tv-home-continue-watching") {
                     TvContinueWatchingSection(
                         items = continueWatching,
+                        modifier = rowModifier(TvHomeContinueWatchingRowKey),
                         onFocusedItem = onMediaFocused,
                         onMediaSelected = onMediaSelected,
                     )
@@ -80,6 +108,7 @@ fun TvHomeContent(
                 item(key = "tv-home-next-up") {
                     TvNextUpSection(
                         items = nextUp,
+                        modifier = rowModifier(TvHomeNextUpRowKey),
                         onFocusedItem = onMediaFocused,
                         onMediaSelected = onMediaSelected,
                     )
@@ -93,6 +122,7 @@ fun TvHomeContent(
                 TvLibraryPosterSection(
                     title = library.name,
                     items = libraryContent[library.id].orEmpty(),
+                    modifier = rowModifier(library.id.toString()),
                     onFocusedItem = onMediaFocused,
                     onMediaSelected = onMediaSelected
                 )

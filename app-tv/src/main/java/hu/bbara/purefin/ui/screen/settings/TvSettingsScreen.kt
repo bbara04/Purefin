@@ -1,7 +1,6 @@
 package hu.bbara.purefin.ui.screen.settings
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -31,12 +31,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
+import androidx.tv.material3.Text as TvText
 import hu.bbara.purefin.core.feature.settings.SettingsViewModel
 import hu.bbara.purefin.core.settings.BooleanSetting
 import hu.bbara.purefin.core.settings.DropdownSetting
@@ -55,6 +62,10 @@ fun TvSettingsScreen(
 ) {
     val settingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val initialFocusKey = settingGroups
+        .flatMap { it.options }
+        .firstOrNull { it is VoidSetting || it is BooleanSetting || it is DropdownSetting<*> }
+        ?.key
 
     LaunchedEffect(viewModel, context) {
         viewModel.snackbarMessages.collect { message ->
@@ -100,7 +111,8 @@ fun TvSettingsScreen(
                     item(key = option.key) {
                         TvSettingOptionItem(
                             option = option,
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            requestInitialFocus = option.key == initialFocusKey
                         )
                         HorizontalDivider()
                     }
@@ -113,7 +125,8 @@ fun TvSettingsScreen(
 @Composable
 private fun TvSettingOptionItem(
     option: SettingOption<*>,
-    viewModel: SettingsViewModel
+    viewModel: SettingsViewModel,
+    requestInitialFocus: Boolean
 ) {
     when (option) {
         is RangeSetting -> {
@@ -134,7 +147,8 @@ private fun TvSettingOptionItem(
                 TvBooleanSettingItem(
                     title = option.title,
                     value = it,
-                    onValueChange = { value -> viewModel.set(option, value) }
+                    onValueChange = { value -> viewModel.set(option, value) },
+                    modifier = Modifier.initialFocus(requestInitialFocus)
                 )
             }
         }
@@ -160,14 +174,16 @@ private fun TvSettingOptionItem(
         is VoidSetting -> {
             TvVoidSettingItem(
                 title = option.title,
-                onClick = { viewModel.onClick(option) }
+                onClick = { viewModel.onClick(option) },
+                modifier = Modifier.initialFocus(requestInitialFocus)
             )
         }
 
         is DropdownSetting<*> -> {
             TvDropdownSettingOptionItem(
                 option = option,
-                viewModel = viewModel
+                viewModel = viewModel,
+                modifier = Modifier.initialFocus(requestInitialFocus)
             )
         }
     }
@@ -176,7 +192,8 @@ private fun TvSettingOptionItem(
 @Composable
 private fun <T> TvDropdownSettingOptionItem(
     option: DropdownSetting<T>,
-    viewModel: SettingsViewModel
+    viewModel: SettingsViewModel,
+    modifier: Modifier = Modifier
 ) {
     val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
     value?.let {
@@ -184,7 +201,8 @@ private fun <T> TvDropdownSettingOptionItem(
             title = option.title,
             value = it,
             options = option.options,
-            onValueChange = { value -> viewModel.set(option, value) }
+            onValueChange = { value -> viewModel.set(option, value) },
+            modifier = modifier
         )
     }
 }
@@ -239,18 +257,7 @@ private fun TvVoidSettingItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 16.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge
-        )
-    }
+    TvSettingRow(title = title, onClick = onClick, modifier = modifier)
 }
 
 @Composable
@@ -264,24 +271,16 @@ private fun <T> TvDropdownSettingItem(
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(horizontal = 28.dp, vertical = 16.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        TvSettingRow(
+            title = title,
+            onClick = { expanded = true },
+            trailingContent = {
+                TvText(
+                    text = value.toString(),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        )
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
@@ -341,23 +340,18 @@ private fun TvBooleanSettingItem(
     onValueChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onValueChange(!value) }
-            .padding(horizontal = 28.dp, vertical = 16.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Switch(
-            checked = value,
-            onCheckedChange = onValueChange
-        )
-    }
+    TvSettingRow(
+        title = title,
+        onClick = { onValueChange(!value) },
+        modifier = modifier,
+        trailingContent = {
+            // The row handles the click, so the switch itself must not take focus.
+            Switch(
+                checked = value,
+                onCheckedChange = null
+            )
+        }
+    )
 }
 
 @Composable
@@ -379,4 +373,47 @@ private fun TvStringSettingItem(
             .fillMaxWidth()
             .padding(horizontal = 28.dp, vertical = 16.dp)
     )
+}
+
+@Composable
+private fun TvSettingRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null
+) {
+    val scheme = MaterialTheme.colorScheme
+    ListItem(
+        selected = false,
+        onClick = onClick,
+        headlineContent = {
+            TvText(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge
+            )
+        },
+        trailingContent = trailingContent,
+        colors = ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            contentColor = scheme.onSurface,
+            focusedContainerColor = scheme.primaryContainer,
+            focusedContentColor = scheme.onPrimaryContainer
+        ),
+        shape = ListItemDefaults.shape(shape = RoundedCornerShape(12.dp)),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    )
+}
+
+@Composable
+private fun Modifier.initialFocus(enabled: Boolean): Modifier {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(enabled) {
+        if (enabled) {
+            withFrameNanos { }
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
+    return if (enabled) focusRequester(focusRequester) else this
 }
