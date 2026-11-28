@@ -31,12 +31,25 @@ object MediaDatabaseModule {
         }
     }
 
+    private val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `smart_download_skips` (`seriesId` TEXT NOT NULL, " +
+                    "`episodeId` TEXT NOT NULL, PRIMARY KEY(`seriesId`, `episodeId`))"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `smart_download_episodes` (`seriesId` TEXT NOT NULL, " +
+                    "`episodeId` TEXT NOT NULL, PRIMARY KEY(`seriesId`, `episodeId`))"
+            )
+        }
+    }
+
     // Offline Database and DAOs
     @Provides
     @Singleton
     fun provideOfflineDatabase(@ApplicationContext context: Context): OfflineMediaDatabase =
         Room.databaseBuilder(context, OfflineMediaDatabase::class.java, "offline_media_database")
-            .addMigrations(MIGRATION_12_13)
+            .addMigrations(MIGRATION_12_13, MIGRATION_13_14)
             .fallbackToDestructiveMigration()
             .build()
 

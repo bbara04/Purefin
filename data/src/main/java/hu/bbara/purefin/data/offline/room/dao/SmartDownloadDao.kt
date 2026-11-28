@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import hu.bbara.purefin.data.offline.room.entity.SmartDownloadEntity
+import hu.bbara.purefin.data.offline.room.entity.SmartDownloadEpisodeEntity
+import hu.bbara.purefin.data.offline.room.entity.SmartDownloadSkipEntity
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -30,4 +32,25 @@ interface SmartDownloadDao {
 
     @Query("SELECT * FROM smart_downloads")
     fun observeAll(): Flow<List<SmartDownloadEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSkip(entity: SmartDownloadSkipEntity)
+
+    @Query("SELECT episodeId FROM smart_download_skips WHERE seriesId = :seriesId")
+    suspend fun getSkippedEpisodeIds(seriesId: UUID): List<UUID>
+
+    @Query("DELETE FROM smart_download_skips WHERE seriesId = :seriesId")
+    suspend fun deleteSkips(seriesId: UUID)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSmartEpisodes(entities: List<SmartDownloadEpisodeEntity>)
+
+    @Query("SELECT episodeId FROM smart_download_episodes WHERE seriesId = :seriesId")
+    suspend fun getSmartEpisodeIds(seriesId: UUID): List<UUID>
+
+    @Query("DELETE FROM smart_download_episodes WHERE episodeId = :episodeId")
+    suspend fun deleteSmartEpisode(episodeId: UUID)
+
+    @Query("DELETE FROM smart_download_episodes WHERE seriesId = :seriesId")
+    suspend fun deleteSmartEpisodes(seriesId: UUID)
 }

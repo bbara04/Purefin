@@ -158,6 +158,12 @@ class MediaDownloadManager @Inject constructor(
     }
 
     override suspend fun downloadEpisode(episodeId: UUID) {
+        // A user-initiated download is MANUAL, even if smart sync queued the episode earlier.
+        smartDownloadStore.unmarkSmartEpisode(episodeId)
+        queueEpisodeDownload(episodeId)
+    }
+
+    private suspend fun queueEpisodeDownload(episodeId: UUID) {
         withContext(Dispatchers.IO) {
             try {
                 val source = downloadMediaSourceResolver.resolveEpisodeDownload(episodeId) ?: run {
@@ -202,6 +208,30 @@ class MediaDownloadManager @Inject constructor(
 
     override suspend fun cancelEpisodeDownload(episodeId: UUID) {
         withContext(Dispatchers.IO) {
+            rememberSkippedEpisode(episodeId)
+            removeEpisodeDownload(episodeId)
+        }
+    }
+
+    /** Records a user-removed episode so smart sync does not queue it again. */
+    private suspend fun rememberSkippedEpisode(episodeId: UUID) {
+        try {
+            for (seriesId in smartDownloadStore.getEnabledSeriesIds()) {
+                if (offlineMediaManager.getEpisodesBySeries(seriesId).any { it.id == episodeId }) {
+                    smartDownloadStore.addSkippedEpisode(seriesId, episodeId)
+                    return
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Failed to record skipped smart download $episodeId")
+        }
+    }
+
+    private suspend fun removeEpisodeDownload(episodeId: UUID) {
+        withContext(Dispatchers.IO) {
+            smartDownloadStore.unmarkSmartEpisode(episodeId)
             PurefinDownloadService.sendRemoveDownload(context, episodeId.toString())
             try {
                 offlineMediaManager.deleteEpisodeAndCleanup(episodeId)
@@ -221,10 +251,11 @@ class MediaDownloadManager @Inject constructor(
 
     override suspend fun deleteSmartDownloads(seriesId: UUID) {
         withContext(Dispatchers.IO) {
+            val smartEpisodeIds = smartDownloadStore.getSmartEpisodeIds(seriesId)
             smartDownloadStore.disable(seriesId)
-            offlineMediaManager.getEpisodesBySeries(seriesId).forEach { episode ->
-                cancelEpisodeDownload(episode.id)
-            }
+            offlineMediaManager.getEpisodesBySeries(seriesId)
+                .filter { it.id in smartEpisodeIds }
+                .forEach { episode -> removeEpisodeDownload(episode.id) }
         }
     }
 
@@ -249,33 +280,42 @@ class MediaDownloadManager @Inject constructor(
 
     private suspend fun syncSmartDownloadsForSeries(seriesId: UUID, count: Int) {
         withContext(Dispatchers.IO) {
-            // 1. Get currently downloaded episodes for this series
+            // 1. Get currently downloaded episodes for this series; only SMART ones are managed here
             val downloadedEpisodes = offlineMediaManager.getEpisodesBySeries(seriesId)
+            val smartEpisodeIds = smartDownloadStore.getSmartEpisodeIds(seriesId)
 
-            // 2. Check watched status from server and delete watched downloads
-            val unwatchedDownloaded = mutableListOf<UUID>()
-            for (episode in downloadedEpisodes) {
-                if (downloadMediaSourceResolver.isEpisodeWatched(episode.id)) {
-                    Timber.tag(TAG).d("Smart download: removing watched episode ${episode.title}")
-                    cancelEpisodeDownload(episode.id)
-                } else {
-                    unwatchedDownloaded.add(episode.id)
+            // 2. Check watched status from server and delete watched smart downloads
+            val unwatchedSmartCount = downloadedEpisodes
+                .filter { it.id in smartEpisodeIds }
+                .count { episode ->
+                    val watched = downloadMediaSourceResolver.isEpisodeWatched(episode.id)
+                    if (watched) {
+                        Timber.tag(TAG).d("Smart download: removing watched episode ${episode.title}")
+                        removeEpisodeDownload(episode.id)
+                    }
+                    !watched
                 }
-            }
 
-            // 3. Find unwatched episodes not already downloaded
-            val needed = count - unwatchedDownloaded.size
+            // 3. Find unwatched episodes not already downloaded or removed by the user
+            val needed = count - unwatchedSmartCount
             if (needed <= 0) return@withContext
 
+            val excluded = downloadedEpisodes.map { it.id }.toSet() +
+                smartDownloadStore.getSkippedEpisodeIds(seriesId)
             val toDownload = downloadMediaSourceResolver.getUnwatchedEpisodeIds(
                 seriesId = seriesId,
-                excludedEpisodeIds = unwatchedDownloaded.toSet(),
+                excludedEpisodeIds = excluded,
                 limit = needed,
             )
 
             if (toDownload.isNotEmpty()) {
                 Timber.tag(TAG).d("Smart download: queuing ${toDownload.size} episodes for series $seriesId")
-                downloadEpisodes(toDownload)
+                smartDownloadStore.markSmartEpisodes(seriesId, toDownload)
+                coroutineScope {
+                    for (episodeId in toDownload) {
+                        launch { queueEpisodeDownload(episodeId) }
+                    }
+                }
             }
         }
     }

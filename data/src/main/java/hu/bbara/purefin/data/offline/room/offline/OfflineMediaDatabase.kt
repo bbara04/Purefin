@@ -15,6 +15,8 @@ import hu.bbara.purefin.data.offline.room.entity.MovieEntity
 import hu.bbara.purefin.data.offline.room.entity.SeasonEntity
 import hu.bbara.purefin.data.offline.room.entity.SeriesEntity
 import hu.bbara.purefin.data.offline.room.entity.SmartDownloadEntity
+import hu.bbara.purefin.data.offline.room.entity.SmartDownloadEpisodeEntity
+import hu.bbara.purefin.data.offline.room.entity.SmartDownloadSkipEntity
 import hu.bbara.purefin.data.offline.room.entity.SubtitleEntity
 
 @Database(
@@ -24,9 +26,11 @@ import hu.bbara.purefin.data.offline.room.entity.SubtitleEntity
         SeasonEntity::class,
         EpisodeEntity::class,
         SmartDownloadEntity::class,
+        SmartDownloadSkipEntity::class,
+        SmartDownloadEpisodeEntity::class,
         SubtitleEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 @TypeConverters(UuidConverters::class)
