@@ -24,7 +24,7 @@ fun BaseItemDto.toLibrary(serverUrl: String): Library? {
     return when (collectionType) {
         CollectionType.MOVIES -> Library(
             id = id,
-            name = name!!,
+            name = name ?: "Unknown",
             posterUrl = ImageUrlBuilder.toImageUrl(
                 url = serverUrl,
                 itemId = id,
@@ -36,7 +36,7 @@ fun BaseItemDto.toLibrary(serverUrl: String): Library? {
         )
         CollectionType.TVSHOWS -> Library(
             id = id,
-            name = name!!,
+            name = name ?: "Unknown",
             posterUrl = ImageUrlBuilder.toImageUrl(
                 url = serverUrl,
                 itemId = id,
@@ -60,13 +60,17 @@ fun BaseItemDto.toLibrary(serverUrl: String): Library? {
 
 private const val TAG = "BaseItemDtoConverter"
 
-fun BaseItemDto.toMovie(serverUrl: String): Movie {
+fun BaseItemDto.toMovie(serverUrl: String): Movie? {
+    val libraryId = parentId ?: run {
+        Timber.tag(TAG).w("Skipping movie without parentId: $id")
+        return null
+    }
     return Movie(
         id = id,
-        libraryId = parentId!!,
+        libraryId = libraryId,
         title = name ?: "Unknown title",
-        progress = userData!!.playedPercentage,
-        watched = userData!!.played,
+        progress = userData?.playedPercentage,
+        watched = userData?.played ?: false,
         year = productionYear?.toString() ?: premiereDate?.year?.toString().orEmpty(),
         rating = officialRating ?: "NR",
         runtime = formatRuntime(runTimeTicks),
@@ -77,29 +81,37 @@ fun BaseItemDto.toMovie(serverUrl: String): Movie {
     )
 }
 
-fun BaseItemDto.toSeries(serverUrl: String): Series {
+fun BaseItemDto.toSeries(serverUrl: String): Series? {
+    val libraryId = parentId ?: run {
+        Timber.tag(TAG).w("Skipping series without parentId: $id")
+        return null
+    }
     return Series(
         id = id,
-        libraryId = parentId!!,
+        libraryId = libraryId,
         name = name ?: "Unknown",
         synopsis = overview ?: "No synopsis available",
         year = productionYear?.toString() ?: premiereDate?.year?.toString().orEmpty(),
         imageUrlPrefix = ImageUrlBuilder.toPrefixImageUrl(url = serverUrl, itemId = id),
-        unwatchedEpisodeCount = userData!!.unplayedItemCount!!,
-        seasonCount = childCount!!,
+        unwatchedEpisodeCount = userData?.unplayedItemCount ?: 0,
+        seasonCount = childCount ?: 0,
         seasons = emptyList(),
         cast = emptyList(),
     )
 }
 
-fun BaseItemDto.toSeason(): Season {
+fun BaseItemDto.toSeason(): Season? {
+    val resolvedSeriesId = seriesId ?: run {
+        Timber.tag(TAG).w("Skipping season without seriesId: $id")
+        return null
+    }
     return Season(
         id = id,
-        seriesId = seriesId!!,
+        seriesId = resolvedSeriesId,
         name = name ?: "Unknown",
         index = indexNumber ?: 0,
-        unwatchedEpisodeCount = userData!!.unplayedItemCount!!,
-        episodeCount = childCount!!,
+        unwatchedEpisodeCount = userData?.unplayedItemCount ?: 0,
+        episodeCount = childCount ?: 0,
         episodes = emptyList(),
     )
 }

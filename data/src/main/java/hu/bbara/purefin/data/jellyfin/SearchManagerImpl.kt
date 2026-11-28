@@ -21,8 +21,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val TAG = "SearchManagerImpl"
 
 @Singleton
 class SearchManagerImpl @Inject constructor(
@@ -66,29 +69,37 @@ class SearchManagerImpl @Inject constructor(
     private suspend fun search(searchTerm: String, genres: Set<String>): List<SearchResult> {
         if (searchTerm.isNotEmpty()) {
             val searchBySearchTerm = jellyfinApiClient.searchBySearchTerm(searchTerm)
-            return searchBySearchTerm.map { it.toSearchResult() }
+            return searchBySearchTerm.mapNotNull { it.toSearchResult() }
         }
         if (genres.isNotEmpty()) {
             val searchByGenre = jellyfinApiClient.searchByGenre(genres)
-            return searchByGenre.map { it.toSearchResult() }
+            return searchByGenre.mapNotNull { it.toSearchResult() }
         }
         return emptyList()
     }
 
-    private suspend fun BaseItemDto.toSearchResult(): SearchResult {
+    private suspend fun BaseItemDto.toSearchResult(): SearchResult? {
+        val resultTitle = name ?: run {
+            Timber.tag(TAG).w("Skipping search result without name: $id")
+            return null
+        }
+        val mediaKind = when (type) {
+            BaseItemKind.MOVIE -> MediaKind.MOVIE
+            BaseItemKind.SERIES -> MediaKind.SERIES
+            else -> {
+                Timber.tag(TAG).w("Skipping search result with unsupported type $type: $id")
+                return null
+            }
+        }
         return SearchResult(
             id = id,
-            title = name!!,
+            title = resultTitle,
             posterUrl = ImageUrlBuilder.toImageUrl(
                 url = getServerUrl(),
                 itemId = id,
                 artworkKind = ArtworkKind.PRIMARY
             ),
-            type = when (type) {
-                BaseItemKind.MOVIE -> MediaKind.MOVIE
-                BaseItemKind.SERIES -> MediaKind.SERIES
-                else -> throw UnsupportedOperationException("Unsupported media type: $type")
-            }
+            type = mediaKind
         )
     }
 

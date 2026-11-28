@@ -36,13 +36,15 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
         val playbackSource = jellyfinPlaybackResolver.getPlaybackSource(movieId) ?: return@withContext null
         val itemInfo = jellyfinApiClient.getItemInfo(movieId) ?: return@withContext null
 
+        val movie = itemInfo.toMovie(serverUrl) ?: return@withContext null
+
         val subtitles = subtitleConfigurationMapper.extractExternalSubtitles(
             mediaSource = playbackSource.mediaSource,
             serverUrl = serverUrl,
         )
 
         MovieDownloadSource(
-            movie = itemInfo.toMovie(serverUrl),
+            movie = movie,
             playbackUrl = playbackSource.directPlayUrl,
             customCacheKey = playbackSource.downloadCustomCacheKey(movieId),
             subtitles = subtitles,

@@ -62,7 +62,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     Timber.tag(TAG).d("Item is not an movie: ${item.type}")
                     return@run
                 }
-                val movie = item.toMovie(serverUrl.first())
+                val movie = item.toMovie(serverUrl.first()) ?: return@run
                 moviesState.update { current -> current + (movie.id to movie) }
             }
         } catch (error: CancellationException) {
@@ -80,7 +80,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     Timber.tag(TAG).d("Item is not an series: ${item.type}")
                     return@run
                 }
-                val series = item.toSeries(serverUrl.first())
+                val series = item.toSeries(serverUrl.first()) ?: return@run
                 seriesState.update { current ->
                     val existing = current[series.id]
                     val merged = if (existing != null && existing.seasons.isNotEmpty() && series.seasons.isEmpty()) {
@@ -155,7 +155,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
 
             val existingSeasonsById = series.seasons.associateBy { it.id }
             val updatedSeries = series.copy(
-                seasons = jellyfinApiClient.getSeasons(seriesId).map { it.toSeason() }.map { fresh ->
+                seasons = jellyfinApiClient.getSeasons(seriesId).mapNotNull { it.toSeason() }.map { fresh ->
                     val existing = existingSeasonsById[fresh.id]
                     if (existing != null && existing.episodes.isNotEmpty()) {
                         fresh.copy(episodes = existing.episodes)

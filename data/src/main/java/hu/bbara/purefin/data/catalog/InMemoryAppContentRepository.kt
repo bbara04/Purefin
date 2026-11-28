@@ -240,11 +240,11 @@ class InMemoryAppContentRepository @Inject constructor(
             }
         return when (library.type) {
             LibraryKind.MOVIES -> library.copy(
-                movies = contentItem.map { it.toMovie(serverUrl()) },
+                movies = contentItem.mapNotNull { it.toMovie(serverUrl()) },
                 size = contentItem.size,
             )
             LibraryKind.SERIES -> library.copy(
-                series = contentItem.map { it.toSeries(serverUrl()) },
+                series = contentItem.mapNotNull { it.toSeries(serverUrl()) },
                 size = contentItem.size,
             )
         }
@@ -269,8 +269,13 @@ class InMemoryAppContentRepository @Inject constructor(
         suggestionsState.value = suggestionsItems.mapNotNull { item ->
             when (item.type) {
                 BaseItemKind.MOVIE -> Media.MovieMedia(movieId = item.id)
-                BaseItemKind.EPISODE -> Media.EpisodeMedia(episodeId = item.id, seriesId = item.seriesId!!)
-                else -> throw UnsupportedOperationException("Unsupported item type: ${item.type}")
+                BaseItemKind.EPISODE -> item.seriesId?.let { seriesId ->
+                    Media.EpisodeMedia(episodeId = item.id, seriesId = seriesId)
+                }
+                else -> {
+                    Timber.tag(TAG).w("Skipping item with unsupported type ${item.type}: ${item.id}")
+                    null
+                }
             }
         }
     }
@@ -294,8 +299,13 @@ class InMemoryAppContentRepository @Inject constructor(
         continueWatchingState.value = continueWatchingItems.mapNotNull { item ->
             when (item.type) {
                 BaseItemKind.MOVIE -> Media.MovieMedia(movieId = item.id)
-                BaseItemKind.EPISODE -> Media.EpisodeMedia(episodeId = item.id, seriesId = item.seriesId!!)
-                else -> throw UnsupportedOperationException("Unsupported item type: ${item.type}")
+                BaseItemKind.EPISODE -> item.seriesId?.let { seriesId ->
+                    Media.EpisodeMedia(episodeId = item.id, seriesId = seriesId)
+                }
+                else -> {
+                    Timber.tag(TAG).w("Skipping item with unsupported type ${item.type}: ${item.id}")
+                    null
+                }
             }
         }
     }
@@ -314,8 +324,10 @@ class InMemoryAppContentRepository @Inject constructor(
         nextUpItems.forEach { item ->
             onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(serverUrl())))
         }
-        nextUpState.value = nextUpItems.map { item ->
-            Media.EpisodeMedia(episodeId = item.id, seriesId = item.seriesId!!)
+        nextUpState.value = nextUpItems.mapNotNull { item ->
+            item.seriesId?.let { seriesId ->
+                Media.EpisodeMedia(episodeId = item.id, seriesId = seriesId)
+            }
         }
     }
 
@@ -330,25 +342,28 @@ class InMemoryAppContentRepository @Inject constructor(
                     handleRefreshFailure(error, "Unable to load latest items for library ${library.id}")
                 }
             library.id to when (library.type) {
-                LibraryKind.MOVIES -> latestFromLibrary.map {
-                    val movie = it.toMovie(url)
+                LibraryKind.MOVIES -> latestFromLibrary.mapNotNull {
+                    val movie = it.toMovie(url) ?: return@mapNotNull null
                     Media.MovieMedia(movieId = movie.id)
                 }
-                LibraryKind.SERIES -> latestFromLibrary.map {
+                LibraryKind.SERIES -> latestFromLibrary.mapNotNull {
                     when (it.type) {
                         BaseItemKind.SERIES -> {
-                            val series = it.toSeries(url)
+                            val series = it.toSeries(url) ?: return@mapNotNull null
                             Media.SeriesMedia(seriesId = series.id)
                         }
                         BaseItemKind.SEASON -> {
-                            val season = it.toSeason()
+                            val season = it.toSeason() ?: return@mapNotNull null
                             Media.SeasonMedia(seasonId = season.id, seriesId = season.seriesId)
                         }
                         BaseItemKind.EPISODE -> {
                             val episode = it.toEpisode(url)
                             Media.EpisodeMedia(episodeId = episode.id, seriesId = episode.seriesId)
                         }
-                        else -> throw UnsupportedOperationException("Unsupported item type: ${it.type}")
+                        else -> {
+                            Timber.tag(TAG).w("Skipping item with unsupported type ${it.type}: ${it.id}")
+                            null
+                        }
                     }
                 }
             }
