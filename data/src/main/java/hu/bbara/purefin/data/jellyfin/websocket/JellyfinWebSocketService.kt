@@ -9,6 +9,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -16,9 +18,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.jellyfin.sdk.api.sockets.subscribe
 import org.jellyfin.sdk.model.api.UserDataChangedMessage
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -59,32 +64,59 @@ class JellyfinWebSocketService @Inject constructor(
         }
     }
 
-    private suspend fun listenForUserDataChanges() {
-        jellyfinApiClient.api.webSocket
-            .subscribe<UserDataChangedMessage>()
-            .collect { message ->
-                val info = message.data ?: return@collect
-                for (entry in info.userDataList) {
-                    val itemId = entry.itemId
-                    localMediaRepository.getTypeById(itemId).let { media ->
-                        when (media) {
-                            is Media.MovieMedia -> {
-                                localMediaRepository.loadMovie(media.id)
+    private suspend fun listenForUserDataChanges() = coroutineScope {
+        val pendingIds = Channel<UUID>(Channel.UNLIMITED)
+        val reloader = launch { reloadBatches(pendingIds) }
+        try {
+            jellyfinApiClient.api.webSocket
+                .subscribe<UserDataChangedMessage>()
+                .collect { message ->
+                    val info = message.data ?: return@collect
+                    info.userDataList.forEach { pendingIds.send(it.itemId) }
+                }
+        } finally {
+            reloader.cancel()
+        }
+    }
+
+    private suspend fun reloadBatches(pendingIds: Channel<UUID>) {
+        val limiter = Semaphore(MAX_CONCURRENT_RELOADS)
+        while (true) {
+            val batch = linkedSetOf(pendingIds.receive())
+            delay(DEBOUNCE_MS)
+            while (true) {
+                batch.add(pendingIds.tryReceive().getOrNull() ?: break)
+            }
+            coroutineScope {
+                for (itemId in batch) {
+                    launch {
+                        limiter.withPermit {
+                            try {
+                                reload(itemId)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (error: Exception) {
+                                Timber.tag(TAG).w(error, "Failed to reload $itemId")
                             }
-                            is Media.EpisodeMedia -> {
-                                localMediaRepository.loadEpisode(media.id)
-                            }
-                            is Media.SeriesMedia -> {
-                                localMediaRepository.loadSeries(media.id)
-                            }
-                            else -> {}
                         }
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun reload(itemId: UUID) {
+        when (val media = localMediaRepository.getTypeById(itemId)) {
+            is Media.MovieMedia -> localMediaRepository.loadMovie(media.id)
+            is Media.EpisodeMedia -> localMediaRepository.loadEpisode(media.id)
+            is Media.SeriesMedia -> localMediaRepository.loadSeries(media.id)
+            else -> {}
+        }
     }
 
     private companion object {
         const val TAG = "JellyfinWebSocket"
+        const val DEBOUNCE_MS = 500L
+        const val MAX_CONCURRENT_RELOADS = 4
     }
 }

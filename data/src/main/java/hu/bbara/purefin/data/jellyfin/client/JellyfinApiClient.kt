@@ -578,6 +578,7 @@ class JellyfinApiClient @Inject constructor(
         val startedAt = SystemClock.elapsedRealtime()
         return try {
             val result = block()
+            if (Timber.treeCount == 0) return result
             val elapsedMs = SystemClock.elapsedRealtime() - startedAt
             val sizeLog = when (result) {
                 is List<*> -> {
