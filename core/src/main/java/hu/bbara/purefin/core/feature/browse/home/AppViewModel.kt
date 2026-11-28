@@ -23,6 +23,7 @@ import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
 import hu.bbara.purefin.model.LibraryKind
 import hu.bbara.purefin.model.Media
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
 
@@ -185,7 +187,13 @@ class AppViewModel @Inject constructor(
 
     fun markAsWatched(mediaUiModel: MediaUiModel, watched: Boolean) {
         viewModelScope.launch {
-            mediaMetadataUpdater.markAsWatched(mediaUiModel.id, watched)
+            try {
+                mediaMetadataUpdater.markAsWatched(mediaUiModel.id, watched)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to mark ${mediaUiModel.id} as watched=$watched")
+            }
         }
     }
 

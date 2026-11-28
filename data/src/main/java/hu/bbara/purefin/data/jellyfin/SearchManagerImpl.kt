@@ -8,6 +8,7 @@ import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.model.Genre
 import hu.bbara.purefin.model.MediaKind
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,10 +52,16 @@ class SearchManagerImpl @Inject constructor(
 
     init {
         scope.launch {
-            _genres.value = jellyfinApiClient.getGenres()
-                .mapNotNull { it.name }
-                .map { Genre(name = it) }
-                .toSet()
+            try {
+                _genres.value = jellyfinApiClient.getGenres()
+                    .mapNotNull { it.name }
+                    .map { Genre(name = it) }
+                    .toSet()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).w(e, "Loading genres failed")
+            }
         }
     }
 
@@ -67,6 +74,17 @@ class SearchManagerImpl @Inject constructor(
     }
 
     private suspend fun search(searchTerm: String, genres: Set<String>): List<SearchResult> {
+        return try {
+            searchOrThrow(searchTerm, genres)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Search failed")
+            emptyList()
+        }
+    }
+
+    private suspend fun searchOrThrow(searchTerm: String, genres: Set<String>): List<SearchResult> {
         if (searchTerm.isNotEmpty()) {
             val searchBySearchTerm = jellyfinApiClient.searchBySearchTerm(searchTerm)
             return searchBySearchTerm.mapNotNull { it.toSearchResult() }
