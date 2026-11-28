@@ -31,7 +31,6 @@ fun HomeScreen(
     onMediaSelected: (MediaUiModel) -> Unit,
     onLibrarySelected: (LibraryUiModel) -> Unit,
     onMarkWatched: (MediaUiModel, Boolean) -> Unit,
-    onProfileClick: () -> Unit,
     onCheckForUpdates: () -> Unit,
     isCheckingForUpdates: Boolean,
     onSettingsClick: () -> Unit,
@@ -54,7 +53,6 @@ fun HomeScreen(
         topBar = {
             HomeTopBar(
                 onSearchClick = onSearchClick,
-                onProfileClick = onProfileClick,
                 onCheckForUpdates = onCheckForUpdates,
                 isCheckingForUpdates = isCheckingForUpdates,
                 onSettingsClick = onSettingsClick,

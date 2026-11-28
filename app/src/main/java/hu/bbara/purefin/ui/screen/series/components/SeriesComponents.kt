@@ -67,7 +67,6 @@ import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.feature.content.series.SeriesViewModel
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
-import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.ui.common.badge.WatchStateBadge
@@ -561,14 +560,3 @@ internal const val SeriesEpisodeCarouselTag = "series-episode-carousel"
 internal const val SeriesEpisodeCardTagPrefix = "series-episode-card-"
 internal const val SeriesEpisodeActionsDialogTag = "series-episode-actions-dialog"
 
-@Composable
-internal fun CastRow(cast: List<CastMember>, modifier: Modifier = Modifier) {
-    //TODO fix
-//    MediaCastRow(
-//        cast = cast,
-//        modifier = modifier,
-//        cardWidth = 84.dp,
-//        nameSize = 11.sp,
-//        roleSize = 10.sp
-//    )
-}

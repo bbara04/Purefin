@@ -2,6 +2,7 @@ package hu.bbara.purefin.data.converter
 
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
+import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Genre
 import hu.bbara.purefin.model.Library
@@ -13,6 +14,7 @@ import hu.bbara.purefin.model.uncategorizedSeasonId
 import hu.bbara.purefin.model.UNCATEGORIZED_SERIES_ID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.PersonKind
 import timber.log.Timber
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -77,7 +79,7 @@ fun BaseItemDto.toMovie(serverUrl: String): Movie? {
         synopsis = overview ?: "No synopsis available",
         format = container?.uppercase() ?: "VIDEO",
         imageUrlPrefix = ImageUrlBuilder.toPrefixImageUrl(url = serverUrl, itemId = id),
-        cast = emptyList(),
+        cast = toCastMembers(serverUrl),
     )
 }
 
@@ -96,7 +98,7 @@ fun BaseItemDto.toSeries(serverUrl: String): Series? {
         unwatchedEpisodeCount = userData?.unplayedItemCount ?: 0,
         seasonCount = childCount ?: 0,
         seasons = emptyList(),
-        cast = emptyList(),
+        cast = toCastMembers(serverUrl),
     )
 }
 
@@ -152,9 +154,23 @@ fun BaseItemDto.toEpisode(
         format = container?.uppercase() ?: "VIDEO",
         synopsis = overview ?: "No synopsis available.",
         imageUrlPrefix = imageUrlPrefix,
-        cast = emptyList(),
+        cast = toCastMembers(serverUrl),
     )
 }
+
+private fun BaseItemDto.toCastMembers(serverUrl: String): List<CastMember> =
+    people.orEmpty()
+        .filter { it.type == PersonKind.ACTOR }
+        .mapNotNull { person ->
+            val personName = person.name ?: return@mapNotNull null
+            CastMember(
+                name = personName,
+                role = person.role.orEmpty(),
+                imageUrl = person.primaryImageTag?.let {
+                    ImageUrlBuilder.toImageUrl(serverUrl, person.id, ArtworkKind.PRIMARY)
+                },
+            )
+        }
 
 fun BaseItemDto.toGenre() : Genre {
     return Genre(

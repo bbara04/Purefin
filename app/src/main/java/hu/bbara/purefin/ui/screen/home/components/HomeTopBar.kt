@@ -19,7 +19,6 @@ import hu.bbara.purefin.R
 @Composable
 fun HomeTopBar(
     onSearchClick: () -> Unit,
-    onProfileClick: () -> Unit,
     onCheckForUpdates: () -> Unit,
     isCheckingForUpdates: Boolean,
     onSettingsClick: () -> Unit,
@@ -41,13 +40,6 @@ fun HomeTopBar(
                 expanded = isProfileMenuExpanded,
                 onDismissRequest = { isProfileMenuExpanded = false },
             ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.home_profile)) },
-                    onClick = {
-                        isProfileMenuExpanded = false
-                        onProfileClick()
-                    }
-                )
                 DropdownMenuItem(
                     text = { Text(if (isCheckingForUpdates) stringResource(R.string.home_menu_checking_updates) else stringResource(R.string.home_menu_check_updates)) },
                     enabled = !isCheckingForUpdates,

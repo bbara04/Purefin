@@ -121,7 +121,6 @@ fun AppScreen(
                     )
                 },
                 onMarkWatched = viewModel::markAsWatched,
-                onProfileClick = {},
                 onCheckForUpdates = { updateViewModel.checkForUpdates() },
                 isCheckingForUpdates = isCheckingForUpdates,
                 onSettingsClick = viewModel::openSettings,
