@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import hu.bbara.purefin.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +34,7 @@ fun HomeTopBar(
             DefaultTopBarSearchButton(onClick = onSearchClick)
             DefaultTopBarIconButton(
                 imageVector = Icons.Outlined.Person,
-                contentDescription = "Profile",
+                contentDescription = stringResource(R.string.home_profile),
                 onClick = { isProfileMenuExpanded = true },
             )
             DropdownMenu(
@@ -40,14 +42,14 @@ fun HomeTopBar(
                 onDismissRequest = { isProfileMenuExpanded = false },
             ) {
                 DropdownMenuItem(
-                    text = { Text("Profile") },
+                    text = { Text(stringResource(R.string.home_profile)) },
                     onClick = {
                         isProfileMenuExpanded = false
                         onProfileClick()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (isCheckingForUpdates) "Checking updates..." else "Check for updates") },
+                    text = { Text(if (isCheckingForUpdates) stringResource(R.string.home_menu_checking_updates) else stringResource(R.string.home_menu_check_updates)) },
                     enabled = !isCheckingForUpdates,
                     onClick = {
                         isProfileMenuExpanded = false
@@ -55,14 +57,14 @@ fun HomeTopBar(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Settings") },
+                    text = { Text(stringResource(R.string.home_menu_settings)) },
                     onClick = {
                         isProfileMenuExpanded = false
                         onSettingsClick()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Logout") },
+                    text = { Text(stringResource(R.string.home_menu_logout)) },
                     onClick = {
                         isProfileMenuExpanded = false
                         onLogoutClick()

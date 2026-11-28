@@ -55,12 +55,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.feature.content.series.SeriesViewModel
 import hu.bbara.purefin.core.image.ArtworkKind
@@ -87,12 +89,12 @@ internal fun SeriesTopBar(
             GhostIconButton(
                 onClick = onBack,
                 icon = Icons.Outlined.ArrowBack,
-                contentDescription = "Back")
+                contentDescription = stringResource(R.string.common_back))
         },
         rightActions = {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = "Cast", onClick = { })
-                GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = "More", onClick = { })
+                GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = { })
+                GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = { })
             }
         },
         withIcon = false,
@@ -134,23 +136,23 @@ internal fun DownloadOptionsBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Download options",
+                    text = stringResource(R.string.series_download_options_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Choose how to download this series.",
+                    text = stringResource(R.string.series_download_options_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             DownloadOptionRow(
-                title = "Download season · ${episodeCountLabel(seasonEpisodeCount)}",
+                title = stringResource(R.string.series_download_season_title, episodeCountLabel(seasonEpisodeCount)),
                 supportingText = when (seasonDownloadState) {
-                    is DownloadState.Downloaded -> "$selectedSeasonName is already downloaded."
-                    is DownloadState.Downloading -> "$selectedSeasonName is downloading."
-                    else -> "Save episodes from $selectedSeasonName for offline viewing."
+                    is DownloadState.Downloaded -> stringResource(R.string.series_season_already_downloaded, selectedSeasonName)
+                    is DownloadState.Downloading -> stringResource(R.string.series_season_downloading, selectedSeasonName)
+                    else -> stringResource(R.string.series_season_save_episodes, selectedSeasonName)
                 },
                 icon = Icons.Outlined.Download,
                 onClick = { onDownloadOptionSelected(SeriesDownloadOption.SEASON) },
@@ -158,11 +160,11 @@ internal fun DownloadOptionsBottomSheet(
                 modifier = Modifier.testTag(SeriesDownloadSeasonButtonTag)
             )
             DownloadOptionRow(
-                title = "Download series · ${episodeCountLabel(seriesEpisodeCount)}",
+                title = stringResource(R.string.series_download_series_title, episodeCountLabel(seriesEpisodeCount)),
                 supportingText = when (seriesDownloadState) {
-                    is DownloadState.Downloaded -> "All episodes in this series are already downloaded."
-                    is DownloadState.Downloading -> "All episodes in this series are downloading."
-                    else -> "Save every available episode in this series."
+                    is DownloadState.Downloaded -> stringResource(R.string.series_all_episodes_downloaded)
+                    is DownloadState.Downloading -> stringResource(R.string.series_all_episodes_downloading)
+                    else -> stringResource(R.string.series_save_all_episodes)
                 },
                 icon = Icons.Outlined.Download,
                 onClick = { onDownloadOptionSelected(SeriesDownloadOption.SERIES) },
@@ -171,8 +173,8 @@ internal fun DownloadOptionsBottomSheet(
             )
             if (isSmartDownloadEnabled) {
                 DownloadOptionRow(
-                    title = "Delete series downloads",
-                    supportingText = "Turns off Smart Downloads and removes offline episodes for this series.",
+                    title = stringResource(R.string.series_delete_smart_downloads_title),
+                    supportingText = stringResource(R.string.series_delete_smart_downloads_message),
                     icon = Icons.Outlined.Delete,
                     onClick = { onDownloadOptionSelected(SeriesDownloadOption.DELETE_SMART) },
                     modifier = Modifier.testTag(SeriesSmartDownloadButtonTag),
@@ -180,8 +182,8 @@ internal fun DownloadOptionsBottomSheet(
                 )
             } else {
                 DownloadOptionRow(
-                    title = "Smart Downloads",
-                    supportingText = "Automatically keep the next unwatched episodes available offline.",
+                    title = stringResource(R.string.series_smart_downloads_title),
+                    supportingText = stringResource(R.string.series_smart_downloads_description),
                     icon = Icons.Outlined.AutoAwesome,
                     onClick = { onDownloadOptionSelected(SeriesDownloadOption.SMART) },
                     modifier = Modifier.testTag(SeriesSmartDownloadButtonTag)
@@ -222,7 +224,7 @@ internal fun SmartDownloadCountSheet(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.common_back),
                         tint = scheme.onSurface
                     )
                 }
@@ -231,12 +233,12 @@ internal fun SmartDownloadCountSheet(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "Smart Downloads",
+                        text = stringResource(R.string.series_smart_downloads_title),
                         style = MaterialTheme.typography.titleLarge,
                         color = scheme.onSurface
                     )
                     Text(
-                        text = "Choose how many unwatched episodes to keep offline.",
+                        text = stringResource(R.string.series_smart_downloads_sheet_description),
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant
                     )
@@ -278,7 +280,7 @@ internal fun SmartDownloadCountSheet(
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .testTag(SeriesSmartDownloadConfirmButtonTag)
             ) {
-                Text("Enable Smart Downloads")
+                Text(stringResource(R.string.series_enable_smart_downloads))
             }
         }
     }
@@ -358,13 +360,13 @@ internal fun SeasonTabs(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = selectedSeason?.name ?: "Select Season",
+            text = selectedSeason?.name ?: stringResource(R.string.series_select_season),
             style = MaterialTheme.typography.titleMedium,
             color = scheme.onSurface
         )
         Icon(
             imageVector = Icons.Outlined.ArrowDropDown,
-            contentDescription = "Select season",
+            contentDescription = stringResource(R.string.series_select_season_content_description),
             tint = scheme.onSurfaceVariant
         )
     }
@@ -380,7 +382,7 @@ internal fun SeasonTabs(
             ) {
                 item {
                     Text(
-                        text = "Select Season",
+                        text = stringResource(R.string.series_select_season),
                         style = MaterialTheme.typography.titleLarge,
                         color = scheme.onSurface,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
@@ -510,7 +512,7 @@ private fun EpisodeCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "Episode ${episode.index} • ${episode.runtime}",
+                text = stringResource(R.string.series_episode_subtitle, episode.index, episode.runtime),
                 color = mutedStrong,
                 fontSize = 12.sp,
                 maxLines = 1,

@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import hu.bbara.purefin.R
 
 @Composable
 fun AppBottomBar(
@@ -26,23 +28,23 @@ fun AppBottomBar(
                 selected = selectedTab == 0,
                 onClick = { onTabSelected(0) },
                 modifier = Modifier.testTag(BottomNavigationHomeTag),
-                icon = { Icon(Icons.Outlined.Home, contentDescription = "Home") },
-                label = { Text("Home") }
+                icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                label = { Text(stringResource(R.string.main_nav_home)) }
             )
             NavigationBarItem(
                 selected = selectedTab == 1,
                 onClick = { onTabSelected(1) },
                 modifier = Modifier.testTag(BottomNavigationLibrariesTag),
-                icon = { Icon(Icons.Outlined.Collections, contentDescription = "Libraries") },
-                label = { Text("Libraries") }
+                icon = { Icon(Icons.Outlined.Collections, contentDescription = null) },
+                label = { Text(stringResource(R.string.main_nav_libraries)) }
             )
         }
         NavigationBarItem(
             selected = !isOnline || selectedTab == 2,
             onClick = { onTabSelected(2) },
             modifier = Modifier.testTag(BottomNavigationDownloadsTag),
-            icon = { Icon(Icons.Outlined.Download, contentDescription = "Downloads") },
-            label = { Text("Downloads") }
+            icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+            label = { Text(stringResource(R.string.main_nav_downloads)) }
         )
     }
 }

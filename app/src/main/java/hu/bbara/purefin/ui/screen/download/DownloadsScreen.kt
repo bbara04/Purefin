@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.screen.AppBottomBar
 import hu.bbara.purefin.ui.screen.download.components.DownloadsContent
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
@@ -28,11 +30,11 @@ fun DownloadsScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             DefaultTopBar(
-                title = "Downloads",
+                title = stringResource(R.string.downloads_title),
                 rightActions = {
                     if (!isOnline) {
                         DefaultTopBarTextButton(
-                            text = if (isCheckingConnection) "Checking…" else "Check connection",
+                            text = if (isCheckingConnection) stringResource(R.string.downloads_checking_connection) else stringResource(R.string.downloads_check_connection),
                             onClick = onCheckConnection,
                             enabled = !isCheckingConnection
                         )

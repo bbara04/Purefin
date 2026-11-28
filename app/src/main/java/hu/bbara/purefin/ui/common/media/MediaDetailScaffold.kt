@@ -55,12 +55,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.ui.common.button.DownloadActionButton
@@ -422,7 +424,7 @@ private fun WatchedToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (watched) "Mark as unwatched" else "Mark as watched"
+    val label = if (watched) stringResource(R.string.common_mark_as_unwatched) else stringResource(R.string.common_mark_as_watched)
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(label) } },
@@ -451,13 +453,13 @@ private fun MediaPlaybackSettingsRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         MediaPlaybackSettingChip(
-            label = "Audio",
+            label = stringResource(R.string.media_audio_label),
             value = playbackSettings.audioTrack,
             icon = Icons.Outlined.VolumeUp,
             modifier = Modifier.weight(1f)
         )
         MediaPlaybackSettingChip(
-            label = "Subtitles",
+            label = stringResource(R.string.media_subtitles_label),
             value = playbackSettings.subtitles,
             icon = Icons.Outlined.ClosedCaption,
             modifier = Modifier.weight(1f)

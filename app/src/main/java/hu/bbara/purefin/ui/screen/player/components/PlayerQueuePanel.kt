@@ -27,9 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
 
@@ -64,14 +66,14 @@ fun PlayerQueuePanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Up next",
+                        text = stringResource(R.string.player_queue_up_next),
                         color = scheme.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = "Close queue",
+                        contentDescription = stringResource(R.string.player_close_queue),
                         tint = scheme.onSurface,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
@@ -107,7 +109,7 @@ fun PlayerQueuePanel(
                 }
                 if (uiState.queue.isEmpty()) {
                     Text(
-                        text = "No items in queue",
+                        text = stringResource(R.string.player_queue_empty),
                         color = scheme.onSurfaceVariant
                     )
                 }

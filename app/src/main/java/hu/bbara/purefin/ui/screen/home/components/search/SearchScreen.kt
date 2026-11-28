@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +63,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.feature.search.SearchResult
 import hu.bbara.purefin.core.feature.search.SearchViewModel
 import hu.bbara.purefin.model.Genre
@@ -177,7 +179,7 @@ private fun SearchScreenContent(
             )
             Spacer(modifier = Modifier.height(30.dp))
             if (query.isBlank()) {
-                SectionTitle(text = "Browse Genres")
+                SectionTitle(text = stringResource(R.string.search_browse_genres))
                 Spacer(modifier = Modifier.height(18.dp))
                 GenreSelector(
                     genres = genres,
@@ -187,7 +189,7 @@ private fun SearchScreenContent(
                 )
                 if (selectedGenreNames.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(30.dp))
-                    SectionTitle(text = "Search Results")
+                    SectionTitle(text = stringResource(R.string.search_results))
                     Spacer(modifier = Modifier.height(16.dp))
                     SearchResults(
                         searchResults = searchResults,
@@ -195,7 +197,7 @@ private fun SearchScreenContent(
                     )
                 }
             } else {
-                SectionTitle(text = "Search Results")
+                SectionTitle(text = stringResource(R.string.search_results))
                 Spacer(modifier = Modifier.height(16.dp))
                 SearchResults(
                     searchResults = searchResults,
@@ -214,8 +216,8 @@ private fun SearchResults(
 ) {
     if (searchResults.isEmpty()) {
         SearchMessage(
-            title = "No matches",
-            body = "Try a different title or browse your libraries.",
+            title = stringResource(R.string.search_no_matches_title),
+            body = stringResource(R.string.search_no_matches_body),
             modifier = modifier
         )
     } else {
@@ -238,7 +240,7 @@ private fun SearchHeader(
         leftActions = {
             DefaultTopBarIconButton(
                 imageVector = Icons.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 onClick = onBack
             )
         }
@@ -267,7 +269,7 @@ private fun SearchField(
         textStyle = MaterialTheme.typography.titleMedium,
         placeholder = {
             Text(
-                text = "Search movies, shows, genres...",
+                text = stringResource(R.string.search_placeholder),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -289,7 +291,7 @@ private fun SearchField(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.search_clear),
                         tint = scheme.onSurface
                     )
                 }
@@ -410,9 +412,9 @@ private fun GenreSelector(
             label = {
                 Text(
                     text = if (selectedGenreNames.isEmpty()) {
-                        "All genres"
+                        stringResource(R.string.search_all_genres)
                     } else {
-                        "${selectedGenreNames.size} selected"
+                        stringResource(R.string.search_genres_selected_count, selectedGenreNames.size)
                     },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
@@ -436,7 +438,7 @@ private fun GenreSelector(
             onDismissRequest = { showGenres = false },
             modifier = Modifier.testTag(SearchGenreDialogTag),
             title = {
-                Text(text = "Select genres")
+                Text(text = stringResource(R.string.search_select_genres))
             },
             text = {
                 FlowRow(
@@ -459,13 +461,13 @@ private fun GenreSelector(
             },
             confirmButton = {
                 TextButton(onClick = { showGenres = false }) {
-                    Text(text = "Done")
+                    Text(text = stringResource(R.string.common_done))
                 }
             },
             dismissButton = {
                 if (selectedGenreNames.isNotEmpty()) {
                     TextButton(onClick = onClearGenres) {
-                        Text(text = "Clear")
+                        Text(text = stringResource(R.string.common_clear))
                     }
                 }
             }

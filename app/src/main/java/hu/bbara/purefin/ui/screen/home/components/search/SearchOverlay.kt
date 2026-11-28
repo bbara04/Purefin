@@ -25,6 +25,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.feature.search.SearchViewModel
 import java.util.UUID
 import hu.bbara.purefin.model.MediaKind
@@ -90,7 +92,7 @@ fun SearchOverlay(
                             onDismiss()
                         }
                     },
-                    placeholder = { Text("Search movies and shows") },
+                    placeholder = { Text(stringResource(R.string.search_overlay_placeholder)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Search,
@@ -101,7 +103,7 @@ fun SearchOverlay(
                         IconButton(onClick = onDismiss) {
                             Icon(
                                 imageVector = Icons.Outlined.Close,
-                                contentDescription = "Close search"
+                                contentDescription = stringResource(R.string.search_close)
                             )
                         }
                     }
@@ -117,15 +119,15 @@ fun SearchOverlay(
             when {
                 query.isBlank() -> {
                     SearchMessage(
-                        title = "Search your library",
-                        body = "Find movies and shows by title."
+                        title = stringResource(R.string.search_idle_title),
+                        body = stringResource(R.string.search_idle_body)
                     )
                 }
 
                 searchResults.isEmpty() -> {
                     SearchMessage(
-                        title = "No matches",
-                        body = "Try a different title or browse your libraries."
+                        title = stringResource(R.string.search_no_matches_title),
+                        body = stringResource(R.string.search_no_matches_body)
                     )
                 }
 

@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.feature.downloads.DownloadedContent
 import hu.bbara.purefin.core.feature.downloads.DownloadsViewModel
 import hu.bbara.purefin.core.model.EpisodeUiModel
@@ -70,12 +72,12 @@ fun DownloadsContent(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "No downloads yet",
+                text = stringResource(R.string.downloads_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Download movies and episodes to watch them offline.",
+                text = stringResource(R.string.downloads_empty_message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -86,7 +88,7 @@ fun DownloadsContent(
                     onClick = onBrowse,
                     modifier = Modifier.testTag(DownloadsBrowseButtonTag)
                 ) {
-                    Text(text = "Browse library")
+                    Text(text = stringResource(R.string.downloads_browse_library))
                 }
             }
         }
@@ -105,7 +107,7 @@ fun DownloadsContent(
         if (activeDownloads.value.isNotEmpty()) {
             item(key = "downloading-header", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "Downloading",
+                    text = stringResource(R.string.downloads_section_downloading),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -125,7 +127,7 @@ fun DownloadsContent(
             if (!downloads.value.isEmpty) {
                 item(key = "downloaded-header", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        text = "Downloaded",
+                        text = stringResource(R.string.downloads_section_downloaded),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -178,8 +180,8 @@ fun DownloadsContent(
     pendingRemoval?.let { media ->
         AlertDialog(
             onDismissRequest = { pendingRemoval = null },
-            title = { Text(text = "Remove download?") },
-            text = { Text(text = "\"${if (media is EpisodeUiModel) media.secondaryText else media.primaryText}\" will be deleted from this device.") },
+            title = { Text(text = stringResource(R.string.downloads_remove_title)) },
+            text = { Text(text = stringResource(R.string.downloads_remove_message, if (media is EpisodeUiModel) media.secondaryText else media.primaryText)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -187,12 +189,12 @@ fun DownloadsContent(
                         pendingRemoval = null
                     }
                 ) {
-                    Text(text = "Remove")
+                    Text(text = stringResource(R.string.downloads_remove_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRemoval = null }) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.common_cancel))
                 }
             }
         )

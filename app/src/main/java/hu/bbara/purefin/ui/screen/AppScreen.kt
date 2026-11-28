@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -32,6 +33,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.feature.browse.home.AppViewModel
 import hu.bbara.purefin.core.feature.update.AppUpdateInfo
 import hu.bbara.purefin.core.feature.update.AppUpdateViewModel
@@ -242,13 +244,13 @@ private fun UpdateAvailableDialog(
 
     AlertDialog(
         onDismissRequest = onDecline,
-        title = { Text("Update available") },
+        title = { Text(stringResource(R.string.app_update_available_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Purefin $newVersion is available (you have $currentVersion).")
+                Text(stringResource(R.string.app_update_available_message, newVersion, currentVersion))
                 if (releaseNotes != null) {
                     Text(
-                        text = "What's new",
+                        text = stringResource(R.string.app_update_whats_new),
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
                     )
@@ -256,7 +258,7 @@ private fun UpdateAvailableDialog(
                 }
                 if (error != null) {
                     Text(
-                        text = "Update failed: $error",
+                        text = stringResource(R.string.app_update_failed_message, error),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 16.dp)
@@ -266,12 +268,12 @@ private fun UpdateAvailableDialog(
         },
         confirmButton = {
             TextButton(onClick = onAccept) {
-                Text(if (error != null) "Retry" else "Install")
+                Text(if (error != null) stringResource(R.string.common_retry) else stringResource(R.string.app_update_install))
             }
         },
         dismissButton = {
             TextButton(onClick = onDecline) {
-                Text("Not now")
+                Text(stringResource(R.string.app_update_not_now))
             }
         }
     )
@@ -289,16 +291,16 @@ private fun LogoutDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log out?") },
-        text = { Text("You will need to sign in again to use Purefin.") },
+        title = { Text(stringResource(R.string.app_logout_title)) },
+        text = { Text(stringResource(R.string.app_logout_message)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Log out")
+                Text(stringResource(R.string.app_logout_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

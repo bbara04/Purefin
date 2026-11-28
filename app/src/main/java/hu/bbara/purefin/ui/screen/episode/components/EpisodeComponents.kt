@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.common.button.GhostIconButton
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 
@@ -43,7 +45,7 @@ internal fun EpisodeTopBar(
         leftActions = {
             GhostIconButton(
                 icon = Icons.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 onClick = onBack
             )
             when (shortcut) {
@@ -74,10 +76,10 @@ internal fun EpisodeTopBar(
             }
         },
         rightActions = {
-            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = "Cast", onClick = { })
+            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = { })
             GhostIconButton(
                 icon = Icons.Outlined.MoreVert,
-                contentDescription = "More",
+                contentDescription = stringResource(R.string.common_more),
                 onClick = { })
         },
         withIcon = false,

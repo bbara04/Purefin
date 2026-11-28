@@ -20,8 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.common.badge.ContentBadge
 
 @Composable
@@ -43,18 +45,18 @@ fun HomeEmptyState(
             modifier = Modifier.padding(24.dp)
         ) {
             ContentBadge(
-                text = "Home is warming up",
+                text = stringResource(R.string.home_empty_warming_up_title),
                 containerColor = scheme.primaryContainer,
                 contentColor = scheme.onPrimaryContainer
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Nothing is on deck yet",
+                    text = stringResource(R.string.home_empty_nothing_on_deck_title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Pull to refresh for recent activity or jump into your libraries to start browsing.",
+                    text = stringResource(R.string.home_empty_description),
                     style = MaterialTheme.typography.bodyLarge,
                     color = scheme.onSurfaceVariant
                 )
@@ -68,7 +70,7 @@ fun HomeEmptyState(
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Refresh")
+                    Text(stringResource(R.string.common_refresh))
                 }
                 OutlinedButton(onClick = onBrowseLibrariesClick) {
                     Icon(
@@ -76,7 +78,7 @@ fun HomeEmptyState(
                         contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Browse libraries")
+                    Text(stringResource(R.string.home_browse_libraries))
                 }
             }
         }

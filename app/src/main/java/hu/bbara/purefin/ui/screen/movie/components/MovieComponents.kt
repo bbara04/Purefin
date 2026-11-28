@@ -7,6 +7,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.common.button.GhostIconButton
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 
@@ -20,15 +22,15 @@ internal fun MovieTopBar(
         leftActions = {
             GhostIconButton(
                 icon = Icons.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 onClick = onBack
             )
         },
         rightActions = {
-            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = "Cast", onClick = { })
+            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = { })
             GhostIconButton(
                 icon = Icons.Outlined.MoreVert,
-                contentDescription = "More",
+                contentDescription = stringResource(R.string.common_more),
                 onClick = { })
         },
         withIcon = false,

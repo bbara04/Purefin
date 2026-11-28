@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -50,6 +51,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.player.model.TimedMarker
 import hu.bbara.purefin.core.player.viewmodel.PlayerViewModel
 import hu.bbara.purefin.model.SegmentType
@@ -286,10 +288,10 @@ fun PlayerScreen(
                 PlayerAdjustmentIndicator(
                     modifier = Modifier.align(Alignment.Center),
                     icon = Icons.Outlined.BrightnessMedium,
-                    contentDescription = "Brightness",
+                    contentDescription = stringResource(R.string.player_brightness),
                     value = state.brightness,
                     bottomText = if (state.isAuto) {
-                        "Auto"
+                        stringResource(R.string.player_auto)
                     } else {
                         "${(state.brightness * 100).roundToInt()}%"
                     }
@@ -307,7 +309,7 @@ fun PlayerScreen(
                     modifier = Modifier
                         .align(Alignment.Center),
                     icon = Icons.Outlined.VolumeUp,
-                    contentDescription = "Volume",
+                    contentDescription = stringResource(R.string.player_volume),
                     value = currentVolume,
                     bottomText = "${(currentVolume.coerceIn(0f, 1f) * 100).roundToInt()}%"
                 )

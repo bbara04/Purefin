@@ -38,9 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.TrackOption
 import hu.bbara.purefin.model.SegmentType
@@ -86,7 +88,7 @@ fun PlayerControlsOverlay(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             TopBar(
-                title = uiState.title ?: "Playing",
+                title = uiState.title ?: stringResource(R.string.player_title_fallback),
                 subtitle = uiState.subtitle,
                 onBack = onBack,
                 onCast = { },
@@ -132,7 +134,7 @@ private fun TopBar(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GhostIconButton(
                 icon = Icons.Outlined.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 onClick = onBack
             )
             Column {
@@ -145,12 +147,12 @@ private fun TopBar(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostIconButton(
                 icon = Icons.Outlined.PlaylistPlay,
-                contentDescription = "Queue",
+                contentDescription = stringResource(R.string.player_queue),
                 modifier = Modifier.testTag(PlayerQueueButtonTag),
                 onClick = onOpenQueue
             )
-            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = "Cast", onClick = onCast)
-            GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = "More", onClick = onMore)
+            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = onCast)
+            GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = onMore)
         }
     }
 }
@@ -201,35 +203,35 @@ private fun BottomSection(
             ) {
                 PurefinIconButton(
                     icon = Icons.Outlined.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.player_previous),
                     onClick = onPrevious,
                     modifier = Modifier.testTag(PlayerPreviousButtonTag),
                     size = 64
                 )
                 PurefinIconButton(
                     icon = Icons.Outlined.Replay10,
-                    contentDescription = "Seek backward",
+                    contentDescription = stringResource(R.string.player_seek_backward),
                     onClick = onSeekBackward,
                     modifier = Modifier.testTag(PlayerSeekBackwardButtonTag),
                     size = 64
                 )
                 PurefinIconButton(
                     icon = if (uiState.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                    contentDescription = "Play/Pause",
+                    contentDescription = stringResource(R.string.player_play_pause),
                     onClick = onPlayPause,
                     modifier = Modifier.testTag(PlayerPlayPauseButtonTag),
                     size = 64
                 )
                 PurefinIconButton(
                     icon = Icons.Outlined.Forward30,
-                    contentDescription = "Seek forward",
+                    contentDescription = stringResource(R.string.player_seek_forward),
                     onClick = onSeekForward,
                     modifier = Modifier.testTag(PlayerSeekForwardButtonTag),
                     size = 64
                 )
                 PurefinIconButton(
                     icon = Icons.Outlined.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.player_next),
                     onClick = onNext,
                     modifier = Modifier.testTag(PlayerNextButtonTag),
                     size = 64
@@ -309,7 +311,7 @@ fun SkipSegmentButton(
             modifier = Modifier.size(ButtonDefaults.IconSize)
         )
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(text = if (segmentType == SegmentType.OUTRO) "Skip credits" else "Skip intro")
+        Text(text = if (segmentType == SegmentType.OUTRO) stringResource(R.string.player_skip_credits) else stringResource(R.string.player_skip_intro))
     }
 }
 
@@ -338,10 +340,10 @@ internal fun PlayerTimeRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "LIVE", color = scheme.primary, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.player_live), color = scheme.primary, fontWeight = FontWeight.Bold)
                 if (onSeekLiveEdge != null) {
                     Text(
-                        text = "Catch up",
+                        text = stringResource(R.string.player_catch_up),
                         color = scheme.onSurface,
                         modifier = Modifier.clickable { onSeekLiveEdge() }
                     )

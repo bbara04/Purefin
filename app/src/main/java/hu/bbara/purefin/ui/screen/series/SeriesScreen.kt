@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.data.SmartDownloadStore
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.feature.content.series.SeriesViewModel
@@ -268,7 +270,7 @@ private fun SeriesScreenInternal(
             )
         } else {
             Text(
-                text = "Loading seasons...",
+                text = stringResource(R.string.series_loading_seasons),
                 color = scheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 modifier = _modifier
@@ -390,16 +392,16 @@ private fun MarkSeriesAsWatchedConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Mark series as watched?") },
-        text = { Text("This will mark every episode of this series as watched.") },
+        title = { Text(stringResource(R.string.series_mark_watched_title)) },
+        text = { Text(stringResource(R.string.series_mark_watched_message)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Mark as watched")
+                Text(stringResource(R.string.common_mark_as_watched))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

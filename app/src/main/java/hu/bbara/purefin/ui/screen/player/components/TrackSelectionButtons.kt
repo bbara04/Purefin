@@ -34,9 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.common.button.PurefinIconButton
 import hu.bbara.purefin.core.player.model.TrackOption
 
@@ -50,11 +52,11 @@ fun QualitySelectionButton(
 ) {
     PurefinIconButton(
         icon = Icons.Outlined.HighQuality,
-        contentDescription = "Quality",
+        contentDescription = stringResource(R.string.player_quality),
         onClick = {
             overlayController.show {
                 TrackSelectionPanel(
-                    title = "Quality",
+                    title = stringResource(R.string.player_quality),
                     options = options,
                     selectedId = selectedId,
                     onClose = { overlayController.hide() },
@@ -79,11 +81,11 @@ fun AudioSelectionButton(
 ) {
     PurefinIconButton(
         icon = Icons.Outlined.Language,
-        contentDescription = "Audio",
+        contentDescription = stringResource(R.string.player_audio),
         onClick = {
             overlayController.show {
                 TrackSelectionPanel(
-                    title = "Audio",
+                    title = stringResource(R.string.player_audio),
                     options = options,
                     selectedId = selectedId,
                     onClose = { overlayController.hide() },
@@ -108,11 +110,11 @@ fun SubtitlesSelectionButton(
 ) {
     PurefinIconButton(
         icon = Icons.Outlined.ClosedCaption,
-        contentDescription = "Subtitles",
+        contentDescription = stringResource(R.string.player_subtitles),
         onClick = {
             overlayController.show {
                 TrackSelectionPanel(
-                    title = "Subtitles",
+                    title = stringResource(R.string.player_subtitles),
                     options = options,
                     selectedId = selectedId,
                     onClose = { overlayController.hide() },
@@ -136,14 +138,15 @@ fun SpeedSelectionButton(
     overlayController: PersistentOverlayController,
     modifier: Modifier = Modifier
 ) {
+    val normalSpeedLabel = stringResource(R.string.player_speed_normal)
     PurefinIconButton(
         icon = Icons.Outlined.Speed,
-        contentDescription = "Playback speed",
+        contentDescription = stringResource(R.string.player_playback_speed),
         onClick = {
             overlayController.show {
                 SelectionPanel(
-                    title = "Playback speed",
-                    labels = PlaybackSpeeds.map(::formatPlaybackSpeed),
+                    title = stringResource(R.string.player_playback_speed),
+                    labels = PlaybackSpeeds.map { formatPlaybackSpeed(it, normalSpeedLabel) },
                     selectedIndex = PlaybackSpeeds.indexOf(selectedSpeed),
                     onClose = { overlayController.hide() },
                     onSelect = { index ->
@@ -157,8 +160,8 @@ fun SpeedSelectionButton(
     )
 }
 
-private fun formatPlaybackSpeed(speed: Float): String =
-    if (speed == 1f) "Normal" else "${speed.toString().removeSuffix(".0")}x"
+private fun formatPlaybackSpeed(speed: Float, normalSpeedLabel: String): String =
+    if (speed == 1f) normalSpeedLabel else "${speed.toString().removeSuffix(".0")}x"
 
 @Composable
 private fun TrackSelectionPanel(
@@ -242,7 +245,7 @@ private fun SelectionPanel(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = "Close $title",
+                            contentDescription = stringResource(R.string.player_close_sheet, title),
                             tint = scheme.onSurface
                         )
                     }

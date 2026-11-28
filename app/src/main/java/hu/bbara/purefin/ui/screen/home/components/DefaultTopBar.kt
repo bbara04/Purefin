@@ -31,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import hu.bbara.purefin.R
 import hu.bbara.purefin.navigation.HOME_SEARCH_SHARED_BOUNDS_KEY
 import hu.bbara.purefin.navigation.LocalNavSharedAnimatedVisibilityScope
 import hu.bbara.purefin.navigation.LocalSharedTransitionScope
@@ -206,7 +208,7 @@ fun DefaultTopBarSearchButton(
     ) {
         Icon(
             imageVector = Icons.Outlined.Search,
-            contentDescription = "Search",
+            contentDescription = stringResource(R.string.common_search),
             modifier = Modifier.size(30.dp),
         )
     }
