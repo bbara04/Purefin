@@ -80,7 +80,8 @@ internal fun TvPlayerQueuePanel(
         else -> "${uiState.queue.size} items in queue"
     }
 
-    LaunchedEffect(uiState.queue, entryIndex) {
+    // Focus the current item once when the panel opens; later queue emissions must not steal focus.
+    LaunchedEffect(Unit) {
         if (uiState.queue.isNotEmpty()) {
             withFrameNanos { }
             firstItemFocusRequester.requestFocus()

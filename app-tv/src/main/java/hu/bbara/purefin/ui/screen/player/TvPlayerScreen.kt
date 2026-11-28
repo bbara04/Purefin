@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -71,6 +73,7 @@ import hu.bbara.purefin.ui.screen.player.components.TvPlayerControlsOverlay
 import hu.bbara.purefin.ui.screen.player.components.TvPlayerLoadingErrorEndCard
 import hu.bbara.purefin.ui.screen.player.components.TvPlayerTimeRow
 import hu.bbara.purefin.ui.screen.player.components.TvTrackPanelType
+import hu.bbara.purefin.ui.screen.player.components.tvSkipSegmentLabel
 import hu.bbara.purefin.ui.screen.player.components.TvTrackSelectionPanel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -81,6 +84,17 @@ import java.util.Locale
 
 private const val TV_CONTROLS_AUTO_HIDE_MS = 5_000L
 private const val CONTROLS_VISIBLE_SUBTITLE_BOTTOM_PADDING_FRACTION = 0.31f
+private const val TV_SEEK_BACKWARD_MS = -10_000L
+private const val TV_SEEK_FORWARD_MS = 30_000L
+private val TvMediaKeys = setOf(
+    Key.MediaPlayPause,
+    Key.MediaPlay,
+    Key.MediaPause,
+    Key.MediaFastForward,
+    Key.MediaRewind,
+    Key.MediaNext,
+    Key.MediaPrevious,
+)
 internal const val TV_HIDDEN_STOP_FEEDBACK_MS = 1_200L
 internal const val TvPlayerHiddenStopFeedbackTag = "tv_player_hidden_stop_feedback"
 
@@ -168,12 +182,11 @@ fun TvPlayerScreen(
         hideControlsWithTimeout()
     }
 
+    // Focus moves into the queue / back to the play button in TvPlayerBottomSection.
     fun expandPlaylist() {
-        // TODO: focus management for playlist expansion
         isPlaylistExpanded = true
     }
     fun closePlaylist() {
-        // TODO focus
         isPlaylistExpanded = false
     }
     val closeTrackPanel: () -> Unit = {
@@ -181,6 +194,10 @@ fun TvPlayerScreen(
             pendingTrackButtonFocus = panelType
             trackPanelType = null
         }
+    }
+    // Re-arm the timer when a panel closes (it is cancelled while a panel is open).
+    LaunchedEffect(isPlaylistExpanded, trackPanelType) {
+        hideControlsWithTimeout()
     }
     fun handleBack() {
         when {
@@ -194,7 +211,6 @@ fun TvPlayerScreen(
 
     val showSkipIntroButton = !controlsVisible
         && uiState.activeSkippableSegmentEndMs != null
-        && uiState.activeSkippableSegmentType == SegmentType.INTRO
         && !uiState.isEnded
     val showNextEpisodeOverlay = !controlsVisible
         && uiState.nextEpisode != null
@@ -242,6 +258,13 @@ fun TvPlayerScreen(
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(rootFocusRequester)
+            // Observe keys before children consume them so scrubbing keeps the controls visible.
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    hideControlsWithTimeout()
+                }
+                false
+            }
             .onKeyEvent { event ->
                 if (event.key == Key.Back) {
                     if (event.type == KeyEventType.KeyDown) {
@@ -249,24 +272,30 @@ fun TvPlayerScreen(
                     }
                     true
                 } else {
-                    val handled = handleTvPlayerRootKeyEvent(
+                    handleTvPlayerRootKeyEvent(
                         event = event,
                         controlsVisible = controlsVisible,
                         popupVisible = showSkipIntroButton || showNextEpisodeOverlay,
                         onShowControls = ::showControls,
                         onTogglePlayback = {
-                            resumeStopFeedbackCounter++
+                            if (!controlsVisible) resumeStopFeedbackCounter++
                             viewModel.togglePlayPause()
                         },
+                        onPlay = {
+                            if (!controlsVisible && !uiState.isPlaying) resumeStopFeedbackCounter++
+                            viewModel.resumePlayback()
+                        },
+                        onPause = {
+                            if (!controlsVisible && uiState.isPlaying) resumeStopFeedbackCounter++
+                            viewModel.pausePlayback()
+                        },
                         onSeekRelative = {
-                            hiddenSeekCounter++
+                            if (!controlsVisible) hiddenSeekCounter++
                             viewModel.seekBy(it)
                         },
+                        onNext = { viewModel.next() },
+                        onPrevious = { viewModel.previous() },
                     )
-                    if (event.type == KeyEventType.KeyDown) {
-                        hideControlsWithTimeout()
-                    }
-                    handled
                 }
             }
             .focusable()
@@ -355,7 +384,7 @@ fun TvPlayerScreen(
                 contentDescription = "Skip segment",
                 onClick = { viewModel.skipActiveSegment() },
                 size = 64,
-                label = "Skip",
+                label = tvSkipSegmentLabel(uiState.activeSkippableSegmentType),
                 modifier = Modifier.focusRequester(skipButtonFocusRequester)
             )
         }
@@ -413,7 +442,7 @@ fun TvPlayerScreen(
             hideAfterMillis = TV_HIDDEN_STOP_FEEDBACK_MS,
             modifier = Modifier.align(Alignment.Center)
         ) {
-            TvPlayerStopFeedback(stopped = !uiState.isPlaying)
+            TvPlayerPlaybackFeedback(playing = uiState.isPlaying)
         }
 
         AnimatedVisibility(
@@ -501,20 +530,37 @@ internal fun handleTvPlayerRootKeyEvent(
     controlsVisible: Boolean,
     popupVisible: Boolean,
     onTogglePlayback: () -> Unit,
+    onPlay: () -> Unit,
+    onPause: () -> Unit,
     onSeekRelative: (Long) -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
     onShowControls: () -> Unit,
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
 
+    // No MediaSession exists on TV, so dedicated media keys are handled here in every state.
+    when (event.key) {
+        Key.MediaPlayPause -> onTogglePlayback()
+        Key.MediaPlay -> onPlay()
+        Key.MediaPause -> onPause()
+        Key.MediaFastForward -> onSeekRelative(TV_SEEK_FORWARD_MS)
+        Key.MediaRewind -> onSeekRelative(TV_SEEK_BACKWARD_MS)
+        Key.MediaNext -> onNext()
+        Key.MediaPrevious -> onPrevious()
+        else -> Unit
+    }
+    if (event.key in TvMediaKeys) return true
+
     if (!controlsVisible) {
         return when (event.key) {
             Key.DirectionLeft -> {
-                onSeekRelative(-10_000)
+                onSeekRelative(TV_SEEK_BACKWARD_MS)
                 true
             }
 
             Key.DirectionRight -> {
-                onSeekRelative(30_000)
+                onSeekRelative(TV_SEEK_FORWARD_MS)
                 true
             }
 
@@ -541,13 +587,10 @@ internal fun handleTvPlayerRootKeyEvent(
 }
 
 @Composable
-internal fun TvPlayerStopFeedback(
-    stopped: Boolean,
+internal fun TvPlayerPlaybackFeedback(
+    playing: Boolean,
     modifier: Modifier = Modifier
 ) {
-    if (!stopped) {
-        return
-    }
     Box(
         modifier = modifier
             .testTag(TvPlayerHiddenStopFeedbackTag)
@@ -557,8 +600,8 @@ internal fun TvPlayerStopFeedback(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Outlined.Pause,
-            contentDescription = "Play/Pause playback",
+            imageVector = if (playing) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+            contentDescription = if (playing) "Playing" else "Paused",
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(72.dp)
         )

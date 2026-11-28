@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.player.model.PlayerUiState
+import hu.bbara.purefin.model.SegmentType
 
 internal const val TvPlayerPlaylistStateTag = "tv_player_playlist_state"
 internal const val TvPlayerPlayPauseButtonTag = "tv_player_play_pause_button"
@@ -297,7 +298,7 @@ private fun TvPlayerBottomSection(
                         contentDescription = "Skip segment",
                         onClick = onSkipSegment,
                         size = 64,
-                        label = "Skip",
+                        label = tvSkipSegmentLabel(uiState.activeSkippableSegmentType),
                         modifier = expandPlaylistModifier
                     )
                 }
@@ -346,6 +347,14 @@ internal fun TvPlayerTimeRow(
             style = MaterialTheme.typography.bodyMedium
         )
     }
+}
+
+internal fun tvSkipSegmentLabel(segmentType: SegmentType?): String = when (segmentType) {
+    SegmentType.INTRO -> "Skip intro"
+    SegmentType.OUTRO -> "Skip credits"
+    SegmentType.RECAP -> "Skip recap"
+    SegmentType.PREVIEW -> "Skip preview"
+    else -> "Skip"
 }
 
 private fun handleExpandPlaylistKey(
