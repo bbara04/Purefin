@@ -5,8 +5,8 @@ import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,18 +20,18 @@ fun AppBottomBar(
     isOnline: Boolean,
     onTabSelected: (Int) -> Unit
 ) {
-    NavigationBar(
+    ShortNavigationBar(
         modifier = Modifier.testTag(BottomNavigationTag)
     ) {
         if (isOnline) {
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = selectedTab == 0,
                 onClick = { onTabSelected(0) },
                 modifier = Modifier.testTag(BottomNavigationHomeTag),
                 icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
                 label = { Text(stringResource(R.string.main_nav_home)) }
             )
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = selectedTab == 1,
                 onClick = { onTabSelected(1) },
                 modifier = Modifier.testTag(BottomNavigationLibrariesTag),
@@ -39,7 +39,7 @@ fun AppBottomBar(
                 label = { Text(stringResource(R.string.main_nav_libraries)) }
             )
         }
-        NavigationBarItem(
+        ShortNavigationBarItem(
             selected = !isOnline || selectedTab == 2,
             onClick = { onTabSelected(2) },
             modifier = Modifier.testTag(BottomNavigationDownloadsTag),
