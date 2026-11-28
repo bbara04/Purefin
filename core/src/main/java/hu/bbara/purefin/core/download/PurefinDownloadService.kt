@@ -1,7 +1,9 @@
 package hu.bbara.purefin.core.download
 
 import android.app.Notification
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.NotificationUtil
@@ -77,7 +79,7 @@ class PurefinDownloadService : DownloadService(
         val activeDownloads = downloads.filter { it.state == Download.STATE_DOWNLOADING }
 
         if (activeDownloads.isEmpty()) {
-            return entryPoint.downloadNotificationHelper().buildProgressNotification(
+            val notification = entryPoint.downloadNotificationHelper().buildProgressNotification(
                 this,
                 android.R.drawable.stat_sys_download,
                 null,
@@ -85,6 +87,15 @@ class PurefinDownloadService : DownloadService(
                 downloads,
                 notMetRequirements
             )
+            if (!entryPoint.downloadManager().downloadsPaused) return notification
+            val resumeAction = Notification.Action.Builder(
+                null,
+                getString(R.string.download_notification_resume),
+                servicePendingIntent(buildResumeDownloadsIntent(this, PurefinDownloadService::class.java, false))
+            ).build()
+            return Notification.Builder.recoverBuilder(this, notification)
+                .addAction(resumeAction)
+                .build()
         }
 
         val totalBytes = activeDownloads.sumOf { it.bytesDownloaded }
@@ -107,13 +118,21 @@ class PurefinDownloadService : DownloadService(
             activeDownloads.map { it.percentDownloaded }.average().toFloat()
         }
 
-        val title = if (activeDownloads.size == 1) {
-            activeDownloads[0].request.data
+        val titles = activeDownloads.map { download ->
+            download.request.data
                 ?.toString(Charsets.UTF_8)
                 ?.takeIf { it.isNotBlank() }
-                ?: "Downloading"
+                ?: getString(R.string.download_notification_title_fallback)
+        }
+        val title = if (titles.size == 1) {
+            titles[0]
         } else {
-            "Downloading ${activeDownloads.size} files"
+            resources.getQuantityString(
+                R.plurals.download_notification_title_more,
+                titles.size - 1,
+                titles[0],
+                titles.size - 1
+            )
         }
 
         val contentText = buildString {
@@ -130,7 +149,21 @@ class PurefinDownloadService : DownloadService(
             .setProgress(100, percent.toInt(), false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .addAction(
+                0,
+                getString(R.string.download_notification_pause),
+                servicePendingIntent(buildPauseDownloadsIntent(this, PurefinDownloadService::class.java, false))
+            )
             .build()
+    }
+
+    private fun servicePendingIntent(intent: Intent): PendingIntent {
+        return PendingIntent.getService(
+            this,
+            intent.action.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     override fun getScheduler(): Scheduler = PlatformScheduler(this, JOB_ID)
