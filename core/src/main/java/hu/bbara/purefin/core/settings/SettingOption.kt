@@ -60,11 +60,30 @@ object SettingsOptions {
         defaultValue = true
     )
 
+    val downloadWifiOnly = BooleanSetting(
+        key = "download_wifi_only",
+        title = "Download only on Wi-Fi",
+        defaultValue = false
+    )
+
+    val downloadChargingOnly = BooleanSetting(
+        key = "download_charging_only",
+        title = "Download only while charging",
+        defaultValue = false
+    )
+
     val groups = listOf(
         SettingGroup(
             title = "Playback",
             options = listOf(
                 autoPlayNextMedia,
+            )
+        ),
+        SettingGroup(
+            title = "Downloads",
+            options = listOf(
+                downloadWifiOnly,
+                downloadChargingOnly,
             )
         )
     )

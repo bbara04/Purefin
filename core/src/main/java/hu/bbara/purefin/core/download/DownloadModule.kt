@@ -14,6 +14,13 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.scheduler.Requirements
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -67,7 +74,8 @@ object DownloadModule {
     fun provideDownloadManager(
         @ApplicationContext context: Context,
         cache: SimpleCache,
-        okHttpDataSourceFactory: OkHttpDataSource.Factory
+        okHttpDataSourceFactory: OkHttpDataSource.Factory,
+        settingsRepository: SettingsRepository
     ): DownloadManager {
         val downloadManager = DownloadManager(
             context,
@@ -76,7 +84,17 @@ object DownloadModule {
             okHttpDataSourceFactory,
             Executors.newFixedThreadPool(2)
         )
-        downloadManager.requirements = Requirements(Requirements.NETWORK)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope.launch {
+            combine(
+                settingsRepository.value(SettingsOptions.downloadWifiOnly),
+                settingsRepository.value(SettingsOptions.downloadChargingOnly)
+            ) { wifiOnly, chargingOnly ->
+                var requirements = if (wifiOnly) Requirements.NETWORK_UNMETERED else Requirements.NETWORK
+                if (chargingOnly) requirements = requirements or Requirements.DEVICE_CHARGING
+                Requirements(requirements)
+            }.collect { downloadManager.setRequirements(it) }
+        }
         return downloadManager
     }
 
