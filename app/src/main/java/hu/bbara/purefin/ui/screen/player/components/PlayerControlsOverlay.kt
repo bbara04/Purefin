@@ -52,6 +52,7 @@ fun PlayerControlsOverlay(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onSelectTrack: (TrackOption) -> Unit,
+    onSelectSpeed: (Float) -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -96,6 +97,7 @@ fun PlayerControlsOverlay(
                 onSeekLiveEdge = onSeekLiveEdge,
                 onSkipSegment = onSkipSegment,
                 onSelectTrack = onSelectTrack,
+                onSelectSpeed = onSelectSpeed,
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -157,6 +159,7 @@ private fun BottomSection(
     onSeekLiveEdge: () -> Unit,
     onSkipSegment: () -> Unit,
     onSelectTrack: (TrackOption) -> Unit,
+    onSelectSpeed: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -244,6 +247,11 @@ private fun BottomSection(
                     options = uiState.textTracks,
                     selectedId = uiState.selectedTextTrackId,
                     onSelect = onSelectTrack,
+                    overlayController = overlayController
+                )
+                SpeedSelectionButton(
+                    selectedSpeed = uiState.playbackSpeed,
+                    onSelect = onSelectSpeed,
                     overlayController = overlayController
                 )
             }

@@ -70,6 +70,7 @@ class PlayerViewModel @Inject constructor(
                         isPlaying = state.isPlaying,
                         isBuffering = state.isBuffering,
                         isEnded = state.isEnded,
+                        playbackSpeed = state.playbackSpeed,
                         error = state.error ?: dataErrorMessage
                     )
                 }
@@ -199,6 +200,10 @@ class PlayerViewModel @Inject constructor(
 
     fun seekBy(deltaMs: Long) {
         seekByCollector.seekBySoon(deltaMs)
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        playerManager.setPlaybackSpeed(speed)
     }
 
     fun seekToLiveEdge() {

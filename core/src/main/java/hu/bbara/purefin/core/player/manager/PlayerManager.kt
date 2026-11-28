@@ -249,6 +249,10 @@ class PlayerManager @Inject constructor(
         seekTo(target)
     }
 
+    fun setPlaybackSpeed(speed: Float) {
+        player.setPlaybackSpeed(speed)
+    }
+
     fun seekToLiveEdge() {
         clearPendingSeek()
         if (player.isCurrentMediaItemLive) {
@@ -444,6 +448,7 @@ class PlayerManager @Inject constructor(
             isPlaying = player.isPlaying,
             isBuffering = playbackState == Player.STATE_BUFFERING,
             isEnded = playbackState == Player.STATE_ENDED,
+            playbackSpeed = player.playbackParameters.speed,
             error = mapPlayerError(playerError)
         )
         _metadata.value = MetadataState(

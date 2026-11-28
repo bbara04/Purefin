@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -126,12 +127,64 @@ fun SubtitlesSelectionButton(
     )
 }
 
+private val PlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
+@Composable
+fun SpeedSelectionButton(
+    selectedSpeed: Float,
+    onSelect: (Float) -> Unit,
+    overlayController: PersistentOverlayController,
+    modifier: Modifier = Modifier
+) {
+    PurefinIconButton(
+        icon = Icons.Outlined.Speed,
+        contentDescription = "Playback speed",
+        onClick = {
+            overlayController.show {
+                SelectionPanel(
+                    title = "Playback speed",
+                    labels = PlaybackSpeeds.map(::formatPlaybackSpeed),
+                    selectedIndex = PlaybackSpeeds.indexOf(selectedSpeed),
+                    onClose = { overlayController.hide() },
+                    onSelect = { index ->
+                        onSelect(PlaybackSpeeds[index])
+                        overlayController.hide()
+                    }
+                )
+            }
+        },
+        modifier = modifier.testTag(PlayerSpeedButtonTag)
+    )
+}
+
+private fun formatPlaybackSpeed(speed: Float): String =
+    if (speed == 1f) "Normal" else "${speed.toString().removeSuffix(".0")}x"
+
 @Composable
 private fun TrackSelectionPanel(
     title: String,
     options: List<TrackOption>,
     selectedId: String?,
     onSelect: (TrackOption) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SelectionPanel(
+        title = title,
+        labels = options.map { it.label },
+        selectedIndex = options.indexOfFirst { it.id == selectedId },
+        onSelect = { index -> onSelect(options[index]) },
+        onClose = onClose,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun SelectionPanel(
+    title: String,
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -201,17 +254,17 @@ private fun TrackSelectionPanel(
                         .heightIn(max = 292.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    options.forEachIndexed { index, option ->
-                        val selected = option.id == selectedId
+                    labels.forEachIndexed { index, label ->
+                        val selected = index == selectedIndex
                         TrackOptionItem(
-                            label = option.label,
+                            label = label,
                             selected = selected,
-                            onClick = { onSelect(option) },
+                            onClick = { onSelect(index) },
                             modifier = Modifier.testTag(
                                 when {
                                     selected -> PlayerTrackSelectedItemTag
                                     index == 0 -> PlayerTrackFirstItemTag
-                                    index == options.lastIndex -> PlayerTrackLastItemTag
+                                    index == labels.lastIndex -> PlayerTrackLastItemTag
                                     else -> "$PlayerTrackItemTagPrefix$index"
                                 }
                             )
@@ -226,6 +279,7 @@ private fun TrackSelectionPanel(
 internal const val PlayerQualityButtonTag = "player_quality_button"
 internal const val PlayerAudioButtonTag = "player_audio_button"
 internal const val PlayerSubtitlesButtonTag = "player_subtitles_button"
+internal const val PlayerSpeedButtonTag = "player_speed_button"
 internal const val PlayerTrackPanelTag = "player_track_panel"
 internal const val PlayerTrackSelectedItemTag = "player_track_selected_item"
 internal const val PlayerTrackFirstItemTag = "player_track_first_item"
