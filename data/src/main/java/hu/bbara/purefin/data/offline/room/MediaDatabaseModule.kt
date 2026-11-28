@@ -87,7 +87,9 @@ object MediaDatabaseModule {
     fun provideOfflineDatabase(@ApplicationContext context: Context): OfflineMediaDatabase =
         Room.databaseBuilder(context, OfflineMediaDatabase::class.java, "offline_media_database")
             .addMigrations(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
-            .fallbackToDestructiveMigration()
+            // Only versions before the first real migration may be wiped. Upgrades from 12 or later
+            // must use a migration; a missing one crashes instead of deleting the user's downloads.
+            .fallbackToDestructiveMigrationFrom(true, *(1..11).toList().toIntArray())
             .build()
 
     @Provides

@@ -31,7 +31,7 @@ import hu.bbara.purefin.data.offline.room.entity.SubtitleEntity
         SubtitleEntity::class,
     ],
     version = 15,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(UuidConverters::class)
 abstract class OfflineMediaDatabase : RoomDatabase() {
