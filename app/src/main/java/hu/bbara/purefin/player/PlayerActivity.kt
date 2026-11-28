@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -24,7 +25,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import dagger.hilt.android.AndroidEntryPoint
+import hu.bbara.purefin.R
+import hu.bbara.purefin.cast.CastManager
 import hu.bbara.purefin.core.data.HomeRepository
+import hu.bbara.purefin.core.navigation.NavigationManager
+import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.player.viewmodel.PlayerViewModel
 import hu.bbara.purefin.ui.screen.player.PlayerScreen
 import hu.bbara.purefin.ui.theme.AppTheme
@@ -39,6 +44,12 @@ class PlayerActivity : ComponentActivity() {
     @Inject
     lateinit var homeRepository: HomeRepository
 
+    @Inject
+    lateinit var castManager: CastManager
+
+    @Inject
+    lateinit var navigationManager: NavigationManager
+
     private var mediaSession: MediaSession? = null
     private var isInPipMode by mutableStateOf(false)
 
@@ -52,6 +63,7 @@ class PlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_LAST_MEDIA_ID = "LAST_MEDIA_ID"
+        const val EXTRA_START_POSITION_MS = "START_POSITION_MS"
         private val MIN_PIP_ASPECT_RATIO = Rational(100, 239)
         private val MAX_PIP_ASPECT_RATIO = Rational(239, 100)
     }
@@ -74,6 +86,8 @@ class PlayerActivity : ComponentActivity() {
         viewModel.player.addListener(pictureInPictureListener)
         setPictureInPictureParams(buildPictureInPictureParams())
 
+        observeCastConnection()
+
         setContent {
             AppTheme(darkTheme = true) {
                 val viewModel = hiltViewModel<PlayerViewModel>()
@@ -93,6 +107,32 @@ class PlayerActivity : ComponentActivity() {
                     onBack = { finish() }
                 )
             }
+        }
+    }
+
+    /** Moves playback to the Cast receiver when a session gets connected while playing locally. */
+    private fun observeCastConnection() {
+        lifecycleScope.launch {
+            var wasConnected = castManager.isConnected.value
+            castManager.isConnected.collect { connected ->
+                if (connected && !wasConnected) handOffToCast()
+                wasConnected = connected
+            }
+        }
+    }
+
+    private suspend fun handOffToCast() {
+        val mediaId = viewModel.currentMediaId() ?: return
+        val player = viewModel.player
+        val positionMs = player.currentPosition.coerceAtLeast(0L)
+        val wasPlaying = player.playWhenReady
+        viewModel.pausePlayback()
+        if (castManager.cast(mediaId, positionMs)) {
+            navigationManager.navigate(Route.CastControlsRoute)
+            finish()
+        } else {
+            Toast.makeText(this, R.string.cast_failed, Toast.LENGTH_SHORT).show()
+            if (wasPlaying) player.play()
         }
     }
 

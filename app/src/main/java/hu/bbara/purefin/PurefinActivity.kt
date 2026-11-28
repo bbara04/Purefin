@@ -2,7 +2,9 @@ package hu.bbara.purefin
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -16,6 +18,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +33,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.lifecycleScope
@@ -43,6 +53,10 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.util.DebugLogger
 import dagger.hilt.android.AndroidEntryPoint
+import hu.bbara.purefin.R
+import hu.bbara.purefin.cast.CastManager
+import hu.bbara.purefin.cast.CastSessionEnd
+import hu.bbara.purefin.player.PlayerActivity
 import hu.bbara.purefin.core.data.SessionBootstrapper
 import hu.bbara.purefin.core.jellyfin.JellyfinAuthInterceptor
 import hu.bbara.purefin.core.data.UserSessionRepository
@@ -76,10 +90,17 @@ class PurefinActivity : ComponentActivity() {
     lateinit var navigationManager: NavigationManager
 
     @Inject
+    lateinit var castManager: CastManager
+
+    @Inject
     lateinit var sessionBootstrapper: SessionBootstrapper
 
     @Inject
     lateinit var authInterceptor: JellyfinAuthInterceptor
+
+    private companion object {
+        const val VOLUME_STEP = 0.05
+    }
 
     private val imageOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -104,6 +125,20 @@ class PurefinActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Hardware volume keys control the receiver while a Cast session is connected.
+        if (castManager.isConnected.value &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val step = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) VOLUME_STEP else -VOLUME_STEP
+                castManager.adjustVolume(step)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private suspend fun init() {
@@ -141,6 +176,13 @@ class PurefinActivity : ComponentActivity() {
         }
     }
 
+    private fun continueLocally(end: CastSessionEnd) {
+        val intent = Intent(this, PlayerActivity::class.java)
+            .putExtra("MEDIA_ID", end.mediaId.toString())
+            .putExtra(PlayerActivity.EXTRA_START_POSITION_MS, end.positionMs)
+        startActivity(intent)
+    }
+
     private fun isDebuggable(): Boolean {
         return (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
@@ -154,6 +196,10 @@ class PurefinActivity : ComponentActivity() {
     ) {
         var sessionLoaded by remember { mutableStateOf(false) }
         var showExitDialog by remember { mutableStateOf(false) }
+        val snackbarHostState = remember { SnackbarHostState() }
+        val sessionEnd by castManager.sessionEnded.collectAsStateWithLifecycle()
+        val castStoppedMessage = stringResource(R.string.cast_stopped)
+        val continueHereLabel = stringResource(R.string.cast_continue_here)
         val isLoggedIn by userSessionRepository.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
 
         LaunchedEffect(Unit) {
@@ -175,6 +221,17 @@ class PurefinActivity : ComponentActivity() {
                 entryProvider {
                     entryBuilders.forEach { builder -> builder() }
                 }
+
+            LaunchedEffect(sessionEnd) {
+                val end = sessionEnd ?: return@LaunchedEffect
+                castManager.consumeSessionEnd()
+                val result = snackbarHostState.showSnackbar(
+                    message = castStoppedMessage,
+                    actionLabel = continueHereLabel,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) continueLocally(end)
+            }
 
             LaunchedEffect(navigationManager, backStack) {
                 navigationManager.commands.collect { command ->
@@ -199,6 +256,11 @@ class PurefinActivity : ComponentActivity() {
                 showExitDialog = true
             }
 
+            Scaffold(
+                containerColor = ComposeColor.Transparent,
+                contentWindowInsets = WindowInsets(0),
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+            ) { _ ->
             SharedTransitionLayout {
                 CompositionLocalProvider(
                     LocalNavigationManager provides navigationManager,
@@ -254,6 +316,7 @@ class PurefinActivity : ComponentActivity() {
                         entryProvider = appEntryProvider
                     )
                 }
+            }
             }
         } else {
             BackHandler {
