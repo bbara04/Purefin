@@ -443,6 +443,25 @@ class JellyfinApiClient @Inject constructor(
         }
     }
 
+    suspend fun setFavorite(mediaId: UUID, favorite: Boolean) = withContext(Dispatchers.IO) {
+        logRequest("setFavorite") {
+            if (!ensureConfigured()) {
+                return@logRequest
+            }
+            if (favorite) {
+                api.userLibraryApi.markFavoriteItem(
+                    itemId = mediaId,
+                    userId = getUserId(),
+                )
+            } else {
+                api.userLibraryApi.unmarkFavoriteItem(
+                    itemId = mediaId,
+                    userId = getUserId(),
+                )
+            }
+        }
+    }
+
     suspend fun getMediaSegments(mediaId: UUID) : List<MediaSegmentDto> = withContext(Dispatchers.IO) {
         logRequest("getMediaSegments") {
             if (!ensureConfigured()) {

@@ -80,6 +80,7 @@ fun BaseItemDto.toMovie(serverUrl: String): Movie? {
         format = container?.uppercase() ?: "VIDEO",
         imageUrlPrefix = ImageUrlBuilder.toPrefixImageUrl(url = serverUrl, itemId = id),
         cast = toCastMembers(serverUrl),
+        favorite = userData?.isFavorite == true,
     )
 }
 
@@ -99,6 +100,7 @@ fun BaseItemDto.toSeries(serverUrl: String): Series? {
         seasonCount = childCount ?: 0,
         seasons = emptyList(),
         cast = toCastMembers(serverUrl),
+        favorite = userData?.isFavorite == true,
     )
 }
 
@@ -155,6 +157,7 @@ fun BaseItemDto.toEpisode(
         synopsis = overview ?: "No synopsis available.",
         imageUrlPrefix = imageUrlPrefix,
         cast = toCastMembers(serverUrl),
+        favorite = userData?.isFavorite == true,
     )
 }
 

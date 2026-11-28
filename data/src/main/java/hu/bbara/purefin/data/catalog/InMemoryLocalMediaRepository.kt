@@ -310,6 +310,33 @@ class InMemoryLocalMediaRepository @Inject constructor(
         }
     }
 
+    override suspend fun setFavorite(mediaId: UUID, favorite: Boolean) {
+        if (moviesState.value.containsKey(mediaId)) {
+            moviesState.update { current ->
+                val movie = current[mediaId] ?: return@update current
+                current + (mediaId to movie.copy(favorite = favorite))
+            }
+            return
+        }
+        if (seriesState.value.containsKey(mediaId)) {
+            seriesState.update { current ->
+                val series = current[mediaId] ?: return@update current
+                current + (mediaId to series.copy(favorite = favorite))
+            }
+            return
+        }
+        if (episodesState.value.containsKey(mediaId)) {
+            var updatedEpisode: Episode? = null
+            episodesState.update { current ->
+                val episode = current[mediaId] ?: return@update current
+                val updated = episode.copy(favorite = favorite)
+                updatedEpisode = updated
+                current + (mediaId to updated)
+            }
+            updatedEpisode?.let(::updateLoadedSeriesEpisode)
+        }
+    }
+
     override suspend fun updatePlaybackPosition(
         mediaId: UUID,
         playbackPositionTicks: Long,

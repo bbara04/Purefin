@@ -123,6 +123,13 @@ class CompositeLocalMediaRepository @Inject constructor(
         )
     }
 
+    override suspend fun setFavorite(mediaId: UUID, favorite: Boolean) {
+        runOnlineOrOfflineNoOp(
+            onlineAction = { onlineRepository.setFavorite(mediaId, favorite) },
+            offlineAction = { offlineRepository.setFavorite(mediaId, favorite) },
+        )
+    }
+
     override suspend fun updatePlaybackPosition(
         mediaId: UUID,
         playbackPositionTicks: Long,

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -119,6 +120,19 @@ class EpisodeScreenViewModel @Inject constructor(
         val episodeId = _episode.value?.id ?: return
         viewModelScope.launch {
             mediaMetadataUpdater.markAsWatched(episodeId, watched)
+        }
+    }
+
+    fun setFavorite(favorite: Boolean) {
+        val mediaId = _episode.value?.id ?: return
+        viewModelScope.launch {
+            try {
+                mediaMetadataUpdater.setFavorite(mediaId, favorite)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to set favorite=$favorite for $mediaId")
+            }
         }
     }
 

@@ -24,7 +24,8 @@ data class Series(
     val seasonCount: Int,
     val seasons: List<Season>,
     val uncategorizedEpisodes: List<Episode> = emptyList(),
-    val cast: List<CastMember>
+    val cast: List<CastMember>,
+    val favorite: Boolean = false,
 ) {
 
     /**

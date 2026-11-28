@@ -84,6 +84,10 @@ class OfflineLocalMediaRepository @Inject constructor(
         // Do nothing
     }
 
+    override suspend fun setFavorite(mediaId: UUID, favorite: Boolean) {
+        // Do nothing
+    }
+
     override suspend fun updatePlaybackPosition(
         mediaId: UUID,
         playbackPositionTicks: Long,

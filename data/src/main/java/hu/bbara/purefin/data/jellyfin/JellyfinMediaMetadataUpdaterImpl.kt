@@ -22,6 +22,11 @@ class JellyfinMediaMetadataUpdaterImpl @Inject constructor(
         localMediaRepository.markAsWatched(mediaId, watched)
     }
 
+    override suspend fun setFavorite(mediaId: UUID, favorite: Boolean) {
+        jellyfinApiClient.setFavorite(mediaId, favorite)
+        localMediaRepository.setFavorite(mediaId, favorite)
+    }
+
     override suspend fun updateWatchProgress(mediaId: UUID, positionMs: Long, durationMs: Long) {
         localMediaRepository.updateWatchProgress(mediaId, positionMs, durationMs)
     }

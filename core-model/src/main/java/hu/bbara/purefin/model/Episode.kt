@@ -18,5 +18,6 @@ data class Episode(
     val watched: Boolean,
     val format: String,
     val imageUrlPrefix: String,
-    val cast: List<CastMember>
+    val cast: List<CastMember>,
+    val favorite: Boolean = false,
 )

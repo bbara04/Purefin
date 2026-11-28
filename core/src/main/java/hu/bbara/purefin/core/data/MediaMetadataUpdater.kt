@@ -17,6 +17,12 @@ interface MediaMetadataUpdater {
     suspend fun markAsWatched(mediaId: UUID, watched: Boolean)
 
     /**
+     * Mark the given media item as favorite or not favorite.
+     * Updates both the local cache and the remote server.
+     */
+    suspend fun setFavorite(mediaId: UUID, favorite: Boolean)
+
+    /**
      * Compute progress from absolute position/duration and persist it
      * to the local cache (in-memory and/or Room).
      */
