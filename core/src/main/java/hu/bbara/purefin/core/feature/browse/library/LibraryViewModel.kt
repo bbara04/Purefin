@@ -89,7 +89,13 @@ class LibraryViewModel @Inject constructor(
 
     fun markAsWatched(mediaUiModel: MediaUiModel, watched: Boolean) {
         viewModelScope.launch {
-            mediaMetadataUpdater.markAsWatched(mediaUiModel.id, watched)
+            try {
+                mediaMetadataUpdater.markAsWatched(mediaUiModel.id, watched)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("LibraryViewModel", "Mark as watched failed", e)
+            }
         }
     }
 
