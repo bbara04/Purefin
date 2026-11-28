@@ -1,6 +1,6 @@
 package hu.bbara.purefin.core.feature.settings
 
-import hu.bbara.purefin.core.data.UserSessionRepository
+import hu.bbara.purefin.core.feature.logout.LogoutUseCase
 import hu.bbara.purefin.core.settings.SettingGroup
 import hu.bbara.purefin.core.settings.SettingsGroupProvider
 import hu.bbara.purefin.core.settings.VoidSetting
@@ -11,7 +11,7 @@ import javax.inject.Singleton
 
 @Singleton
 class LogoutSettingsProvider @Inject constructor(
-    private val userSessionRepository: UserSessionRepository
+    private val logoutUseCase: LogoutUseCase
 ) : SettingsGroupProvider {
 
     override val settingGroups: Flow<List<SettingGroup>> = flowOf(
@@ -22,7 +22,7 @@ class LogoutSettingsProvider @Inject constructor(
                     VoidSetting(
                         key = LOGOUT_KEY,
                         title = "Log out",
-                        onClick = { userSessionRepository.logout() }
+                        onClick = { logoutUseCase() }
                     )
                 )
             )

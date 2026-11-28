@@ -12,6 +12,7 @@ import hu.bbara.purefin.data.converter.toSeason
 import hu.bbara.purefin.data.converter.toSeries
 import hu.bbara.purefin.data.jellyfin.client.JellyfinApiClient
 import hu.bbara.purefin.data.offline.cache.HomeCache
+import hu.bbara.purefin.data.offline.cache.HomeCacheSerializer
 import hu.bbara.purefin.data.offline.cache.toCachedEpisode
 import hu.bbara.purefin.data.offline.cache.toCachedItem
 import hu.bbara.purefin.data.offline.cache.toCachedLibrary
@@ -30,6 +31,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -128,6 +130,21 @@ class InMemoryAppContentRepository @Inject constructor(
             }.also { refreshJob = it }
         }
         job.join()
+    }
+
+    /**
+     * Cancels any in-flight refresh and drops the in-memory home content and the persisted home cache.
+     */
+    suspend fun clear() {
+        cacheLoadJob?.cancelAndJoin()
+        val runningRefresh = synchronized(this) { refreshJob }
+        runningRefresh?.cancelAndJoin()
+        librariesState.value = emptyList()
+        suggestionsState.value = emptyList()
+        continueWatchingState.value = emptyList()
+        nextUpState.value = emptyList()
+        latestLibraryContentState.value = emptyMap()
+        homeCacheDataStore.updateData { HomeCacheSerializer.defaultValue }
     }
 
     private suspend fun loadHomeCache() {

@@ -65,6 +65,12 @@ class SearchManagerImpl @Inject constructor(
         }
     }
 
+    fun clear() {
+        searchTerm.value = ""
+        selectedGenres.value = emptySet()
+        _genres.value = emptySet()
+    }
+
     override fun setGenres(genres: Set<String>) {
         selectedGenres.value = genres
     }

@@ -9,6 +9,8 @@ import hu.bbara.purefin.core.Online
 import hu.bbara.purefin.core.data.HomeRepository
 import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.data.SearchManager
+import hu.bbara.purefin.core.data.UserDataCleaner
+import hu.bbara.purefin.data.catalog.DefaultUserDataCleaner
 import hu.bbara.purefin.data.catalog.InMemoryAppContentRepository
 import hu.bbara.purefin.data.catalog.InMemoryLocalMediaRepository
 import hu.bbara.purefin.data.catalog.OfflineLocalMediaRepository
@@ -36,4 +38,7 @@ abstract class MediaRepositoryModule {
 
     @Binds
     abstract fun bindSearchManager(impl: SearchManagerImpl): SearchManager
+
+    @Binds
+    abstract fun bindUserDataCleaner(impl: DefaultUserDataCleaner): UserDataCleaner
 }

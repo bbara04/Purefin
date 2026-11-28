@@ -8,6 +8,7 @@ import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.data.NetworkMonitor
 import hu.bbara.purefin.core.data.UserSessionRepository
 import hu.bbara.purefin.core.feature.browse.home.refresh.HomeRefreshCoordinator
+import hu.bbara.purefin.core.feature.logout.LogoutUseCase
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
 import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.core.model.EpisodeUiModel
@@ -46,6 +47,7 @@ class AppViewModel @Inject constructor(
     private val homeRefreshCoordinator: HomeRefreshCoordinator,
     private val settingsRepository: SettingsRepository,
     private val networkMonitor: NetworkMonitor,
+    private val logoutUseCase: LogoutUseCase,
 ) : ViewModel() {
 
     private val _isRefreshing = MutableStateFlow(false)
@@ -302,7 +304,7 @@ class AppViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
-            userSessionRepository.logout()
+            logoutUseCase()
         }
     }
 }

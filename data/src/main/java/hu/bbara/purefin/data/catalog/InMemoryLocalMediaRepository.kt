@@ -120,6 +120,12 @@ class InMemoryLocalMediaRepository @Inject constructor(
         }
     }
 
+    fun clear() {
+        moviesState.value = emptyMap()
+        seriesState.value = emptyMap()
+        episodesState.value = emptyMap()
+    }
+
     fun upsertMovies(movies: List<Movie>) {
         moviesState.update { current -> current + movies.associateBy { it.id } }
     }
