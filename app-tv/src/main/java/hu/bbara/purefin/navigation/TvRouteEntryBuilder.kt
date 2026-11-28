@@ -56,6 +56,7 @@ fun EntryProviderScope<Route>.tvPlayerSection(homeRepository: HomeRepository) {
         val scope = rememberCoroutineScope()
         TvPlayerScreen(
             mediaId = route.mediaId,
+            startFromBeginning = route.startFromBeginning,
             onBack = {
                 scope.launch { homeRepository.refreshHomeData() }
                 navigationManager.pop()

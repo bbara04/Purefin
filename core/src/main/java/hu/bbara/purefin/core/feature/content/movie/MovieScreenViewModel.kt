@@ -62,6 +62,11 @@ class MovieScreenViewModel @Inject constructor(
         navigationManager.navigate(Route.PlayerRoute(mediaId = id))
     }
 
+    fun onPlayFromBeginning() {
+        val id = movie.value?.id?.toString() ?: return
+        navigationManager.navigate(Route.PlayerRoute(mediaId = id, startFromBeginning = true))
+    }
+
     fun onGoHome() {
         navigationManager.replaceAll(Route.Home)
     }

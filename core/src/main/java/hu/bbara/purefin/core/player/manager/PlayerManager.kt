@@ -93,6 +93,7 @@ class PlayerManager @Inject constructor(
     private val isProgressPollingActive = MutableStateFlow(false)
     private var pendingSeekPositionMs: Long? = null
     private var pendingFallbackSeek: PendingFallbackSeek? = null
+    private var startFromBeginningMediaId: UUID? = null
     private val _playbackState = MutableStateFlow(PlaybackStateSnapshot())
 
     val playbackState: StateFlow<PlaybackStateSnapshot> = _playbackState.asStateFlow()
@@ -149,7 +150,12 @@ class PlayerManager @Inject constructor(
                 val fallbackSeekPositionMs = fallbackSeek
                     ?.takeIf { it.mediaId == mediaItem?.mediaId }
                     ?.positionMs
-                seekTo(fallbackSeekPositionMs ?: currentMedia.resumePositionMs)
+                val startFromBeginning = startFromBeginningMediaId == currentMedia.id
+                if (startFromBeginning) startFromBeginningMediaId = null
+                seekTo(
+                    fallbackSeekPositionMs
+                        ?: if (startFromBeginning) 0L else currentMedia.resumePositionMs
+                )
                 installMediaSegments(currentMedia.mediaSegments)
                 // Only updatePlaylist when episodes are being played. First item is handled when playMedia is being called first time.
                 if (fallbackSeekPositionMs == null && currentMedia is PlayableMedia.Episode) {
@@ -185,8 +191,9 @@ class PlayerManager @Inject constructor(
         }
     }
 
-    fun play(mediaId: UUID) {
+    fun play(mediaId: UUID, startFromBeginning: Boolean = false) {
         scope.launch {
+            startFromBeginningMediaId = mediaId.takeIf { startFromBeginning }
             if (_playlist.value.map { it.id }.contains(mediaId)) {
                 playFromPlaylist(mediaId)
             } else {
@@ -198,7 +205,13 @@ class PlayerManager @Inject constructor(
     private fun playFromPlaylist(mediaId: UUID) {
         val index = _playlist.value.indexOfFirst { it.id == mediaId }
         if (index != -1) {
-            player.seekToDefaultPosition(index)
+            if (startFromBeginningMediaId == mediaId && index == player.currentMediaItemIndex) {
+                // No media item transition happens for the current item, so seek directly.
+                startFromBeginningMediaId = null
+                player.seekTo(0L)
+            } else {
+                player.seekToDefaultPosition(index)
+            }
         } else {
             _playbackState.update { it.copy(error = "Media not found in playlist") }
         }

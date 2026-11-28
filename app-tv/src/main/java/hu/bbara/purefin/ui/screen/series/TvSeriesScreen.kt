@@ -1,6 +1,8 @@
 package hu.bbara.purefin.ui.screen.series
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +30,7 @@ import hu.bbara.purefin.model.Series
 import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailHorizontalPadding
+import hu.bbara.purefin.ui.common.media.TvCastRow
 import hu.bbara.purefin.ui.common.media.TvMediaDetailBodyBox
 import hu.bbara.purefin.ui.common.media.TvMediaDetailScaffold
 import hu.bbara.purefin.ui.common.media.tvMediaDetailBackgroundImageUrl
@@ -61,6 +64,7 @@ fun TvSeriesScreen(
             selectSeason = viewModel::selectSeason,
             onPlayEpisode = viewModel::onPlayEpisode,
             onSetFavorite = viewModel::setFavorite,
+            onMarkAsWatched = viewModel::markAsWatched,
             focusedSeasonId = focusedSeasonId,
             focusedEpisodeId = focusedEpisodeId,
             modifier = modifier
@@ -82,6 +86,7 @@ internal fun TvSeriesScreenContent(
     selectSeason: (UUID, UUID) -> Unit,
     onPlayEpisode: (UUID) -> Unit,
     onSetFavorite: (Boolean) -> Unit = {},
+    onMarkAsWatched: (Boolean) -> Unit = {},
     focusedSeasonId: UUID? = null,
     focusedEpisodeId: UUID? = null,
     modifier: Modifier = Modifier,
@@ -123,11 +128,13 @@ internal fun TvSeriesScreenContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = MediaDetailHorizontalPadding)
             ) {
                 TvSeriesHeroSection(
                     series = series,
                     onSetFavorite = onSetFavorite,
+                    onMarkAsWatched = onMarkAsWatched,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -153,6 +160,10 @@ internal fun TvSeriesScreenContent(
                         onFocusRequested = { requestedInitialEpisodeFocus = true },
                         upFocusRequester = seasonTabFocusRequester,
                         modifier = Modifier.fillMaxWidth()
+                    )
+                    TvCastRow(
+                        cast = series.cast,
+                        modifier = Modifier.padding(top = 16.dp)
                     )
                 } else {
                     TvText(

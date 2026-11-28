@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +37,8 @@ import hu.bbara.purefin.ui.screen.player.components.TvIconButton
 
 internal const val MoviePlayButtonTag = "movie-play-button"
 internal const val MovieFavoriteButtonTag = "movie-favorite-button"
+internal const val MoviePlayFromBeginningButtonTag = "movie-play-from-beginning-button"
+internal const val MovieWatchedButtonTag = "movie-watched-button"
 
 @Composable
 internal fun TvMovieHeroSection(
@@ -41,7 +46,9 @@ internal fun TvMovieHeroSection(
     onPlay: () -> Unit,
     onSetFavorite: (Boolean) -> Unit,
     playFocusRequester: FocusRequester,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPlayFromBeginning: () -> Unit = {},
+    onMarkAsWatched: (Boolean) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val mutedStrong = scheme.onSurfaceVariant.copy(alpha = 0.85f)
@@ -121,6 +128,25 @@ internal fun TvMovieHeroSection(
                 height = 40.dp,
                 textSize = 13.sp,
                 iconSize = 20.dp
+            )
+            if ((movie.progress ?: 0.0) > 0.0 && !movie.watched) {
+                TvIconButton(
+                    icon = Icons.Filled.Replay,
+                    contentDescription = stringResource(R.string.tv_movie_play_from_beginning),
+                    label = stringResource(R.string.tv_movie_play_from_beginning),
+                    onClick = onPlayFromBeginning,
+                    size = 40,
+                    modifier = Modifier.testTag(MoviePlayFromBeginningButtonTag)
+                )
+            }
+            TvIconButton(
+                icon = if (movie.watched) Icons.Filled.CheckCircle else Icons.Filled.Check,
+                contentDescription = stringResource(
+                    if (movie.watched) R.string.tv_media_mark_unwatched else R.string.tv_media_mark_watched
+                ),
+                onClick = { onMarkAsWatched(!movie.watched) },
+                size = 40,
+                modifier = Modifier.testTag(MovieWatchedButtonTag)
             )
             TvIconButton(
                 icon = if (movie.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,

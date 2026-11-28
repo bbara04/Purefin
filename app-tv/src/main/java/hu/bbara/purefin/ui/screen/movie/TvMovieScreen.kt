@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
+import hu.bbara.purefin.ui.common.media.TvCastRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
@@ -42,6 +46,8 @@ fun TvMovieScreen(
         TvMovieScreenContent(
             movie = movieItem.value!!,
             onPlay = viewModel::onPlay,
+            onPlayFromBeginning = viewModel::onPlayFromBeginning,
+            onMarkAsWatched = viewModel::markAsWatched,
             onSetFavorite = viewModel::setFavorite,
             modifier = modifier
         )
@@ -61,6 +67,8 @@ internal fun TvMovieScreenContent(
     movie: Movie,
     onPlay: () -> Unit,
     onSetFavorite: (Boolean) -> Unit = {},
+    onPlayFromBeginning: () -> Unit = {},
+    onMarkAsWatched: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playFocusRequester = remember { FocusRequester() }
@@ -82,14 +90,21 @@ internal fun TvMovieScreenContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = MediaDetailHorizontalPadding)
             ) {
                 TvMovieHeroSection(
                     movie = movie,
                     onPlay = onPlay,
                     onSetFavorite = onSetFavorite,
+                    onPlayFromBeginning = onPlayFromBeginning,
+                    onMarkAsWatched = onMarkAsWatched,
                     playFocusRequester = playFocusRequester,
                     modifier = Modifier.fillMaxWidth()
+                )
+                TvCastRow(
+                    cast = movie.cast,
+                    modifier = Modifier.padding(top = 16.dp)
                 )
             }
         }

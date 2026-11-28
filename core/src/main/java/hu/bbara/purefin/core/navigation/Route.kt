@@ -30,5 +30,8 @@ sealed interface Route : NavKey {
     data object SettingsRoute : Route
 
     @Serializable
-    data class PlayerRoute(val mediaId: String) : Route
+    data class PlayerRoute(
+        val mediaId: String,
+        val startFromBeginning: Boolean = false,
+    ) : Route
 }

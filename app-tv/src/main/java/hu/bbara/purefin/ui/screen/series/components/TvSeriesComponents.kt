@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -74,6 +77,7 @@ import androidx.tv.material3.Text as TvText
 
 internal const val SeriesFirstSeasonTabTag = "series-first-season-tab"
 internal const val SeriesFavoriteButtonTag = "series-favorite-button"
+internal const val SeriesWatchedButtonTag = "series-watched-button"
 internal const val SeriesNextUpEpisodeCardTag = "series-next-up-episode-card"
 
 @Composable
@@ -286,10 +290,12 @@ internal fun TvEpisodeCarousel(
 internal fun TvSeriesHeroSection(
     series: Series,
     onSetFavorite: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMarkAsWatched: (Boolean) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val mutedStrong = scheme.onSurfaceVariant.copy(alpha = 0.82f)
+    val watched = series.unwatchedEpisodeCount == 0
 
     Column(
         modifier = modifier
@@ -325,15 +331,29 @@ internal fun TvSeriesHeroSection(
             modifier = Modifier.fillMaxWidth(0.4f)
         )
         Spacer(modifier = Modifier.height(12.dp))
-        TvIconButton(
-            icon = if (series.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            contentDescription = stringResource(
-                if (series.favorite) R.string.tv_media_remove_from_favorites else R.string.tv_media_add_to_favorites
-            ),
-            onClick = { onSetFavorite(!series.favorite) },
-            size = 40,
-            modifier = Modifier.testTag(SeriesFavoriteButtonTag)
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TvIconButton(
+                icon = if (watched) Icons.Filled.CheckCircle else Icons.Filled.Check,
+                contentDescription = stringResource(
+                    if (watched) R.string.tv_media_mark_unwatched else R.string.tv_media_mark_watched
+                ),
+                onClick = { onMarkAsWatched(!watched) },
+                size = 40,
+                modifier = Modifier.testTag(SeriesWatchedButtonTag)
+            )
+            TvIconButton(
+                icon = if (series.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = stringResource(
+                    if (series.favorite) R.string.tv_media_remove_from_favorites else R.string.tv_media_add_to_favorites
+                ),
+                onClick = { onSetFavorite(!series.favorite) },
+                size = 40,
+                modifier = Modifier.testTag(SeriesFavoriteButtonTag)
+            )
+        }
     }
 }
 

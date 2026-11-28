@@ -104,11 +104,12 @@ internal const val TvPlayerHiddenStopFeedbackTag = "tv_player_hidden_stop_feedba
 @Composable
 fun TvPlayerScreen(
     mediaId: String,
+    startFromBeginning: Boolean = false,
     viewModel: PlayerViewModel = hiltViewModel(),
     onBack: () -> Unit
 ) {
     LaunchedEffect(mediaId) {
-        viewModel.loadMedia(mediaId)
+        viewModel.loadMedia(mediaId, startFromBeginning)
     }
 
     val scope = rememberCoroutineScope()
