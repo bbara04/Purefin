@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +27,9 @@ import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.TrackOption
-import hu.bbara.purefin.ui.common.button.CircularTextButton
+import hu.bbara.purefin.model.SegmentType
 import hu.bbara.purefin.ui.common.button.GhostIconButton
 import hu.bbara.purefin.ui.common.button.PurefinIconButton
 
@@ -74,6 +82,7 @@ fun PlayerControlsOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             TopBar(
@@ -260,7 +269,8 @@ private fun BottomSection(
                     onClick = onSkipSegment,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .testTag(PlayerSkipSegmentButtonTag)
+                        .testTag(PlayerSkipSegmentButtonTag),
+                    segmentType = uiState.activeSkippableSegmentType
                 )
             }
         }
@@ -281,21 +291,26 @@ internal const val PlayerSkipSegmentButtonTag = "player_skip_segment_button"
 @Composable
 fun SkipSegmentButton(
     onClick: () -> Unit,
-    fontSize: Int = 18,
-    size: Dp = 52.dp,
+    segmentType: SegmentType?,
     modifier: Modifier = Modifier
 ) {
-    val scheme = MaterialTheme.colorScheme
-
-    CircularTextButton(
-        text = "Skip",
-        textColor = scheme.onSecondary,
-        fontSize = fontSize,
-        containerColor = scheme.secondary,
-        size = size,
+    Button(
         onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ),
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         modifier = modifier
-    )
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.SkipNext,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text(text = if (segmentType == SegmentType.OUTRO) "Skip credits" else "Skip intro")
+    }
 }
 
 @Composable

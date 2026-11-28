@@ -9,9 +9,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -333,17 +338,15 @@ fun PlayerScreen(
 
             AnimatedVisibility(
                 visible = showSkipIntroButton,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut() + slideOutVertically { it / 2 },
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(
-                        end = 24.dp,
-                    )
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(end = 24.dp, bottom = 24.dp)
             ) {
                 SkipSegmentButton(
-                    size = 72.dp,
-                    fontSize = 22,
+                    segmentType = uiState.activeSkippableSegmentType,
                     onClick = { viewModel.skipActiveSegment() }
                 )
             }
