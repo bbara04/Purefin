@@ -7,7 +7,9 @@ import hu.bbara.purefin.core.data.PlaybackReportContext
 import hu.bbara.purefin.core.player.model.MetadataState
 import hu.bbara.purefin.core.player.model.PlaybackProgressSnapshot
 import hu.bbara.purefin.core.player.model.PlaybackStateSnapshot
+import hu.bbara.purefin.core.player.offline.PendingPlaybackProgressRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +27,7 @@ import javax.inject.Inject
 class ProgressManager @Inject constructor(
     private val playbackProgressReporter: PlaybackProgressReporter,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
+    private val pendingPlaybackProgressRepository: PendingPlaybackProgressRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
@@ -107,6 +110,7 @@ class ProgressManager @Inject constructor(
         isStop: Boolean = false
     ) {
         val ticks = positionMs * 10_000
+        val runtimeTicks = lastDurationMs * 10_000
         scope.launch(Dispatchers.IO) {
             try {
                 if (reportContext == null) {
@@ -118,9 +122,23 @@ class ProgressManager @Inject constructor(
                     else -> playbackProgressReporter.reportPlaybackProgress(itemId, ticks, isPaused, reportContext)
                 }
                 Timber.tag(TAG).d("${if (isStart) "Start" else if (isStop) "Stop" else "Progress"}: $itemId at ${positionMs}ms, paused=$isPaused")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Report failed")
+                savePendingProgress(itemId, ticks, runtimeTicks)
             }
+        }
+    }
+
+    private suspend fun savePendingProgress(itemId: UUID, positionTicks: Long, runtimeTicks: Long) {
+        if (runtimeTicks <= 0L) return
+        try {
+            pendingPlaybackProgressRepository.upsert(itemId, positionTicks, runtimeTicks)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Saving pending progress failed")
         }
     }
 
@@ -130,10 +148,18 @@ class ProgressManager @Inject constructor(
             val ticks = lastPositionMs * 10_000
             val posMs = lastPositionMs
             val durMs = lastDurationMs
+            val reportContext = activePlaybackReportContext
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    activePlaybackReportContext?.let { reportContext ->
-                        playbackProgressReporter.reportPlaybackStopped(itemId, ticks, reportContext)
+                    reportContext?.let {
+                        try {
+                            playbackProgressReporter.reportPlaybackStopped(itemId, ticks, it)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.tag(TAG).e(e, "Report failed")
+                            savePendingProgress(itemId, ticks, durMs * 10_000)
+                        }
                     }
                     mediaMetadataUpdater.updateWatchProgress(itemId, posMs, durMs)
                     Timber.tag(TAG).d("Stop: $itemId at ${posMs}ms")
