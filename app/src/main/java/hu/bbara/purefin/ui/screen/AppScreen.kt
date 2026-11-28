@@ -13,7 +13,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -51,6 +53,7 @@ fun AppScreen(
     val availableUpdate by updateViewModel.availableUpdate.collectAsStateWithLifecycle()
     val navigationManager = LocalNavigationManager.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     @Suppress("UNCHECKED_CAST")
     val backStack = rememberNavBackStack(AppTabRoute.Home) as NavBackStack<AppTabRoute>
@@ -110,7 +113,7 @@ fun AppScreen(
                 onCheckForUpdates = { updateViewModel.checkForUpdates() },
                 isCheckingForUpdates = isCheckingForUpdates,
                 onSettingsClick = viewModel::openSettings,
-                onLogoutClick = viewModel::logout,
+                onLogoutClick = { showLogoutDialog = true },
                 onSearchClick = viewModel::openSearch,
                 snackbarHostState = snackbarHostState,
                 selectedTab = selectedTab,
@@ -172,6 +175,16 @@ fun AppScreen(
             onDecline = updateViewModel::declineUpdate
         )
     }
+
+    if (showLogoutDialog) {
+        LogoutDialog(
+            onConfirm = {
+                showLogoutDialog = false
+                viewModel.logout()
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
+    }
 }
 
 @Serializable
@@ -231,6 +244,28 @@ private fun UpdateAvailableDialog(
         dismissButton = {
             TextButton(onClick = onDecline) {
                 Text("Not now")
+            }
+        }
+    )
+}
+
+@Composable
+private fun LogoutDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log out?") },
+        text = { Text("You will need to sign in again to use Purefin.") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Log out")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
             }
         }
     )
