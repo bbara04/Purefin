@@ -25,7 +25,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            manifestPlaceholders["updateManifestUrl"] = "https://apks.t.bbara.hu/apps/purefin-app-debug/update.json"
+            manifestPlaceholders["updateManifestUrl"] = "https://apks.bbara.hu/apps/purefin-app-debug/update.json"
         }
         release {
             // Enables code-related app optimization.
@@ -33,7 +33,7 @@ android {
 
             // Enables resource shrinking.
             isShrinkResources = true
-            manifestPlaceholders["updateManifestUrl"] = "https://apks.t.bbara.hu/apps/purefin-app/update.json"
+            manifestPlaceholders["updateManifestUrl"] = "https://apks.bbara.hu/apps/purefin-app/update.json"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )

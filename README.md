@@ -55,15 +55,15 @@ cd purefin
 
 ### APK Repository
 
-APKs are distributed via the [APK Version Manager](https://apks.t.bbara.hu/docs) at `https://apks.t.bbara.hu`.
+APKs are distributed via the [APK Version Manager](https://apks.bbara.hu/docs) at `https://apks.bbara.hu`.
 
 #### App names
 
 | Variant | App name | Update URL                                                   |
 |---------|----------|--------------------------------------------------------------|
-| Release (phone) | `purefin-app` | `https://apks.t.bbara.hu/apps/purefin-app/update.json`       |
-| Debug (phone) | `purefin-app-debug` | `https://apks.t.bbara.hu/apps/purefin-app-debug/update.json` |
-| Release (TV) | `purefin-tv` | `https://apks.t.bbara.hu/apps/purefin-tv/update.json`        |
+| Release (phone) | `purefin-app` | `https://apks.bbara.hu/apps/purefin-app/update.json`       |
+| Debug (phone) | `purefin-app-debug` | `https://apks.bbara.hu/apps/purefin-app-debug/update.json` |
+| Release (TV) | `purefin-tv` | `https://apks.bbara.hu/apps/purefin-tv/update.json`        |
 
 #### Building
 
@@ -84,7 +84,7 @@ APK outputs go to `app/build/outputs/apk/<variant>/` and `app-tv/build/outputs/a
 Upload via the API at `POST /api/apps/{app_name}/upload`:
 
 ```bash
-curl -X POST "https://apks.t.bbara.hu/api/apps/purefin-app-debug/upload" \
+curl -X POST "https://apks.bbara.hu/api/apps/purefin-app-debug/upload" \
   -F "apk_file=@app/build/outputs/apk/debug/app-debug.apk" \
   -F "version_code=$(grep purefinDebugVersionCode gradle.properties | cut -d= -f2)" \
   -F "version_name=0.1-debug"
