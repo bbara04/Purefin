@@ -93,12 +93,27 @@ class DownloadsViewModel @Inject constructor(
                                     media = EpisodeUiModel(it),
                                     title = "S${it.seasonIndex.toString().padStart(2, '0')}xE${it.index.toString().padStart(2, '0')} : ${it.title}",
                                     isSmart = it.id in smartIds,
+                                    sizeBytes = downloadManager.getDownloadedBytes(it.id.toString()),
                                 )
                             }
                     )
                 }
                 .sortedBy { it.name },
         )
+    }
+
+    /** Series with smart downloads enabled. */
+    val smartDownloadSeries = downloadManager.observeSmartDownloadSeries()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Bytes used by downloads and free space on the device; null until first measured. */
+    val storageUsage = downloadManager.observeStorageUsage()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun disableSmartDownload(seriesId: UUID, deleteEpisodes: Boolean) {
+        viewModelScope.launch {
+            downloadManager.disableSmartDownload(seriesId, deleteEpisodes)
+        }
     }
 
     /** Items currently being downloaded with their progress. */

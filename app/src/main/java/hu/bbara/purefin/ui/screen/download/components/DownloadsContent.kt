@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen.download.components
 
+import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,8 +44,10 @@ import hu.bbara.purefin.core.feature.downloads.DownloadedContent
 import hu.bbara.purefin.core.feature.downloads.DownloadsViewModel
 import hu.bbara.purefin.core.model.EpisodeUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
+import hu.bbara.purefin.ui.common.TurnOffSmartDownloadsDialog
 import hu.bbara.purefin.ui.common.card.MediaImageCard
 import hu.bbara.purefin.ui.model.MediaAction
+import java.util.UUID
 
 @Composable
 fun DownloadsContent(
@@ -54,9 +58,13 @@ fun DownloadsContent(
     val downloads = viewModel.downloads.collectAsStateWithLifecycle(initialValue = DownloadedContent())
     val activeDownloads = viewModel.activeDownloads.collectAsStateWithLifecycle()
 
-    var pendingRemoval by remember { mutableStateOf<MediaUiModel?>(null) }
+    val smartSeries = viewModel.smartDownloadSeries.collectAsStateWithLifecycle()
+    val storageUsage = viewModel.storageUsage.collectAsStateWithLifecycle()
 
-    val isEmpty = downloads.value.isEmpty && activeDownloads.value.isEmpty()
+    var pendingRemoval by remember { mutableStateOf<MediaUiModel?>(null) }
+    var pendingTurnOff by remember { mutableStateOf<UUID?>(null) }
+
+    val isEmpty = downloads.value.isEmpty && activeDownloads.value.isEmpty() && smartSeries.value.isEmpty()
 
     if (isEmpty) {
         Column(
@@ -105,6 +113,47 @@ fun DownloadsContent(
             .testTag(DownloadsGridTag)
             .background(MaterialTheme.colorScheme.background)
     ) {
+        storageUsage.value?.let { usage ->
+            item(key = "storage-usage", span = { GridItemSpan(maxLineSpan) }) {
+                val context = LocalContext.current
+                Text(
+                    text = stringResource(
+                        R.string.downloads_storage_usage,
+                        Formatter.formatShortFileSize(context, usage.usedBytes),
+                        Formatter.formatShortFileSize(context, usage.freeBytes)
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(DownloadsStorageUsageTag)
+                )
+            }
+        }
+        if (smartSeries.value.isNotEmpty()) {
+            item(key = "smart-header", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = stringResource(R.string.downloads_section_smart),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            item(key = "smart-items", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    smartSeries.value.forEachIndexed { index, info ->
+                        key(info.seriesId) {
+                            SmartDownloadSeriesRow(
+                                info = info,
+                                onClick = { viewModel.onSeriesSelected(info.seriesId) },
+                                onTurnOff = { pendingTurnOff = info.seriesId },
+                                index = index,
+                                count = smartSeries.value.size,
+                                modifier = Modifier.testTag("$DownloadsSmartItemTagPrefix${info.seriesId}")
+                            )
+                        }
+                    }
+                }
+            }
+        }
         if (activeDownloads.value.isNotEmpty()) {
             item(key = "downloading-header", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
@@ -186,6 +235,20 @@ fun DownloadsContent(
         }
     }
 
+    pendingTurnOff?.let { seriesId ->
+        TurnOffSmartDownloadsDialog(
+            onKeepEpisodes = {
+                viewModel.disableSmartDownload(seriesId, deleteEpisodes = false)
+                pendingTurnOff = null
+            },
+            onDeleteEpisodes = {
+                viewModel.disableSmartDownload(seriesId, deleteEpisodes = true)
+                pendingTurnOff = null
+            },
+            onDismiss = { pendingTurnOff = null }
+        )
+    }
+
     pendingRemoval?.let { media ->
         AlertDialog(
             onDismissRequest = { pendingRemoval = null },
@@ -214,4 +277,6 @@ internal const val DownloadsEmptyStateTag = "downloads-empty-state"
 internal const val DownloadsBrowseButtonTag = "downloads-browse-button"
 internal const val DownloadsGridTag = "downloads-grid"
 internal const val DownloadsActiveItemTagPrefix = "downloads-active-item-"
+internal const val DownloadsStorageUsageTag = "downloads-storage-usage"
+internal const val DownloadsSmartItemTagPrefix = "downloads-smart-item-"
 internal const val DownloadsItemTagPrefix = "downloads-item-"

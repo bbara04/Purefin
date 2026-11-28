@@ -79,6 +79,13 @@
     <string name="downloads_remove_confirm">Remove</string>
     <string name="downloads_cancel_download">Cancel download</string>
     <string name="downloads_smart_label">Smart</string>
+    <string name="downloads_section_smart">Smart Downloads</string>
+    <string name="downloads_smart_series_turn_off">Turn off Smart Downloads</string>
+    <plurals name="downloads_smart_series_summary">
+        <item quantity="one">%1$d episode · %2$d on device · %3$s</item>
+        <item quantity="other">%1$d episodes · %2$d on device · %3$s</item>
+    </plurals>
+    <string name="downloads_storage_usage">Used %1$s · %2$s free</string>
     <string name="downloads_title">Downloads</string>
     <string name="downloads_checking_connection">Checking…</string>
     <string name="downloads_check_connection">Check connection</string>

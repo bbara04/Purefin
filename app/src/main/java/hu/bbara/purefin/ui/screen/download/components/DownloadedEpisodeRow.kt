@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen.download.components
 
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,9 @@ internal fun DownloadedEpisodeRow(
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         modifier = modifier,
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        supportingContent = episode.sizeBytes?.let { sizeBytes ->
+            { Text(text = Formatter.formatShortFileSize(LocalContext.current, sizeBytes)) }
+        },
         leadingContent = {
             PurefinAsyncImage(
                 model = episode.media.primaryImageUrl,
