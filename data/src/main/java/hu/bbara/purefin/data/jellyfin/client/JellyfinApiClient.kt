@@ -482,10 +482,12 @@ class JellyfinApiClient @Inject constructor(
     }
 
     fun getVideoStreamUrl(
-        itemId: UUID
+        itemId: UUID,
+        mediaSourceId: String? = null,
     ): String = try {
         api.videosApi.getVideoStreamUrl(
             itemId = itemId,
+            mediaSourceId = mediaSourceId,
             static = true,
         )
     } catch (error: Exception) {

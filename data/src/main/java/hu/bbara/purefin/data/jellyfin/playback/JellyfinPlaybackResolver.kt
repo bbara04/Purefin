@@ -40,15 +40,16 @@ class JellyfinPlaybackResolver @Inject constructor(
             return@withContext null
         }
 
+        val mediaSource = playbackInfo.mediaSources.first()
         val directPlayUrl = jellyfinApiClient.getVideoStreamUrl(
             itemId = mediaId,
+            mediaSourceId = mediaSource.id,
         )
         if (directPlayUrl.isBlank()) {
             Timber.tag(TAG).e("Direct play URL is blank for $mediaId")
             return@withContext null
         }
 
-        val mediaSource = playbackInfo.mediaSources.first()
         val transcodingUrl = mediaSource.transcodingUrl
             ?.trim()
             ?.takeIf { it.isNotBlank() }
