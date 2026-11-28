@@ -10,9 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +48,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -144,13 +152,15 @@ private fun TvLoginForm(
         modifier = modifier
             .fillMaxSize()
             .background(scheme.background)
+            .imePadding()
             .padding(horizontal = 64.dp, vertical = 32.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = if (state.phase == LoginContentPhase.Login) 1040.dp else 480.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             PurefinLogo(
@@ -230,6 +240,15 @@ private fun TvServerSearchFields(
         onValueChange = callbacks.onServerUrlChange,
         placeholder = "http://192.168.1.100:8096",
         leadingIcon = Icons.Default.Storage,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Uri,
+            imeAction = ImeAction.Go
+        ),
+        keyboardActions = KeyboardActions(
+            onGo = { if (!state.isSearching) callbacks.onFindServer() }
+        ),
         modifier = Modifier
             .focusRequester(serverFocusRequester)
             .focusProperties {
@@ -417,6 +436,10 @@ private fun TvLoginFields(
                 onValueChange = callbacks.onUsernameChange,
                 placeholder = "Enter your username",
                 leadingIcon = Icons.Default.Person,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(
+                    onNext = { passwordFocusRequester.requestFocus() }
+                ),
                 modifier = Modifier
                     .focusRequester(usernameFocusRequester)
                     .focusProperties {
@@ -438,6 +461,9 @@ private fun TvLoginFields(
                 onValueChange = callbacks.onPasswordChange,
                 placeholder = "Enter your password",
                 leadingIcon = Icons.Default.Lock,
+                keyboardActions = KeyboardActions(
+                    onDone = { if (!state.isQuickConnecting) callbacks.onConnect() }
+                ),
                 modifier = Modifier
                     .focusRequester(passwordFocusRequester)
                     .focusProperties {
@@ -509,7 +535,9 @@ private fun TvLoginTextField(
     leadingIcon: ImageVector,
     modifier: Modifier = Modifier,
     trailingIcon: (@Composable () -> Unit)? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(14.dp)
@@ -554,6 +582,8 @@ private fun TvLoginTextField(
             },
             trailingIcon = trailingIcon,
             visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = scheme.surfaceContainer,
                 unfocusedContainerColor = scheme.surface,
@@ -575,6 +605,7 @@ private fun TvLoginPasswordField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     leadingIcon: ImageVector,
+    keyboardActions: KeyboardActions,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -587,6 +618,11 @@ private fun TvLoginPasswordField(
         placeholder = placeholder,
         leadingIcon = leadingIcon,
         modifier = modifier,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done
+        ),
+        keyboardActions = keyboardActions,
         trailingIcon = {
             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                 Icon(
