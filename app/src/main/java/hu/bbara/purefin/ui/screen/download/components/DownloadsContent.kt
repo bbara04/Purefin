@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -113,16 +114,20 @@ fun DownloadsContent(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             }
-            items(
-                items = activeDownloads.value,
-                key = { it.contentId },
-                span = { GridItemSpan(maxLineSpan) }
-            ) { item ->
-                DownloadingItemRow(
-                    item = item,
-                    onCancel = { viewModel.cancelDownload(it) },
-                    modifier = Modifier.testTag("$DownloadsActiveItemTagPrefix${item.contentId}")
-                )
+            item(key = "downloading-items", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    activeDownloads.value.forEachIndexed { index, item ->
+                        key(item.contentId) {
+                            DownloadingItemRow(
+                                item = item,
+                                onCancel = { viewModel.cancelDownload(it) },
+                                index = index,
+                                count = activeDownloads.value.size,
+                                modifier = Modifier.testTag("$DownloadsActiveItemTagPrefix${item.contentId}")
+                            )
+                        }
+                    }
+                }
             }
             if (!downloads.value.isEmpty) {
                 item(key = "downloaded-header", span = { GridItemSpan(maxLineSpan) }) {
@@ -162,17 +167,21 @@ fun DownloadsContent(
                         .clickable { viewModel.onSeriesSelected(series.seriesId) }
                 )
             }
-            items(
-                items = series.episodes,
-                key = { it.media.id },
-                span = { GridItemSpan(maxLineSpan) }
-            ) { episode ->
-                DownloadedEpisodeRow(
-                    episode = episode,
-                    onClick = { viewModel.onEpisodeSelected(episode.media) },
-                    onLongClick = { pendingRemoval = episode.media },
-                    modifier = Modifier.testTag("$DownloadsItemTagPrefix${episode.media.id}")
-                )
+            item(key = "series-episodes-${series.seriesId}", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    series.episodes.forEachIndexed { index, episode ->
+                        key(episode.media.id) {
+                            DownloadedEpisodeRow(
+                                episode = episode,
+                                onClick = { viewModel.onEpisodeSelected(episode.media) },
+                                onLongClick = { pendingRemoval = episode.media },
+                                index = index,
+                                count = series.episodes.size,
+                                modifier = Modifier.testTag("$DownloadsItemTagPrefix${episode.media.id}")
+                            )
+                        }
+                    }
+                }
             }
         }
     }

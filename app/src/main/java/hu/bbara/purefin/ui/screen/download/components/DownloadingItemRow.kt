@@ -38,12 +38,14 @@ import hu.bbara.purefin.core.feature.downloads.ActiveDownloadItem
 internal fun DownloadingItemRow(
     item: ActiveDownloadItem,
     onCancel: (String) -> Unit,
+    index: Int,
+    count: Int,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = RoundedCornerShape(12.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        shape = segmentedRowShape(index, count)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -112,3 +114,10 @@ internal fun DownloadingItemRow(
 }
 
 internal const val DownloadsCancelButtonTagPrefix = "downloads-cancel-button-"
+
+private fun segmentedRowShape(index: Int, count: Int) = RoundedCornerShape(
+    topStart = if (index == 0) 20.dp else 4.dp,
+    topEnd = if (index == 0) 20.dp else 4.dp,
+    bottomStart = if (index == count - 1) 20.dp else 4.dp,
+    bottomEnd = if (index == count - 1) 20.dp else 4.dp
+)
