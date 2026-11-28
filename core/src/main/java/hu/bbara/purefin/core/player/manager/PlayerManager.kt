@@ -194,17 +194,21 @@ class PlayerManager @Inject constructor(
             _playbackState.update { it.copy(error = "Media not found") }
             return
         }
-        _playlist.update { it + playableMedia }
+        // setMediaItem replaces the whole timeline, so the playlist must start over as well.
+        _playlist.value = listOf(playableMedia)
         player.setMediaItem(playableMedia.mediaItem)
         player.prepare()
     }
 
     private suspend fun updatePlaylist() {
+        val currentId = _currentMediaId.value ?: return
         val nextUpPlayableMedias = playableMediaRepository.getNextUpPlayableMedias(
-            episodeId = _currentMediaId.value ?: return,
+            episodeId = currentId,
             existingIds = _playlist.value.map { it.id }.toSet(),
             count = 10
         )
+        // The queue may have been replaced by playNewMedia while the request was in flight.
+        if (_playlist.value.none { it.id == currentId }) return
         addToQueue(nextUpPlayableMedias)
     }
 
