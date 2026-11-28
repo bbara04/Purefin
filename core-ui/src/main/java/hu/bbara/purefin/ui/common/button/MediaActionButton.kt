@@ -18,7 +18,8 @@ fun MediaActionButton(
     focusedScale: Float = 1f,
     focusedBorderWidth: Dp = 0.dp,
     focusedBorderColor: Color = Color.Transparent,
-    focusedBackgroundColor: Color? = null
+    focusedBackgroundColor: Color? = null,
+    pressShapes: Boolean = false
 ) {
     CircularIconButton(
         icon = icon,
@@ -30,5 +31,6 @@ fun MediaActionButton(
         onClick = onClick,
         modifier = modifier,
         focusedScale = focusedScale,
+        pressShapes = pressShapes,
     )
 }

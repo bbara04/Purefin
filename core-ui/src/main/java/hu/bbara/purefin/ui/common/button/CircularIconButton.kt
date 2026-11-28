@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CircularIconButton(
     icon: ImageVector,
@@ -30,7 +32,8 @@ fun CircularIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusedScale: Float = 1f,
-    focusedBackgroundColor: Color = containerColor
+    focusedBackgroundColor: Color = containerColor,
+    pressShapes: Boolean = false
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -43,22 +46,37 @@ fun CircularIconButton(
     )
     val iconSize = (size - 24.dp).coerceAtLeast(0.dp)
 
-    FilledIconButton(
-        onClick = onClick,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = backgroundColor,
-            contentColor = iconColor
-        ),
-        shape = CircleShape,
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .size(size)
-            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-    ) {
+    val buttonModifier = modifier
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .size(size)
+        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+    val buttonColors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = backgroundColor,
+        contentColor = iconColor
+    )
+    val buttonContent: @Composable () -> Unit = {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(iconSize)
+        )
+    }
+
+    if (pressShapes) {
+        FilledIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
+            colors = buttonColors,
+            modifier = buttonModifier,
+            content = buttonContent
+        )
+    } else {
+        FilledIconButton(
+            onClick = onClick,
+            colors = buttonColors,
+            shape = CircleShape,
+            modifier = buttonModifier,
+            content = buttonContent
         )
     }
 }

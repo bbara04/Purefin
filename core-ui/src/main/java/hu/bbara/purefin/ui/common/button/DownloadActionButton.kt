@@ -17,6 +17,7 @@ fun DownloadActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 48.dp,
+    pressShapes: Boolean = false,
 ) {
     MediaActionButton(
         backgroundColor = MaterialTheme.colorScheme.surface,
@@ -29,6 +30,7 @@ fun DownloadActionButton(
         },
         height = height,
         modifier = modifier,
-        onClick = onClick
+        onClick = onClick,
+        pressShapes = pressShapes
     )
 }

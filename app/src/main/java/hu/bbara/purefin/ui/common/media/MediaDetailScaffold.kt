@@ -31,6 +31,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.PlainTooltip
@@ -338,6 +340,7 @@ private fun MediaDetailCastRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MediaDetailActions(
     uiModel: MediaDetailActionsUiModel,
@@ -346,6 +349,7 @@ private fun MediaDetailActions(
     Row(modifier = modifier) {
         Button(
             onClick = uiModel.primaryAction.onClick,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier
                 .sizeIn(maxWidth = 200.dp)
                 .height(48.dp)
@@ -389,6 +393,7 @@ private fun MediaDetailActions(
                         DownloadActionButton(
                             downloadState = action.downloadState,
                             onClick = action.onClick,
+                            pressShapes = true,
                             modifier = Modifier.optionalTestTag(action.testTag)
                         )
                     }
@@ -400,6 +405,7 @@ private fun MediaDetailActions(
                             icon = action.icon,
                             height = 48.dp,
                             onClick = action.onClick,
+                            pressShapes = true,
                             modifier = Modifier.optionalTestTag(action.testTag)
                         )
                     }
@@ -417,7 +423,7 @@ private fun MediaDetailActions(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WatchedToggleButton(
     watched: Boolean,
@@ -433,6 +439,7 @@ private fun WatchedToggleButton(
         FilledTonalIconToggleButton(
             checked = watched,
             onCheckedChange = { onClick() },
+            shapes = IconButtonDefaults.toggleableShapes(),
             modifier = modifier.size(48.dp)
         ) {
             Icon(
