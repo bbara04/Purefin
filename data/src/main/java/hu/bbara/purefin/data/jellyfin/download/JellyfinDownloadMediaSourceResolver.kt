@@ -16,6 +16,8 @@ import hu.bbara.purefin.data.jellyfin.playback.playbackCustomCacheKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -80,6 +82,12 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
 
     override suspend fun isEpisodeWatched(episodeId: UUID): Boolean {
         return jellyfinApiClient.getItemInfo(episodeId)?.userData?.played == true
+    }
+
+    override suspend fun getEpisodeWatchedAt(episodeId: UUID): Instant? {
+        val userData = jellyfinApiClient.getItemInfo(episodeId)?.userData ?: return null
+        if (userData.played != true) return null
+        return userData.lastPlayedDate?.toInstant(ZoneOffset.UTC) ?: Instant.now()
     }
 
     override suspend fun getUnwatchedEpisodeIds(

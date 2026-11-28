@@ -12,6 +12,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.DownloadMediaSourceResolver
 import hu.bbara.purefin.core.data.OfflineMediaManager
 import hu.bbara.purefin.core.data.SmartDownloadStore
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
+import hu.bbara.purefin.core.settings.SmartDownloadDeleteWatchedPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -21,10 +24,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -38,6 +44,7 @@ class MediaDownloadManager @Inject constructor(
     private val downloadMediaSourceResolver: DownloadMediaSourceResolver,
     private val offlineMediaManager: OfflineMediaManager,
     private val smartDownloadStore: SmartDownloadStore,
+    private val settingsRepository: SettingsRepository,
     private val subtitleDownloader: SubtitleDownloader,
 ) : MediaDownloadController {
 
@@ -284,16 +291,17 @@ class MediaDownloadManager @Inject constructor(
             val downloadedEpisodes = offlineMediaManager.getEpisodesBySeries(seriesId)
             val smartEpisodeIds = smartDownloadStore.getSmartEpisodeIds(seriesId)
 
-            // 2. Check watched status from server and delete watched smart downloads
+            // 2. Check watched status from server and delete watched smart downloads per policy
+            val deleteWatchedPolicy = settingsRepository.value(SettingsOptions.smartDownloadDeleteWatched).first()
             val unwatchedSmartCount = downloadedEpisodes
                 .filter { it.id in smartEpisodeIds }
                 .count { episode ->
-                    val watched = downloadMediaSourceResolver.isEpisodeWatched(episode.id)
-                    if (watched) {
+                    val watchedAt = downloadMediaSourceResolver.getEpisodeWatchedAt(episode.id)
+                    if (watchedAt != null && shouldDeleteWatched(deleteWatchedPolicy, watchedAt)) {
                         Timber.tag(TAG).d("Smart download: removing watched episode ${episode.title}")
                         removeEpisodeDownload(episode.id)
                     }
-                    !watched
+                    watchedAt == null
                 }
 
             // 3. Find unwatched episodes not already downloaded or removed by the user
@@ -318,6 +326,16 @@ class MediaDownloadManager @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun shouldDeleteWatched(policy: SmartDownloadDeleteWatchedPolicy, watchedAt: Instant): Boolean {
+        val retention = when (policy) {
+            SmartDownloadDeleteWatchedPolicy.IMMEDIATELY -> Duration.ZERO
+            SmartDownloadDeleteWatchedPolicy.AFTER_24_HOURS -> Duration.ofHours(24)
+            SmartDownloadDeleteWatchedPolicy.AFTER_7_DAYS -> Duration.ofDays(7)
+            SmartDownloadDeleteWatchedPolicy.NEVER -> return false
+        }
+        return Duration.between(watchedAt, Instant.now()) >= retention
     }
 
     private fun getOrCreateStateFlow(contentId: String): MutableStateFlow<DownloadState> {
