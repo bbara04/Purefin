@@ -158,6 +158,7 @@ class TvActivity : ComponentActivity() {
         var showExitDialog by remember { mutableStateOf(false) }
         val isLoggedIn by userSessionRepository.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
         val availableUpdate by updateViewModel.availableUpdate.collectAsStateWithLifecycle()
+        val updateError by updateViewModel.updateError.collectAsStateWithLifecycle()
         val context = LocalContext.current
 
         LaunchedEffect(Unit) {
@@ -266,6 +267,7 @@ class TvActivity : ComponentActivity() {
         availableUpdate?.let { update ->
             TvUpdateAvailableDialog(
                 update = update,
+                error = updateError,
                 onAccept = updateViewModel::acceptUpdate,
                 onDecline = updateViewModel::declineUpdate
             )
@@ -282,6 +284,7 @@ class TvActivity : ComponentActivity() {
     @Composable
     private fun TvUpdateAvailableDialog(
         update: AppUpdateInfo,
+        error: String?,
         onAccept: () -> Unit,
         onDecline: () -> Unit
     ) {
@@ -303,11 +306,18 @@ class TvActivity : ComponentActivity() {
                         )
                         Text(releaseNotes)
                     }
+                    if (error != null) {
+                        Text(
+                            text = "Update failed: $error",
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 16.dp)
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = onAccept) {
-                    Text("Install")
+                    Text(if (error != null) "Retry" else "Install")
                 }
             },
             dismissButton = {
