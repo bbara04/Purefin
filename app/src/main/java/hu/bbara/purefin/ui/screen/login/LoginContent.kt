@@ -10,16 +10,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,23 +86,6 @@ fun LoginContent(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            state.errorMessage?.let { errorMessage ->
-                Text(
-                    text = errorMessage,
-                    color = scheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(LoginErrorMessageTag)
-                        .background(
-                            scheme.errorContainer,
-                            RoundedCornerShape(12.dp)
-                        )
-                        .padding(12.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
             when (state.phase) {
                 LoginContentPhase.ServerSearch -> ServerSearchContent(state, callbacks)
                 LoginContentPhase.Login -> LoginPhaseContent(state, callbacks)
@@ -130,7 +120,18 @@ private fun ServerSearchContent(
             value = state.serverUrl,
             onValueChange = callbacks.onServerUrlChange,
             placeholder = "http://192.168.1.100:8096",
-            leadingIcon = Icons.Default.Storage
+            leadingIcon = Icons.Default.Storage,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Go
+            ),
+            keyboardActions = KeyboardActions(
+                onGo = { if (!state.isSearching) callbacks.onFindServer() }
+            ),
+            isError = state.errorMessage != null,
+            supportingText = state.errorMessage?.let { { ErrorText(it) } }
         )
     }
 
@@ -179,6 +180,7 @@ private fun LoginPhaseContent(
 ) {
     val scheme = MaterialTheme.colorScheme
     val selectedServer = state.selectedServerName ?: state.selectedServerUrl.orEmpty()
+    val focusManager = LocalFocusManager.current
 
     Text(
         text = "Log in",
@@ -227,15 +229,16 @@ private fun LoginPhaseContent(
             ) {
                 Text("Cancel Quick Connect")
             }
-        } ?: PurefinTextButton(
-            content = { Text("Quick Connect") },
+        } ?: FilledTonalButton(
             onClick = callbacks.onQuickConnect,
             enabled = !state.isQuickConnecting,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(LoginQuickConnectButtonTag)
                 .height(48.dp)
-        )
+        ) {
+            Text("Quick Connect")
+        }
     } else {
         Text(
             text = "Quick Connect is not enabled on this server.",
@@ -262,7 +265,15 @@ private fun LoginPhaseContent(
             value = state.username,
             onValueChange = callbacks.onUsernameChange,
             placeholder = "Enter your username",
-            leadingIcon = Icons.Default.Person
+            leadingIcon = Icons.Default.Person,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+            )
         )
     }
 
@@ -275,6 +286,15 @@ private fun LoginPhaseContent(
             onValueChange = callbacks.onPasswordChange,
             placeholder = "Enter your password",
             leadingIcon = Icons.Default.Lock,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { if (!state.isQuickConnecting) callbacks.onConnect() }
+            ),
+            isError = state.errorMessage != null,
+            supportingText = state.errorMessage?.let { { ErrorText(it) } }
         )
     }
 
@@ -288,6 +308,14 @@ private fun LoginPhaseContent(
             .fillMaxWidth()
             .testTag(LoginConnectButtonTag)
             .height(48.dp)
+    )
+}
+
+@Composable
+private fun ErrorText(message: String) {
+    Text(
+        text = message,
+        modifier = Modifier.testTag(LoginErrorMessageTag)
     )
 }
 

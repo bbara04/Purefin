@@ -3,6 +3,8 @@ package hu.bbara.purefin.ui.common.textfield
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -20,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -32,6 +35,10 @@ fun PurefinPasswordField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     leadingIcon: ImageVector,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    isError: Boolean = false,
+    supportingText: (@Composable () -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val showField = remember { mutableStateOf(false) }
@@ -66,6 +73,11 @@ fun PurefinPasswordField(
             } else {
                 PasswordVisualTransformation()
             },
+            singleLine = true,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            isError = isError,
+            supportingText = supportingText,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = scheme.surfaceVariant,
                 unfocusedContainerColor = scheme.surfaceVariant,
@@ -73,7 +85,9 @@ fun PurefinPasswordField(
                 unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = scheme.primary,
                 focusedTextColor = scheme.onSurface,
-                unfocusedTextColor = scheme.onSurface
+                unfocusedTextColor = scheme.onSurface,
+                errorContainerColor = scheme.surfaceVariant,
+                errorIndicatorColor = Color.Transparent
             )
         )
     }

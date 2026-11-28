@@ -3,6 +3,8 @@ package hu.bbara.purefin.ui.common.textfield
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -29,7 +31,11 @@ fun PurefinComplexTextField(
     placeholder: String,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    isError: Boolean = false,
+    supportingText: (@Composable () -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -59,6 +65,11 @@ fun PurefinComplexTextField(
                 null
             },
             visualTransformation = visualTransformation,
+            singleLine = true,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            isError = isError,
+            supportingText = supportingText,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = scheme.surfaceVariant,
                 unfocusedContainerColor = scheme.surfaceVariant,
@@ -66,7 +77,9 @@ fun PurefinComplexTextField(
                 unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = scheme.primary,
                 focusedTextColor = scheme.onSurface,
-                unfocusedTextColor = scheme.onSurface
+                unfocusedTextColor = scheme.onSurface,
+                errorContainerColor = scheme.surfaceVariant,
+                errorIndicatorColor = Color.Transparent
             )
         )
     }
