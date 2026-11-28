@@ -12,8 +12,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -279,18 +285,26 @@ class TvActivity : ComponentActivity() {
         onAccept: () -> Unit,
         onDecline: () -> Unit
     ) {
-        val versionLabel = update.versionName?.takeIf { it.isNotBlank() } ?: update.versionCode.toString()
+        val newVersion = versionLabel(update.versionName, update.versionCode)
+        val currentVersion = versionLabel(update.currentVersionName, update.currentVersionCode)
         val releaseNotes = update.releaseNotes?.takeIf { it.isNotBlank() }
-        val updateText = if (releaseNotes == null) {
-            "Purefin TV $versionLabel is available.\n\nVersion code: ${update.versionCode}"
-        } else {
-            "Purefin TV $versionLabel is available.\n\nVersion code: ${update.versionCode}\n\n$releaseNotes"
-        }
 
         AlertDialog(
             onDismissRequest = onDecline,
             title = { Text("Update available") },
-            text = { Text(updateText) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Purefin $newVersion is available (you have $currentVersion).")
+                    if (releaseNotes != null) {
+                        Text(
+                            text = "What's new",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                        )
+                        Text(releaseNotes)
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = onAccept) {
                     Text("Install")
@@ -303,4 +317,9 @@ class TvActivity : ComponentActivity() {
             }
         )
     }
+}
+
+private fun versionLabel(versionName: String?, versionCode: Long): String {
+    val name = versionName?.takeIf { it.isNotBlank() && it != versionCode.toString() }
+    return if (name == null) versionCode.toString() else "$name ($versionCode)"
 }
