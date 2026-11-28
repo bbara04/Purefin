@@ -34,6 +34,7 @@
             android:name="hu.bbara.purefin.tv.TvActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:exported="true"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.Purefin">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

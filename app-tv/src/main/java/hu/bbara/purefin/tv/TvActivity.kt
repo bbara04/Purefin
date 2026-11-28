@@ -1,6 +1,7 @@
 package hu.bbara.purefin.tv
 
 import android.content.pm.ApplicationInfo
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -64,6 +65,7 @@ import hu.bbara.purefin.navigation.LocalNavigationManager
 import hu.bbara.purefin.ui.screen.login.TvLoginScreen
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import hu.bbara.purefin.ui.theme.AppTheme
+import hu.bbara.purefin.tv.watchnext.WatchNextSync
 import hu.bbara.purefin.ui.theme.backgroundDark
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -94,8 +96,13 @@ class TvActivity : ComponentActivity() {
             .build()
     }
 
+    private var pendingRoute by mutableStateOf<Route?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            consumeWatchNextIntent(intent)
+        }
         lifecycleScope.launch { init() }
         configureImageLoader()
         enableEdgeToEdge()
@@ -108,6 +115,19 @@ class TvActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeWatchNextIntent(intent)
+    }
+
+    private fun consumeWatchNextIntent(intent: Intent?) {
+        val mediaId = intent?.getStringExtra(WatchNextSync.EXTRA_MEDIA_ID) ?: return
+        // Consume the extra so recreation does not navigate again.
+        intent.removeExtra(WatchNextSync.EXTRA_MEDIA_ID)
+        pendingRoute = Route.PlayerRoute(mediaId = mediaId)
     }
 
     private suspend fun init() {
@@ -206,6 +226,13 @@ class TvActivity : ComponentActivity() {
                             backStack.add(command.route)
                         }
                     }
+                }
+            }
+
+            LaunchedEffect(pendingRoute, backStack) {
+                pendingRoute?.let { route ->
+                    pendingRoute = null
+                    backStack.add(route)
                 }
             }
 

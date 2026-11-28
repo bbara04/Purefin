@@ -19,6 +19,7 @@ kotlinxCoroutines = "1.11.0"
 okhttp = "5.4.0"
 foundation = "1.11.4"
 tvMaterial = "1.1.0"
+tvProvider = "1.1.0"
 coil = "3.5.0"
 media3 = "1.10.1"
 media3FfmpegDecoder = "1.9.0+1"
@@ -51,6 +52,7 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+androidx-tvprovider = { group = "androidx.tvprovider", name = "tvprovider", version.ref = "tvProvider" }
 androidx-tv-material3 = { group = "androidx.tv", name = "tv-material", version.ref = "tvMaterial" }
 jellyfin-core = { group = "org.jellyfin.sdk", name = "jellyfin-core", version.ref = "jellyfin-core" }
 hilt = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
