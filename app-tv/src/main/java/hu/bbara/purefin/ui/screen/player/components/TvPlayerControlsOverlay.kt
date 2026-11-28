@@ -40,12 +40,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.model.SegmentType
+import hu.bbara.purefin.tv.R
 
 internal const val TvPlayerPlaylistStateTag = "tv_player_playlist_state"
 internal const val TvPlayerPlayPauseButtonTag = "tv_player_play_pause_button"
@@ -90,7 +92,7 @@ internal fun TvPlayerControlsOverlay(
             )
     ) {
         TvPlayerTopBar(
-            title = uiState.title ?: "Playing",
+            title = uiState.title ?: stringResource(R.string.tv_player_title_fallback),
             subtitle = uiState.subtitle,
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -238,14 +240,14 @@ private fun TvPlayerBottomSection(
             ) {
                 TvIconButton(
                     icon = Icons.Outlined.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.tv_player_previous_description),
                     onClick = onPrevious,
                     size = 56,
                     modifier = expandPlaylistModifier
                 )
                 TvIconButton(
                     icon = if (uiState.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                    contentDescription = if (uiState.isPlaying) "Pause" else "Play",
+                    contentDescription = if (uiState.isPlaying) stringResource(R.string.tv_player_pause_description) else stringResource(R.string.tv_player_play_description),
                     onClick = onPlayPause,
                     size = 64,
                     modifier = expandPlaylistModifier
@@ -254,7 +256,7 @@ private fun TvPlayerBottomSection(
                 )
                 TvIconButton(
                     icon = Icons.Outlined.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.tv_player_next_description),
                     onClick = onNext,
                     size = 56,
                     modifier = expandPlaylistModifier
@@ -295,7 +297,7 @@ private fun TvPlayerBottomSection(
                 ) {
                     TvIconButton(
                         icon = Icons.Outlined.SkipNext,
-                        contentDescription = "Skip segment",
+                        contentDescription = stringResource(R.string.tv_player_skip_segment_description),
                         onClick = onSkipSegment,
                         size = 64,
                         label = tvSkipSegmentLabel(uiState.activeSkippableSegmentType),

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -294,13 +295,13 @@ class TvActivity : ComponentActivity() {
 
         AlertDialog(
             onDismissRequest = onDecline,
-            title = { Text("Update available") },
+            title = { Text(stringResource(R.string.tv_update_available_title)) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Purefin $newVersion is available (you have $currentVersion).")
+                    Text(stringResource(R.string.tv_update_available_message, newVersion, currentVersion))
                     if (releaseNotes != null) {
                         Text(
-                            text = "What's new",
+                            text = stringResource(R.string.tv_update_whats_new),
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
                         )
@@ -308,7 +309,7 @@ class TvActivity : ComponentActivity() {
                     }
                     if (error != null) {
                         Text(
-                            text = "Update failed: $error",
+                            text = stringResource(R.string.tv_update_failed_message, error),
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = 16.dp)
                         )
@@ -317,12 +318,12 @@ class TvActivity : ComponentActivity() {
             },
             confirmButton = {
                 TextButton(onClick = onAccept) {
-                    Text(if (error != null) "Retry" else "Install")
+                    Text(if (error != null) stringResource(R.string.tv_update_retry) else stringResource(R.string.tv_update_install))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDecline) {
-                    Text("Not now")
+                    Text(stringResource(R.string.tv_update_not_now))
                 }
             }
         )

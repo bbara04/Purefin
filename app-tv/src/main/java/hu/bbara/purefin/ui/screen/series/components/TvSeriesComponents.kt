@@ -49,16 +49,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
-import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.model.Series
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.badge.WatchStateBadge
 import hu.bbara.purefin.ui.common.bar.MediaProgressBar
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
@@ -299,7 +300,7 @@ internal fun TvSeriesHeroSection(
         TvSeriesMetaChips(series = series)
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Overview",
+            text = stringResource(R.string.tv_media_overview_title),
             color = scheme.onBackground,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
@@ -411,7 +412,7 @@ private fun TvEpisodeCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "Episode ${episode.index}",
+                text = stringResource(R.string.tv_episode_index_label, episode.index),
                 color = mutedStrong,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -419,17 +420,6 @@ private fun TvEpisodeCard(
             )
         }
     }
-}
-
-@Composable
-internal fun CastRow(cast: List<CastMember>, modifier: Modifier = Modifier) {
-//    MediaCastRow(
-//        cast = cast,
-//        modifier = modifier,
-//        cardWidth = 84.dp,
-//        nameSize = 11.sp,
-//        roleSize = 10.sp
-//    )
 }
 
 private fun Modifier.borderIfFocused(isFocused: Boolean, borderColor: Color): Modifier =

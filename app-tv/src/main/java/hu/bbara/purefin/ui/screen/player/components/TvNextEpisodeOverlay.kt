@@ -29,11 +29,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import hu.bbara.purefin.core.player.model.PlaylistElementUiModel
+import hu.bbara.purefin.tv.R
 
 /**
  * TV-optimized overlay button that appears near the end of a media item to let the user
@@ -85,7 +87,7 @@ fun TvNextEpisodeOverlay(
     ) {
         // "Up Next" label
         Text(
-            text = "Up Next",
+            text = stringResource(R.string.tv_player_next_episode_title),
             color = scheme.secondary,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,

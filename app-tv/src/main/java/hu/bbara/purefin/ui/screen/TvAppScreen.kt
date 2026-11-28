@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import hu.bbara.purefin.core.navigation.LibraryDto
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.model.LibraryKind
 import hu.bbara.purefin.navigation.LocalNavigationManager
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.screen.home.TvHomeScreen
 import hu.bbara.purefin.ui.screen.home.components.TvDrawerDestinationItem
 import hu.bbara.purefin.ui.screen.home.components.TvNavigationDrawer
@@ -46,11 +48,13 @@ fun TvAppScreen(
     val backStack = rememberNavBackStack(Route.Home) as NavBackStack<Route>
     val selectedDestination = backStack.lastOrNull() ?: Route.Home
 
-    val destinations = remember(libraries) {
+    val homeLabel = stringResource(R.string.tv_app_nav_home)
+    val settingsLabel = stringResource(R.string.tv_app_nav_settings)
+    val destinations = remember(libraries, homeLabel, settingsLabel) {
         listOf(
             TvDrawerDestinationItem(
                 destination = Route.Home,
-                label = "Home",
+                label = homeLabel,
                 icon = Icons.Outlined.Home
             )
         ) + libraries.map { library ->
@@ -67,7 +71,7 @@ fun TvAppScreen(
             )
         } + TvDrawerDestinationItem(
             destination = Route.SettingsRoute,
-            label = "Settings",
+            label = settingsLabel,
             icon = Icons.Outlined.Settings
         )
     }

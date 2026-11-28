@@ -14,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import hu.bbara.purefin.tv.R
 import kotlinx.coroutines.delay
 
 @Composable
@@ -26,7 +28,7 @@ fun TvErrorState(
     message: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    retryLabel: String = "Retry",
+    retryLabel: String = stringResource(R.string.tv_error_retry_label),
 ) {
     val retryFocusRequester = remember { FocusRequester() }
 

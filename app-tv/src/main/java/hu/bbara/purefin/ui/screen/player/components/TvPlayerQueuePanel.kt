@@ -48,12 +48,14 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.PlaylistElementUiModel
+import hu.bbara.purefin.tv.R
 
 internal const val TvPlayerPlaylistRowTag = "tv_player_playlist_row"
 internal const val TvPlayerPlaylistCurrentItemTag = "tv_player_playlist_current_item"
@@ -95,7 +97,7 @@ internal fun TvPlayerQueuePanel(
     ) {
         if (uiState.queue.isEmpty()) {
             Text(
-                text = "Add something to the queue to browse it here.",
+                text = stringResource(R.string.tv_player_queue_empty_hint),
                 color = scheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -299,7 +301,7 @@ private fun TvQueueArtwork(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = "Now playing",
+                    text = stringResource(R.string.tv_player_queue_now_playing),
                     color = badgeContentColor,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold

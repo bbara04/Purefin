@@ -10,9 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import hu.bbara.purefin.core.model.LibraryUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.rememberSettledEmpty
 import hu.bbara.purefin.ui.screen.home.components.TvFocusedItemHero
@@ -43,9 +45,9 @@ fun TvHomeScreen(
     ) {
         if (showEmptyState) {
             TvErrorState(
-                message = "Nothing to show yet.",
+                message = stringResource(R.string.tv_home_empty_message),
                 onRetry = onRefresh,
-                retryLabel = "Refresh"
+                retryLabel = stringResource(R.string.tv_home_refresh_button)
             )
             return@Surface
         }

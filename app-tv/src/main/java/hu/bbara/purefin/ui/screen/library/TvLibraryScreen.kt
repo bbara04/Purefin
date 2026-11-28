@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.feature.browse.library.LibraryViewModel
 import hu.bbara.purefin.core.navigation.LibraryDto
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.rememberSettledEmpty
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
@@ -63,7 +65,7 @@ fun TvLibraryScreen(
     ) { innerPadding ->
         if (showEmptyState) {
             TvErrorState(
-                message = "This library is empty or could not be loaded.",
+                message = stringResource(R.string.tv_library_error_message),
                 onRetry = onRefresh,
                 modifier = Modifier.padding(innerPadding)
             )

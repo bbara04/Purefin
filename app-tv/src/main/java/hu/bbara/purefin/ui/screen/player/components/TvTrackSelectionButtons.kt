@@ -47,10 +47,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.TrackOption
+import hu.bbara.purefin.tv.R
 
 internal const val TvPlayerQualityButtonTag = "tv_player_quality_button"
 internal const val TvPlayerAudioButtonTag = "tv_player_audio_button"
@@ -74,10 +76,10 @@ internal fun TvQualitySelectionButton(
 ) {
     TvIconButton(
         icon = Icons.Outlined.HighQuality,
-        contentDescription = "Quality",
+        contentDescription = stringResource(R.string.tv_player_quality_label),
         onClick = onClick,
         enabled = enabled,
-        label = if (enabled) null else "No quality options",
+        label = if (enabled) null else stringResource(R.string.tv_player_no_quality_options),
         modifier = modifier
     )
 }
@@ -90,10 +92,10 @@ internal fun TvAudioSelectionButton(
 ) {
     TvIconButton(
         icon = Icons.Outlined.Language,
-        contentDescription = "Audio",
+        contentDescription = stringResource(R.string.tv_player_audio_label),
         onClick = onClick,
         enabled = enabled,
-        label = if (enabled) null else "No audio tracks",
+        label = if (enabled) null else stringResource(R.string.tv_player_no_audio_tracks),
         modifier = modifier
     )
 }
@@ -106,10 +108,10 @@ internal fun TvSubtitlesSelectionButton(
 ) {
     TvIconButton(
         icon = Icons.Outlined.ClosedCaption,
-        contentDescription = "Subtitles",
+        contentDescription = stringResource(R.string.tv_player_subtitles_label),
         onClick = onClick,
         enabled = enabled,
-        label = if (enabled) null else "No subtitles available",
+        label = if (enabled) null else stringResource(R.string.tv_player_no_subtitles),
         modifier = modifier
     )
 }
@@ -123,9 +125,9 @@ internal fun TvTrackSelectionPanel(
 ) {
     val scheme = MaterialTheme.colorScheme
     val (title, options, selectedId) = when (panelType) {
-        TvTrackPanelType.AUDIO -> Triple("Audio", uiState.audioTracks, uiState.selectedAudioTrackId)
-        TvTrackPanelType.SUBTITLES -> Triple("Subtitles", uiState.textTracks, uiState.selectedTextTrackId)
-        TvTrackPanelType.QUALITY -> Triple("Quality", uiState.qualityTracks, uiState.selectedQualityTrackId)
+        TvTrackPanelType.AUDIO -> Triple(stringResource(R.string.tv_player_audio_label), uiState.audioTracks, uiState.selectedAudioTrackId)
+        TvTrackPanelType.SUBTITLES -> Triple(stringResource(R.string.tv_player_subtitles_label), uiState.textTracks, uiState.selectedTextTrackId)
+        TvTrackPanelType.QUALITY -> Triple(stringResource(R.string.tv_player_quality_label), uiState.qualityTracks, uiState.selectedQualityTrackId)
     }
     val entryIndex = options.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
     val focusRequesters = remember(options.map(TrackOption::id)) {

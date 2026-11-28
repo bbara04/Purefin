@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -65,6 +66,7 @@ import androidx.media3.ui.SubtitleView
 import hu.bbara.purefin.core.player.model.TimedMarker
 import hu.bbara.purefin.core.player.viewmodel.PlayerViewModel
 import hu.bbara.purefin.model.SegmentType
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.visual.ValueChangeTimedVisibility
 import hu.bbara.purefin.ui.screen.player.components.PlayerSeekBarTrack
 import hu.bbara.purefin.ui.screen.player.components.TvIconButton
@@ -381,7 +383,7 @@ fun TvPlayerScreen(
         ) {
             TvIconButton(
                 icon = Icons.Outlined.SkipNext,
-                contentDescription = "Skip segment",
+                contentDescription = stringResource(R.string.tv_player_skip_segment_description),
                 onClick = { viewModel.skipActiveSegment() },
                 size = 64,
                 label = tvSkipSegmentLabel(uiState.activeSkippableSegmentType),
@@ -601,7 +603,7 @@ internal fun TvPlayerPlaybackFeedback(
     ) {
         Icon(
             imageVector = if (playing) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
-            contentDescription = if (playing) "Playing" else "Paused",
+            contentDescription = if (playing) stringResource(R.string.tv_player_playing_description) else stringResource(R.string.tv_player_paused_description),
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(72.dp)
         )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -15,6 +16,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.feature.content.movie.MovieScreenViewModel
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.core.navigation.MovieDto
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailHorizontalPadding
 import hu.bbara.purefin.ui.common.media.TvMediaDetailBodyBox
@@ -44,7 +46,7 @@ fun TvMovieScreen(
         )
     } else if (loadFailed.value) {
         TvErrorState(
-            message = "Could not load this movie.",
+            message = stringResource(R.string.tv_movie_error_message),
             onRetry = viewModel::retry,
             modifier = modifier
         )

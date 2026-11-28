@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
 
 internal val MediaDetailHorizontalPadding = 48.dp
@@ -172,7 +174,7 @@ internal fun MediaDetailOverviewSection(
     MediaSynopsis(
         synopsis = synopsis,
         modifier = modifier,
-        title = "Overview",
+        title = stringResource(R.string.tv_media_overview_title),
         titleColor = scheme.onBackground,
         bodyColor = scheme.onSurfaceVariant.copy(alpha = 0.85f),
         titleFontSize = 15.sp,
@@ -192,7 +194,7 @@ internal fun MediaDetailPlaybackSection(
     val scheme = MaterialTheme.colorScheme
 
     Column(modifier = modifier) {
-        MediaDetailSectionTitle(text = "Playback")
+        MediaDetailSectionTitle(text = stringResource(R.string.tv_media_playback_title))
         Spacer(modifier = Modifier.height(14.dp))
         MediaPlaybackSettings(
             backgroundColor = scheme.surfaceContainerHigh,

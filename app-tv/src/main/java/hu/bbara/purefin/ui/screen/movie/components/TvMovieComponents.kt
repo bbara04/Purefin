@@ -13,11 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.bbara.purefin.model.Movie
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.button.MediaResumeButton
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
@@ -56,7 +58,7 @@ internal fun TvMovieHeroSection(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Overview",
+            text = stringResource(R.string.tv_media_overview_title),
             color = scheme.onBackground,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
@@ -73,14 +75,14 @@ internal fun TvMovieHeroSection(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Playback",
+            text = stringResource(R.string.tv_media_playback_title),
             color = scheme.onBackground,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = "ENG • Subtitles ENG",
+            text = stringResource(R.string.tv_movie_audio_subtitles_info),
             color = mutedStrong,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,

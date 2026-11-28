@@ -44,10 +44,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.bar.MediaProgressBar
 import hu.bbara.purefin.ui.common.card.PosterCardContent
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
@@ -90,7 +92,7 @@ fun TvContinueWatchingSection(
 ) {
     if (items.isEmpty()) return
     TvSectionHeader(
-        title = "Continue Watching",
+        title = stringResource(R.string.tv_home_continue_watching_title),
     )
     Spacer(modifier = Modifier.height(8.dp))
     TvHomeSectionRow(
@@ -121,7 +123,7 @@ fun TvNextUpSection(
 ) {
     if (items.isEmpty()) return
     TvSectionHeader(
-        title = "Next Up",
+        title = stringResource(R.string.tv_home_next_up_title),
     )
     Spacer(modifier = Modifier.height(8.dp))
     TvHomeSectionRow(

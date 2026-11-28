@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.button.MediaResumeButton
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
 import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
@@ -63,7 +65,7 @@ internal fun TvEpisodeHeroSection(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = "Episode ${episode.index}",
+            text = stringResource(R.string.tv_episode_index_label, episode.index),
             color = mutedStrong,
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium

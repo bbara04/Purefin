@@ -47,6 +47,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -61,6 +62,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import androidx.tv.material3.Text as TvText
 import androidx.tv.material3.darkColorScheme
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.image.PurefinLogo
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 
@@ -169,16 +171,16 @@ private fun TvLoginForm(
             )
 
             Text(
-                text = "Purefin",
+                text = stringResource(R.string.app_name),
                 color = scheme.onBackground,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(top = 8.dp)
             )
             Text(
                 text = if (state.phase == LoginContentPhase.ServerSearch) {
-                    "Find your Jellyfin server"
+                    stringResource(R.string.tv_login_server_search_subtitle)
                 } else {
-                    "Connect to your media server"
+                    stringResource(R.string.tv_login_connect_subtitle)
                 },
                 color = scheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge
@@ -235,7 +237,7 @@ private fun TvServerSearchFields(
     val scheme = MaterialTheme.colorScheme
 
     TvLoginTextField(
-        label = "Server URL",
+        label = stringResource(R.string.tv_login_server_url_label),
         value = state.serverUrl,
         onValueChange = callbacks.onServerUrlChange,
         placeholder = "http://192.168.1.100:8096",
@@ -270,7 +272,7 @@ private fun TvServerSearchFields(
             .height(48.dp)
     ) {
         TvText(
-            text = if (state.isSearching) "Searching..." else "Find server",
+            text = if (state.isSearching) stringResource(R.string.tv_login_searching_server_button) else stringResource(R.string.tv_login_find_server_button),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold
         )
@@ -279,7 +281,7 @@ private fun TvServerSearchFields(
     if (state.discoveredServers.isNotEmpty()) {
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Nearby servers",
+            text = stringResource(R.string.tv_login_nearby_servers_title),
             color = scheme.onBackground,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.fillMaxWidth()
@@ -322,7 +324,7 @@ private fun TvLoginFields(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Selected server",
+                text = stringResource(R.string.tv_login_selected_server_title),
                 color = scheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
@@ -346,7 +348,7 @@ private fun TvLoginFields(
                 .width(176.dp)
                 .height(44.dp)
         ) {
-            TvText(text = "Change server", fontSize = 15.sp)
+            TvText(text = stringResource(R.string.tv_login_change_server_button), fontSize = 15.sp)
         }
     }
 
@@ -357,7 +359,7 @@ private fun TvLoginFields(
         horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         TvLoginOptionPanel(
-            title = "Quick Connect",
+            title = stringResource(R.string.tv_login_quick_connect_title),
             modifier = Modifier.weight(1f)
         ) {
             if (state.quickConnectAvailable) {
@@ -371,7 +373,7 @@ private fun TvLoginFields(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = "Approve this code in another Jellyfin client.",
+                        text = stringResource(R.string.tv_login_quick_connect_approve_message),
                         color = scheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
@@ -380,7 +382,7 @@ private fun TvLoginFields(
                     Spacer(modifier = Modifier.height(16.dp))
                 } else {
                     Text(
-                        text = "Use another Jellyfin client to approve this TV without entering your password.",
+                        text = stringResource(R.string.tv_login_quick_connect_description),
                         color = scheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
@@ -407,9 +409,9 @@ private fun TvLoginFields(
                 ) {
                     TvText(
                         text = if (state.quickConnectCode == null) {
-                            "Quick Connect"
+                            stringResource(R.string.tv_login_quick_connect_button)
                         } else {
-                            "Cancel Quick Connect"
+                            stringResource(R.string.tv_login_cancel_quick_connect_button)
                         },
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
@@ -417,7 +419,7 @@ private fun TvLoginFields(
                 }
             } else {
                 Text(
-                    text = "Quick Connect is not enabled on this server.",
+                    text = stringResource(R.string.tv_login_quick_connect_disabled),
                     color = scheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -427,14 +429,14 @@ private fun TvLoginFields(
         }
 
         TvLoginOptionPanel(
-            title = "Manual login",
+            title = stringResource(R.string.tv_login_manual_title),
             modifier = Modifier.weight(1f)
         ) {
             TvLoginTextField(
-                label = "Username",
+                label = stringResource(R.string.tv_login_username_label),
                 value = state.username,
                 onValueChange = callbacks.onUsernameChange,
-                placeholder = "Enter your username",
+                placeholder = stringResource(R.string.tv_login_username_placeholder),
                 leadingIcon = Icons.Default.Person,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(
@@ -456,10 +458,10 @@ private fun TvLoginFields(
             Spacer(modifier = Modifier.height(12.dp))
 
             TvLoginPasswordField(
-                label = "Password",
+                label = stringResource(R.string.tv_login_password_label),
                 value = state.password,
                 onValueChange = callbacks.onPasswordChange,
-                placeholder = "Enter your password",
+                placeholder = stringResource(R.string.tv_login_password_placeholder),
                 leadingIcon = Icons.Default.Lock,
                 keyboardActions = KeyboardActions(
                     onDone = { if (!state.isQuickConnecting) callbacks.onConnect() }
@@ -486,7 +488,7 @@ private fun TvLoginFields(
                     .height(48.dp)
             ) {
                 TvText(
-                    text = "Connect",
+                    text = stringResource(R.string.tv_login_connect_button),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -631,7 +633,7 @@ private fun TvLoginPasswordField(
                     } else {
                         Icons.Default.Visibility
                     },
-                    contentDescription = if (isPasswordVisible) "Hide password" else "Show password",
+                    contentDescription = if (isPasswordVisible) stringResource(R.string.tv_login_hide_password_description) else stringResource(R.string.tv_login_show_password_description),
                     tint = scheme.onSurfaceVariant
                 )
             }

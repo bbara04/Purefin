@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -24,6 +25,7 @@ import hu.bbara.purefin.core.navigation.SeriesDto
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.model.Series
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailHorizontalPadding
 import hu.bbara.purefin.ui.common.media.TvMediaDetailBodyBox
@@ -64,7 +66,7 @@ fun TvSeriesScreen(
         )
     } else if (loadFailed.value) {
         TvErrorState(
-            message = "Could not load this series.",
+            message = stringResource(R.string.tv_series_error_message),
             onRetry = viewModel::retry,
             modifier = modifier
         )
@@ -151,7 +153,7 @@ internal fun TvSeriesScreenContent(
                     )
                 } else {
                     TvText(
-                        text = "Loading seasons...",
+                        text = stringResource(R.string.tv_series_loading_seasons),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 8.dp)

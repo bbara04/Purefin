@@ -18,11 +18,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.bbara.purefin.core.model.MediaUiModel
+import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
 import kotlin.math.roundToInt
 
@@ -156,7 +158,7 @@ private fun TvHomeHeroMetadataRow(item: MediaUiModel) {
         if (hasProgress) {
             val percent = ((progress ?: 0f) * 100f).roundToInt()
             TvHomeMetaChip(
-                text = "Resume \u00B7 $percent%",
+                text = stringResource(R.string.tv_home_resume_progress, percent),
                 highlighted = true,
                 modifier = Modifier.testTag(TvHomeHeroProgressLabelTag)
             )
