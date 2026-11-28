@@ -42,7 +42,7 @@ class JellyfinAuthInterceptor @Inject constructor(
         // acceptable when a request races the async cache fill.
         val serverUrl = cachedServerUrl
             ?: runBlocking { userSessionRepository.serverUrl.first() }
-        val server = serverUrl.toHttpUrlOrNull()
+        val server = serverUrl.trim().toHttpUrlOrNull()
         if (server == null || !request.url.isSameHostAs(server)) {
             return chain.proceed(request)
         }
