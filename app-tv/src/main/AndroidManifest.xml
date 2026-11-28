@@ -17,7 +17,7 @@
 
     <application
         android:name="hu.bbara.purefin.tv.TvApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:banner="@drawable/banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -32,6 +32,7 @@
             android:value="https://apks.bbara.hu/apps/purefin-app-tv/update.json" />
         <activity
             android:name="hu.bbara.purefin.tv.TvActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:exported="true"
             android:theme="@style/Theme.Purefin">
             <intent-filter>
