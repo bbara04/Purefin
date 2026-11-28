@@ -21,17 +21,14 @@ import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material3.Button
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +51,9 @@ import coil3.compose.AsyncImage
 import hu.bbara.purefin.R
 import hu.bbara.purefin.cast.CastViewModel
 import hu.bbara.purefin.navigation.LocalNavigationManager
+import hu.bbara.purefin.ui.common.CastButton
+import hu.bbara.purefin.ui.common.button.GhostIconButton
+import hu.bbara.purefin.ui.common.button.PurefinIconButton
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -90,9 +90,12 @@ fun CastControlsScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { navigationManager.pop() }) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back))
-            }
+            GhostIconButton(
+                icon = Icons.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.common_back),
+                onClick = { navigationManager.pop() },
+                pressShapes = true,
+            )
             Text(
                 text = deviceName?.let { stringResource(R.string.cast_casting_to, it) }
                     ?: stringResource(R.string.cast_casting_to_device),
@@ -100,13 +103,19 @@ fun CastControlsScreen(
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
             )
             if (state.subtitleTracks.isNotEmpty()) {
-                IconButton(onClick = { showSubtitleSheet = true }) {
-                    Icon(Icons.Outlined.Subtitles, contentDescription = stringResource(R.string.player_subtitles))
-                }
+                GhostIconButton(
+                    icon = Icons.Outlined.Subtitles,
+                    contentDescription = stringResource(R.string.player_subtitles),
+                    onClick = { showSubtitleSheet = true },
+                    pressShapes = true,
+                )
             }
+            CastButton()
         }
 
         Spacer(Modifier.height(16.dp))
@@ -117,7 +126,7 @@ fun CastControlsScreen(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp)),
+                .clip(RoundedCornerShape(28.dp)),
         )
         Spacer(Modifier.height(24.dp))
         Text(
@@ -163,43 +172,40 @@ fun CastControlsScreen(
 
         Spacer(Modifier.height(16.dp))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { castManager.seekBy(-10_000L) }, modifier = Modifier.size(56.dp)) {
-                Icon(
-                    Icons.Outlined.Replay10,
-                    contentDescription = stringResource(R.string.cast_rewind),
-                    modifier = Modifier.size(36.dp),
+            PurefinIconButton(
+                pressShapes = true,
+                icon = Icons.Outlined.Replay10,
+                contentDescription = stringResource(R.string.cast_rewind),
+                onClick = { castManager.seekBy(-10_000L) },
+                size = 64,
+            )
+            if (state.isBuffering) {
+                ContainedLoadingIndicator(modifier = Modifier.size(80.dp))
+            } else {
+                PurefinIconButton(
+                    pressShapes = true,
+                    icon = if (state.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                    contentDescription = stringResource(
+                        if (state.isPlaying) R.string.cast_pause else R.string.cast_play
+                    ),
+                    onClick = { if (state.isPlaying) castManager.pause() else castManager.play() },
+                    size = 80,
                 )
             }
-            FilledIconButton(
-                onClick = { if (state.isPlaying) castManager.pause() else castManager.play() },
-                modifier = Modifier.size(72.dp),
-            ) {
-                if (state.isBuffering) {
-                    LoadingIndicator(modifier = Modifier.size(40.dp))
-                } else {
-                    Icon(
-                        if (state.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                        contentDescription = stringResource(
-                            if (state.isPlaying) R.string.cast_pause else R.string.cast_play
-                        ),
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
-            }
-            IconButton(onClick = { castManager.seekBy(30_000L) }, modifier = Modifier.size(56.dp)) {
-                Icon(
-                    Icons.Outlined.Forward30,
-                    contentDescription = stringResource(R.string.cast_forward),
-                    modifier = Modifier.size(36.dp),
-                )
-            }
+            PurefinIconButton(
+                pressShapes = true,
+                icon = Icons.Outlined.Forward30,
+                contentDescription = stringResource(R.string.cast_forward),
+                onClick = { castManager.seekBy(30_000L) },
+                size = 64,
+            )
         }
 
         Spacer(Modifier.height(24.dp))
-        OutlinedButton(
+        FilledTonalButton(
             onClick = {
                 castManager.stopCasting()
             },

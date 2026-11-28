@@ -186,4 +186,13 @@
     <string name="cast_pause">Pause</string>
     <string name="cast_seek">Seek</string>
     <string name="cast_open_controls">Open cast controls</string>
+    <string name="cast_button">Cast</string>
+    <string name="cast_button_connected">Cast, connected to %1$s</string>
+    <string name="cast_picker_title">Cast to device</string>
+    <string name="cast_searching">Looking for devices…</string>
+    <string name="cast_searching_hint">Make sure your phone and Cast device are on the same Wi-Fi network.</string>
+    <string name="cast_connected">Connected</string>
+    <string name="cast_disconnect">Disconnect</string>
+    <string name="cast_volume_down">Volume down</string>
+    <string name="cast_volume_up">Volume up</string>
 </resources>

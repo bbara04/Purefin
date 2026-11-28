@@ -10,8 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.navigation.LocalNavigationManager
 
 /** Compact controller shown above the bottom navigation while something is playing on a Cast device. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CastMiniController(
     modifier: Modifier = Modifier,
@@ -46,11 +49,11 @@ fun CastMiniController(
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(24.dp))
             .clickable { navigationManager.navigate(Route.CastControlsRoute) },
     ) {
         Row(
@@ -63,7 +66,7 @@ fun CastMiniController(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(16.dp)),
             )
             Column(
                 modifier = Modifier
@@ -86,7 +89,10 @@ fun CastMiniController(
                     )
                 }
             }
-            IconButton(onClick = { if (state.isPlaying) castManager.pause() else castManager.play() }) {
+            FilledTonalIconButton(
+                onClick = { if (state.isPlaying) castManager.pause() else castManager.play() },
+                shapes = IconButtonDefaults.shapes(),
+            ) {
                 Icon(
                     imageVector = if (state.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                     contentDescription = stringResource(

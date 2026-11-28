@@ -1,6 +1,10 @@
 package hu.bbara.purefin.cast
 
 import android.content.Context
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.Cast
+import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
@@ -77,15 +81,49 @@ class CastManager @Inject constructor(
     /** The last session end that has not been handled yet; call [consumeSessionEnd] once it is. */
     val sessionEnded: StateFlow<CastSessionEnd?> = _sessionEnded.asStateFlow()
 
+    private val _connectionState = MutableStateFlow<CastConnectionState>(CastConnectionState.Disconnected)
+    val connectionState: StateFlow<CastConnectionState> = _connectionState.asStateFlow()
+
+    private val _devices = MutableStateFlow<List<CastDevice>>(emptyList())
+
+    /** Cast receivers found on the network while discovery is running (see [startDiscovery]). */
+    val devices: StateFlow<List<CastDevice>> = _devices.asStateFlow()
+
+    private val _volume = MutableStateFlow(0f)
+
+    /** Receiver volume in the 0..1 range. */
+    val volume: StateFlow<Float> = _volume.asStateFlow()
+
+    private var mediaRouter: MediaRouter? = null
+    private var discoveryClients = 0
+    private var castSession: CastSession? = null
+    private val routeSelector = MediaRouteSelector.Builder()
+        .addControlCategory(CastMediaControlIntent.categoryForCast(CAST_RECEIVER_APP_ID))
+        .build()
+
+    private val routerCallback = object : MediaRouter.Callback() {
+        override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = refreshDevices()
+        override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = refreshDevices()
+        override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = refreshDevices()
+        override fun onRouteSelected(router: MediaRouter, route: MediaRouter.RouteInfo, reason: Int) = refreshDevices()
+        override fun onRouteUnselected(router: MediaRouter, route: MediaRouter.RouteInfo, reason: Int) = refreshDevices()
+    }
+
+    private val volumeListener = object : Cast.Listener() {
+        override fun onVolumeChanged() {
+            castSession?.let { _volume.value = it.volume.toFloat().coerceIn(0f, 1f) }
+        }
+    }
+
     private val sessionListener = object : SessionManagerListener<CastSession> {
         override fun onSessionStarted(session: CastSession, sessionId: String) = onSessionConnected(session)
         override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = onSessionConnected(session)
         override fun onSessionEnding(session: CastSession) = Unit
         override fun onSessionEnded(session: CastSession, error: Int) = onSessionDisconnected()
         override fun onSessionSuspended(session: CastSession, reason: Int) = Unit
-        override fun onSessionStarting(session: CastSession) = Unit
+        override fun onSessionStarting(session: CastSession) = onSessionConnecting(session)
         override fun onSessionStartFailed(session: CastSession, error: Int) = onSessionDisconnected()
-        override fun onSessionResuming(session: CastSession, sessionId: String) = Unit
+        override fun onSessionResuming(session: CastSession, sessionId: String) = onSessionConnecting(session)
         override fun onSessionResumeFailed(session: CastSession, error: Int) = onSessionDisconnected()
     }
 
@@ -158,6 +196,68 @@ class CastManager @Inject constructor(
         }.getOrDefault(false)
     }
 
+    /** Sets the receiver volume (0..1). */
+    fun setVolume(volume: Float) {
+        val session = castContext?.sessionManager?.currentCastSession ?: return
+        val value = volume.coerceIn(0f, 1f)
+        runCatching { session.volume = value.toDouble() }.onSuccess { _volume.value = value }
+    }
+
+    /** Starts scanning for Cast devices. Calls are reference counted; pair each with [stopDiscovery]. */
+    fun startDiscovery() {
+        if (castContext == null) return
+        if (discoveryClients++ > 0) return
+        val router = MediaRouter.getInstance(context).also { mediaRouter = it }
+        router.addCallback(routeSelector, routerCallback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+        refreshDevices()
+    }
+
+    fun stopDiscovery() {
+        if (discoveryClients == 0) return
+        if (--discoveryClients > 0) return
+        mediaRouter?.removeCallback(routerCallback)
+        _devices.value = emptyList()
+    }
+
+    /** Selects the device with [id] and lets the Cast SDK start a session on it. */
+    fun selectDevice(id: String) {
+        val route = mediaRouter?.routes?.firstOrNull { it.id == id } ?: return
+        route.select()
+        refreshDevices()
+    }
+
+    /** Ends the current session; [stopCasting] also stops the receiver application. */
+    fun disconnect(stopCasting: Boolean) {
+        castContext?.sessionManager?.endCurrentSession(stopCasting)
+    }
+
+    private fun refreshDevices() {
+        val router = mediaRouter ?: return
+        _devices.value = router.routes
+            .filter { !it.isDefaultOrBluetooth && it.isEnabled && it.matchesSelector(routeSelector) }
+            .map { route ->
+                CastDevice(
+                    id = route.id,
+                    name = route.name,
+                    description = route.description,
+                    type = when (route.deviceType) {
+                        MediaRouter.RouteInfo.DEVICE_TYPE_TV -> CastDeviceType.Tv
+                        MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER -> CastDeviceType.Speaker
+                        MediaRouter.RouteInfo.DEVICE_TYPE_GROUP -> CastDeviceType.Group
+                        else -> CastDeviceType.Other
+                    },
+                    isSelected = route.isSelected,
+                    isConnecting = route.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING,
+                )
+            }
+    }
+
+    private fun onSessionConnecting(session: CastSession) {
+        val name = session.castDevice?.friendlyName ?: mediaRouter?.selectedRoute?.name.orEmpty()
+        _connectionState.value = CastConnectionState.Connecting(name)
+        refreshDevices()
+    }
+
     fun consumeSessionEnd() {
         _sessionEnded.value = null
     }
@@ -201,8 +301,13 @@ class CastManager @Inject constructor(
             it.registerCallback(mediaClientCallback)
             it.addProgressListener(progressListener, PROGRESS_LISTENER_INTERVAL_MS)
         }
+        castSession?.removeCastListener(volumeListener)
+        castSession = session.also { it.addCastListener(volumeListener) }
+        _volume.value = session.volume.toFloat().coerceIn(0f, 1f)
         _deviceName.value = session.castDevice?.friendlyName
         _isConnected.value = true
+        _connectionState.value = CastConnectionState.Connected(_deviceName.value.orEmpty())
+        refreshDevices()
         onMediaStatusUpdated()
     }
 
@@ -212,8 +317,12 @@ class CastManager @Inject constructor(
         stopReporting()
         unregisterMediaClient()
         remoteMediaClient = null
+        castSession?.removeCastListener(volumeListener)
+        castSession = null
         _isConnected.value = false
         _deviceName.value = null
+        _connectionState.value = CastConnectionState.Disconnected
+        refreshDevices()
         _castState.value = CastPlaybackState()
         media?.let { _sessionEnded.value = CastSessionEnd(it.mediaId, positionMs) }
     }
