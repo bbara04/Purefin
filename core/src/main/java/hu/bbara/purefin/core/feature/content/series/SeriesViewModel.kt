@@ -74,6 +74,9 @@ class SeriesViewModel @Inject constructor(
             SettingsOptions.smartDownloadDefaultCount.defaultValue
         )
 
+    private val _smartDownloadEstimate = MutableStateFlow<Long?>(null)
+    val smartDownloadEstimate: StateFlow<Long?> = _smartDownloadEstimate.asStateFlow()
+
     private val _loadFailed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
@@ -134,10 +137,18 @@ class SeriesViewModel @Inject constructor(
         }
     }
 
-    fun deleteSmartDownloads(seriesId: UUID) {
+    suspend fun getSmartDownloadCount(seriesId: UUID): Int? = mediaDownloadManager.getSmartDownloadCount(seriesId)
+
+    /** Loads the estimated size of [count] smart downloads; null while loading or when unknown. */
+    suspend fun updateSmartDownloadEstimate(seriesId: UUID, count: Int) {
+        _smartDownloadEstimate.value = null
+        _smartDownloadEstimate.value = mediaDownloadManager.estimateSmartDownloadBytes(seriesId, count)
+    }
+
+    fun disableSmartDownload(seriesId: UUID, deleteEpisodes: Boolean) {
         viewModelScope.launch {
-            mediaDownloadManager.deleteSmartDownloads(seriesId)
-            if (_series.value?.offline == true) {
+            mediaDownloadManager.disableSmartDownload(seriesId, deleteEpisodes)
+            if (deleteEpisodes && _series.value?.offline == true) {
                 navigationManager.pop()
             }
         }

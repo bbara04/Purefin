@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen.series.components
 
+import android.text.format.Formatter
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -105,8 +108,7 @@ internal fun SeriesTopBar(
 internal enum class SeriesDownloadOption {
     SEASON,
     SERIES,
-    SMART,
-    DELETE_SMART
+    SMART
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -171,24 +173,19 @@ internal fun DownloadOptionsBottomSheet(
                 enabled = seriesDownloadState is DownloadState.NotDownloaded,
                 modifier = Modifier.testTag(SeriesDownloadAllButtonTag)
             )
-            if (isSmartDownloadEnabled) {
-                DownloadOptionRow(
-                    title = stringResource(R.string.series_delete_smart_downloads_title),
-                    supportingText = stringResource(R.string.series_delete_smart_downloads_message),
-                    icon = Icons.Outlined.Delete,
-                    onClick = { onDownloadOptionSelected(SeriesDownloadOption.DELETE_SMART) },
-                    modifier = Modifier.testTag(SeriesSmartDownloadButtonTag),
-                    destructive = true
-                )
-            } else {
-                DownloadOptionRow(
-                    title = stringResource(R.string.series_smart_downloads_title),
-                    supportingText = stringResource(R.string.series_smart_downloads_description),
-                    icon = Icons.Outlined.AutoAwesome,
-                    onClick = { onDownloadOptionSelected(SeriesDownloadOption.SMART) },
-                    modifier = Modifier.testTag(SeriesSmartDownloadButtonTag)
-                )
-            }
+            DownloadOptionRow(
+                title = stringResource(R.string.series_smart_downloads_title),
+                supportingText = stringResource(
+                    if (isSmartDownloadEnabled) {
+                        R.string.series_manage_smart_downloads_description
+                    } else {
+                        R.string.series_smart_downloads_description
+                    }
+                ),
+                icon = Icons.Outlined.AutoAwesome,
+                onClick = { onDownloadOptionSelected(SeriesDownloadOption.SMART) },
+                modifier = Modifier.testTag(SeriesSmartDownloadButtonTag)
+            )
         }
     }
 }
@@ -198,8 +195,11 @@ internal fun DownloadOptionsBottomSheet(
 internal fun SmartDownloadCountSheet(
     countOptions: List<Int>,
     selectedCount: Int,
+    estimatedBytes: Long?,
+    isEditing: Boolean,
     onCountSelected: (Int) -> Unit,
     onConfirm: () -> Unit,
+    onTurnOff: () -> Unit,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -273,6 +273,18 @@ internal fun SmartDownloadCountSheet(
                 }
             }
 
+            if (estimatedBytes != null) {
+                Text(
+                    text = stringResource(
+                        R.string.series_smart_downloads_estimate,
+                        Formatter.formatShortFileSize(LocalContext.current, estimatedBytes)
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                )
+            }
+
             Button(
                 onClick = onConfirm,
                 modifier = Modifier
@@ -280,7 +292,24 @@ internal fun SmartDownloadCountSheet(
                     .padding(horizontal = 24.dp, vertical = 8.dp)
                     .testTag(SeriesSmartDownloadConfirmButtonTag)
             ) {
-                Text(stringResource(R.string.series_enable_smart_downloads))
+                Text(
+                    stringResource(
+                        if (isEditing) R.string.series_save_smart_downloads else R.string.series_enable_smart_downloads
+                    )
+                )
+            }
+            if (isEditing) {
+                TextButton(
+                    onClick = onTurnOff,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.series_turn_off_smart_downloads),
+                        color = scheme.error
+                    )
+                }
             }
         }
     }

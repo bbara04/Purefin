@@ -291,6 +291,8 @@ class MediaDownloadManager @Inject constructor(
         }
     }
 
+    override suspend fun getSmartDownloadCount(seriesId: UUID): Int? = smartDownloadStore.getCount(seriesId)
+
     override fun isSmartDownloadEnabled(seriesId: UUID): Flow<Boolean> = smartDownloadStore.observe(seriesId)
 
     override suspend fun syncSmartDownloads() {

@@ -42,8 +42,14 @@
     <string name="series_all_episodes_downloaded">All episodes in this series are already downloaded.</string>
     <string name="series_all_episodes_downloading">All episodes in this series are downloading.</string>
     <string name="series_save_all_episodes">Save every available episode in this series.</string>
-    <string name="series_delete_smart_downloads_title">Delete series downloads</string>
-    <string name="series_delete_smart_downloads_message">Turns off Smart Downloads and removes offline episodes for this series.</string>
+    <string name="series_manage_smart_downloads_description">Change how many episodes are kept offline or turn it off.</string>
+    <string name="series_save_smart_downloads">Save</string>
+    <string name="series_turn_off_smart_downloads">Turn off Smart Downloads</string>
+    <string name="series_smart_downloads_estimate">Estimated ≈ %1$s</string>
+    <string name="smart_downloads_turn_off_title">Turn off Smart Downloads?</string>
+    <string name="smart_downloads_turn_off_message">Choose what happens to the episodes already downloaded by Smart Downloads.</string>
+    <string name="smart_downloads_keep_episodes">Keep downloaded episodes</string>
+    <string name="smart_downloads_delete_episodes">Delete episodes</string>
     <string name="series_smart_downloads_title">Smart Downloads</string>
     <string name="series_smart_downloads_description">Automatically keep the next unwatched episodes available offline.</string>
     <string name="series_smart_downloads_sheet_description">Choose how many unwatched episodes to keep offline.</string>

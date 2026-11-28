@@ -60,6 +60,7 @@ import hu.bbara.purefin.ui.screen.series.components.SeriesPlayButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesTopBar
 import hu.bbara.purefin.ui.screen.series.components.SeriesWatchedButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SmartDownloadCountSheet
+import hu.bbara.purefin.ui.common.TurnOffSmartDownloadsDialog
 import hu.bbara.purefin.ui.common.ErrorState
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import java.util.UUID
@@ -93,12 +94,18 @@ fun SeriesScreen(
         var smartDownloadCount by remember { mutableStateOf(smartDownloadDefaultCount) }
         val smartDownloadCountOptions = remember { listOf(1, 3, 5, 10, 15) }
         var showSmartDownloadCountSheet by remember { mutableStateOf(false) }
+        var showTurnOffSmartDownloadsDialog by remember { mutableStateOf(false) }
+        val smartDownloadEstimate = viewModel.smartDownloadEstimate.collectAsStateWithLifecycle().value
+        LaunchedEffect(showSmartDownloadCountSheet, smartDownloadCount) {
+            if (showSmartDownloadCountSheet) {
+                viewModel.updateSmartDownloadEstimate(seriesData.id, smartDownloadCount)
+            }
+        }
 
         fun canPerformDownloadOption(option: SeriesDownloadOption): Boolean =
             option.canPerform(
                 seriesDownloadState = seriesDownloadState,
-                seasonDownloadState = seasonDownloadState,
-                isSmartDownloadEnabled = isSmartDownloadEnabled
+                seasonDownloadState = seasonDownloadState
             )
 
         fun performDownloadOption(option: SeriesDownloadOption, selectedSeason: Season) {
@@ -109,13 +116,14 @@ fun SeriesScreen(
                 SeriesDownloadOption.SERIES ->
                     viewModel.downloadSeries(seriesData)
 
-                SeriesDownloadOption.SMART -> {
-                    smartDownloadCount = smartDownloadDefaultCount
+                SeriesDownloadOption.SMART -> coroutineScope.launch {
+                    smartDownloadCount = if (isSmartDownloadEnabled) {
+                        viewModel.getSmartDownloadCount(seriesData.id) ?: smartDownloadDefaultCount
+                    } else {
+                        smartDownloadDefaultCount
+                    }
                     showSmartDownloadCountSheet = true
                 }
-
-                SeriesDownloadOption.DELETE_SMART ->
-                    viewModel.deleteSmartDownloads(seriesData.id)
             }
         }
 
@@ -151,8 +159,12 @@ fun SeriesScreen(
                 smartDownloadCount
             )
             SmartDownloadCountSheet(
-                countOptions = smartDownloadCountOptions,
+                countOptions = remember {
+                    (smartDownloadCountOptions + smartDownloadCount).distinct().sorted()
+                },
                 selectedCount = smartDownloadCount,
+                estimatedBytes = smartDownloadEstimate,
+                isEditing = isSmartDownloadEnabled,
                 onCountSelected = { smartDownloadCount = it },
                 onConfirm = {
                     showSmartDownloadCountSheet = false
@@ -163,8 +175,26 @@ fun SeriesScreen(
                         }
                     }
                 },
+                onTurnOff = {
+                    showSmartDownloadCountSheet = false
+                    showTurnOffSmartDownloadsDialog = true
+                },
                 onBack = { showSmartDownloadCountSheet = false },
                 onDismiss = { showSmartDownloadCountSheet = false }
+            )
+        }
+
+        if (showTurnOffSmartDownloadsDialog) {
+            TurnOffSmartDownloadsDialog(
+                onKeepEpisodes = {
+                    showTurnOffSmartDownloadsDialog = false
+                    viewModel.disableSmartDownload(seriesData.id, deleteEpisodes = false)
+                },
+                onDeleteEpisodes = {
+                    showTurnOffSmartDownloadsDialog = false
+                    viewModel.disableSmartDownload(seriesData.id, deleteEpisodes = true)
+                },
+                onDismiss = { showTurnOffSmartDownloadsDialog = false }
             )
         }
     } else if (loadFailed.value) {
@@ -378,20 +408,17 @@ private fun Series.toMediaDetailScaffoldUiModel(
 private fun SeriesDownloadOption.canPerform(
     seriesDownloadState: DownloadState,
     seasonDownloadState: DownloadState,
-    isSmartDownloadEnabled: Boolean,
 ): Boolean = when (this) {
     SeriesDownloadOption.SEASON -> seasonDownloadState is DownloadState.NotDownloaded
     SeriesDownloadOption.SERIES -> seriesDownloadState is DownloadState.NotDownloaded
-    SeriesDownloadOption.SMART -> !isSmartDownloadEnabled
-    SeriesDownloadOption.DELETE_SMART -> true
+    SeriesDownloadOption.SMART -> true
 }
 
 private fun SeriesDownloadOption.requiresNotificationPermission(): Boolean = when (this) {
     SeriesDownloadOption.SEASON,
     SeriesDownloadOption.SERIES -> true
     // SMART requests the permission when the count sheet is confirmed.
-    SeriesDownloadOption.SMART,
-    SeriesDownloadOption.DELETE_SMART -> false
+    SeriesDownloadOption.SMART -> false
 }
 
 @Composable

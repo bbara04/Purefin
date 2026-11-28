@@ -29,6 +29,7 @@ interface MediaDownloadController {
     suspend fun deleteSmartDownloads(seriesId: UUID)
     suspend fun disableSmartDownload(seriesId: UUID, deleteEpisodes: Boolean)
     fun isSmartDownloadEnabled(seriesId: UUID): Flow<Boolean>
+    suspend fun getSmartDownloadCount(seriesId: UUID): Int?
     fun observeSmartDownloadSeries(): Flow<List<SmartDownloadSeriesInfo>>
     fun observeStorageUsage(): Flow<DownloadStorageUsage>
 
