@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,8 +30,10 @@ import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
 import hu.bbara.purefin.core.model.SeriesUiModel
 import hu.bbara.purefin.core.navigation.LibraryDto
+import hu.bbara.purefin.ui.common.ErrorState
 import hu.bbara.purefin.ui.common.badge.WatchStateBadge
 import hu.bbara.purefin.ui.common.card.MediaImageCard
+import hu.bbara.purefin.ui.common.rememberSettledEmpty
 import hu.bbara.purefin.ui.model.MediaAction
 import hu.bbara.purefin.ui.screen.home.components.rememberDefaultTopBarScrollBehavior
 import hu.bbara.purefin.ui.screen.library.components.LibraryTopBar
@@ -47,6 +50,7 @@ fun LibraryScreen(
     }
 
     val libraryItems = viewModel.contents.collectAsStateWithLifecycle()
+    val showEmptyState = rememberSettledEmpty(libraryItems.value.isEmpty())
     val topBarScrollBehavior = rememberDefaultTopBarScrollBehavior()
 
     Scaffold(
@@ -68,10 +72,25 @@ fun LibraryScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(innerPadding)
         ) {
-            LibraryPosterGrid(
-                libraryItems = libraryItems.value,
-                onMarkAsWatched = viewModel::markAsWatched,
-            )
+            if (libraryItems.value.isNotEmpty()) {
+                LibraryPosterGrid(
+                    libraryItems = libraryItems.value,
+                    onMarkAsWatched = viewModel::markAsWatched,
+                )
+            } else if (showEmptyState) {
+                ErrorState(
+                    message = "This library is empty or could not be loaded.",
+                    onRetry = viewModel::retry
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
         }
     }
 }

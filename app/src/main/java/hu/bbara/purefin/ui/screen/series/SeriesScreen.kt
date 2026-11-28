@@ -58,6 +58,7 @@ import hu.bbara.purefin.ui.screen.series.components.SeriesPlayButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesTopBar
 import hu.bbara.purefin.ui.screen.series.components.SeriesWatchedButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SmartDownloadCountSheet
+import hu.bbara.purefin.ui.common.ErrorState
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -73,6 +74,7 @@ fun SeriesScreen(
     }
 
     val seriesState = viewModel.series.collectAsStateWithLifecycle()
+    val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionGate()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -158,6 +160,8 @@ fun SeriesScreen(
                 onDismiss = { showSmartDownloadCountSheet = false }
             )
         }
+    } else if (loadFailed.value) {
+        ErrorState(message = "Could not load this series.", onRetry = viewModel::retry)
     } else {
         PurefinWaitingScreen()
     }

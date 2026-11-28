@@ -19,6 +19,7 @@ import hu.bbara.purefin.core.navigation.MovieDto
 import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.player.PlayerActivity
+import hu.bbara.purefin.ui.common.ErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailActionsUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailCastUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailPlaybackSettingsUiModel
@@ -50,6 +51,7 @@ fun MovieScreen(
 
     val movieItem = viewModel.movie.collectAsStateWithLifecycle()
     val downloadState = viewModel.downloadState.collectAsStateWithLifecycle()
+    val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionGate()
 
     val onDownloadClick = {
@@ -71,6 +73,8 @@ fun MovieScreen(
             onMarkAsWatched = viewModel::markAsWatched,
             modifier = modifier
         )
+    } else if (loadFailed.value) {
+        ErrorState(message = "Could not load this movie.", onRetry = viewModel::retry)
     } else {
         PurefinWaitingScreen()
     }

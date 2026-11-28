@@ -39,6 +39,7 @@ import hu.bbara.purefin.ui.screen.episode.components.EpisodePlayButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeWatchedButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBar
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBarShortcut
+import hu.bbara.purefin.ui.common.ErrorState
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import hu.bbara.purefin.ui.theme.AppTheme
 import java.util.UUID
@@ -58,6 +59,7 @@ fun EpisodeScreen(
 
     val episode = viewModel.episode.collectAsStateWithLifecycle()
     val downloadState = viewModel.downloadState.collectAsStateWithLifecycle()
+    val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionGate()
 
     val context = LocalContext.current
@@ -80,7 +82,11 @@ fun EpisodeScreen(
     }
 
     if (episode.value == null) {
-        PurefinWaitingScreen()
+        if (loadFailed.value) {
+            ErrorState(message = "Could not load this episode.", onRetry = viewModel::retry)
+        } else {
+            PurefinWaitingScreen()
+        }
         return
     }
 

@@ -1,5 +1,6 @@
 package hu.bbara.purefin.core.feature.browse.library
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +15,7 @@ import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
 import hu.bbara.purefin.model.LibraryKind
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -93,6 +95,18 @@ class LibraryViewModel @Inject constructor(
 
     fun onBack() {
         navigationManager.pop()
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            try {
+                homeRepository.refreshHomeData()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("LibraryViewModel", "Library refresh failed", e)
+            }
+        }
     }
 
     fun selectLibrary(libraryId: UUID) {
