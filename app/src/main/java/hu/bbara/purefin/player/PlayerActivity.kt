@@ -1,18 +1,28 @@
 package hu.bbara.purefin.player
 
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.Player
+import androidx.media3.session.MediaSession
 import dagger.hilt.android.AndroidEntryPoint
 import hu.bbara.purefin.core.data.HomeRepository
 import hu.bbara.purefin.core.player.viewmodel.PlayerViewModel
@@ -20,6 +30,7 @@ import hu.bbara.purefin.ui.screen.player.PlayerScreen
 import hu.bbara.purefin.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class PlayerActivity : ComponentActivity() {
@@ -28,8 +39,21 @@ class PlayerActivity : ComponentActivity() {
     @Inject
     lateinit var homeRepository: HomeRepository
 
+    private var mediaSession: MediaSession? = null
+    private var isInPipMode by mutableStateOf(false)
+
+    private val pictureInPictureListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_VIDEO_SIZE_CHANGED)) {
+                setPictureInPictureParams(buildPictureInPictureParams())
+            }
+        }
+    }
+
     companion object {
         const val EXTRA_LAST_MEDIA_ID = "LAST_MEDIA_ID"
+        private val MIN_PIP_ASPECT_RATIO = Rational(100, 239)
+        private val MAX_PIP_ASPECT_RATIO = Rational(239, 100)
     }
 
     override fun finish() {
@@ -44,6 +68,11 @@ class PlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         enterImmersiveMode()
+
+        // The media session provides the play/pause controls of the PiP window.
+        mediaSession = MediaSession.Builder(this, viewModel.player).build()
+        viewModel.player.addListener(pictureInPictureListener)
+        setPictureInPictureParams(buildPictureInPictureParams())
 
         setContent {
             AppTheme(darkTheme = true) {
@@ -60,14 +89,32 @@ class PlayerActivity : ComponentActivity() {
 
                 PlayerScreen(
                     viewModel = viewModel,
+                    isInPictureInPictureMode = isInPipMode,
                     onBack = { finish() }
                 )
             }
         }
     }
 
-    override fun onPause() {
-        super.onPause()
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // From Android 12 the system enters PiP automatically, see setAutoEnterEnabled.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && viewModel.player.isPlaying) {
+            enterPictureInPictureMode(buildPictureInPictureParams())
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isInPipMode = isInPictureInPictureMode
+        if (!isInPictureInPictureMode && lifecycle.currentState == Lifecycle.State.CREATED) {
+            // The user dismissed the PiP window.
+            finish()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
         if (!isChangingConfigurations) {
             viewModel.pausePlayback()
         }
@@ -76,6 +123,29 @@ class PlayerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         enterImmersiveMode()
+    }
+
+    override fun onDestroy() {
+        viewModel.player.removeListener(pictureInPictureListener)
+        mediaSession?.release()
+        mediaSession = null
+        super.onDestroy()
+    }
+
+    private fun buildPictureInPictureParams(): PictureInPictureParams {
+        val builder = PictureInPictureParams.Builder()
+        val videoSize = viewModel.player.videoSize
+        if (videoSize.width > 0 && videoSize.height > 0) {
+            val aspectRatio = Rational(
+                (videoSize.width * videoSize.pixelWidthHeightRatio).roundToInt(),
+                videoSize.height
+            )
+            builder.setAspectRatio(aspectRatio.coerceIn(MIN_PIP_ASPECT_RATIO, MAX_PIP_ASPECT_RATIO))
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(viewModel.player.isPlaying)
+        }
+        return builder.build()
     }
 
     private fun enterImmersiveMode() {

@@ -77,6 +77,7 @@ private const val CONTROLS_AUTO_HIDE_MS = 3_000L
 @Composable
 fun PlayerScreen(
     viewModel: PlayerViewModel,
+    isInPictureInPictureMode: Boolean,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -102,7 +103,7 @@ fun PlayerScreen(
     val overlayController = rememberPersistentOverlayController()
 
     val subtitleBottomPaddingFraction =
-        if (controlsVisible) {
+        if (controlsVisible && !isInPictureInPictureMode) {
             CONTROLS_VISIBLE_SUBTITLE_BOTTOM_PADDING_FRACTION
         } else {
             SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION
@@ -219,184 +220,187 @@ fun PlayerScreen(
                 .align(Alignment.Center)
         )
 
-        PlayerGesturesLayer(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            controlsVisible = controlsVisible,
-            onTap = ::onScreenTap,
-            onDoubleTapRight = { viewModel.seekBy(30_000) },
-            onDoubleTapLeft = { viewModel.seekBy(-10_000) },
-            onDoubleTapCenter = { viewModel.togglePlayPause() },
-            onVerticalDragStart = ::onBrightnessDragStart,
-            onVerticalDragEnd = ::onBrightnessDragEnd,
-            onVerticalDragLeft = ::onBrightnessDrag,
-            onVerticalDragRight = ::onVolumeDrag,
-            onHorizontalDragPreview = { deltaMs ->
-                horizontalSeekFeedback = deltaMs
-            },
-            onHorizontalDragSeekBy = { deltaMs ->
-                viewModel.seekBy(deltaMs)
-            },
-        )
-
-        EmptyValueTimedVisibility(
-            value = horizontalSeekFeedback,
-            hideAfterMillis = 1_000,
-            modifier = Modifier
-                .align(Alignment.Center)
-        ) {
-            SeekAmountIndicator(
-                deltaMs = it,
-            )
-        }
-
-        EmptyValueTimedVisibility(
-            value = horizontalSeekFeedback,
-            hideAfterMillis = 1_000,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 24.dp, vertical = 28.dp)
-        ) {
-            if (!controlsVisible) {
-                HiddenSeekTimeline(
-                    positionMs = uiState.positionMs,
-                    durationMs = uiState.durationMs,
-                    bufferedMs = uiState.bufferedMs,
-                    chapterMarkers = uiState.chapters,
-                    adMarkers = uiState.ads,
-                    isLive = uiState.isLive
-                )
-            }
-        }
-
-        ValueChangeTimedVisibility(
-            value = BrightnessUiState(brightness, isAutoBrightness, autoDragTick),
-            hideAfterMillis = 800,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 20.dp)
-        ) { state ->
-            PlayerAdjustmentIndicator(
-                modifier = Modifier.align(Alignment.Center),
-                icon = Icons.Outlined.BrightnessMedium,
-                contentDescription = "Brightness",
-                value = state.brightness,
-                bottomText = if (state.isAuto) {
-                    "Auto"
-                } else {
-                    "${(state.brightness * 100).roundToInt()}%"
-                }
-            )
-        }
-
-        ValueChangeTimedVisibility(
-            value = volume,
-            hideAfterMillis = 800,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 20.dp)
-        ) { currentVolume ->
-            PlayerAdjustmentIndicator(
-                modifier = Modifier
-                    .align(Alignment.Center),
-                icon = Icons.Outlined.VolumeUp,
-                contentDescription = "Volume",
-                value = currentVolume,
-                bottomText = "${(currentVolume.coerceIn(0f, 1f) * 100).roundToInt()}%"
-            )
-        }
-
-        AnimatedVisibility(
-            visible = controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            PlayerControlsOverlay(
-                modifier = Modifier.fillMaxSize(),
-                uiState = uiState,
-                overlayController = overlayController,
-                onBack = onBack,
-                onPlayPause = { viewModel.togglePlayPause() },
-                onSeek = { viewModel.seekTo(it) },
-                onSeekRelative = { delta -> viewModel.seekBy(delta) },
-                onSeekLiveEdge = { viewModel.seekToLiveEdge() },
-                onSkipSegment = { viewModel.skipActiveSegment() },
-                onNext = { viewModel.next() },
-                onPrevious = { viewModel.previous() },
-                onSelectTrack = { viewModel.selectTrack(it) },
-                onSelectSpeed = { viewModel.setPlaybackSpeed(it) },
-                onOpenQueue = { showQueuePanel = true }
-            )
-        }
-
-        AnimatedVisibility(
-            visible = showSkipIntroButton,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(
-                    end = 24.dp,
-                )
-        ) {
-            SkipSegmentButton(
-                size = 72.dp,
-                fontSize = 22,
-                onClick = { viewModel.skipActiveSegment() }
-            )
-        }
-
-
-        AnimatedVisibility(
-            visible = showNextEpisodeOverlay,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = 24.dp,
-                    bottom = 24.dp
-                )
-        ) {
-            uiState.nextEpisode?.let { nextEpisode ->
-                NextEpisodeOverlay(
-                    nextEpisode = nextEpisode,
-                    onClick = { viewModel.next() }
-                )
-            }
-        }
-
-        PlayerLoadingErrorEndCard(
-            modifier = Modifier.align(Alignment.Center),
-            uiState = uiState,
-            onRetry = {
-                viewModel.retry()
-            },
-            onNext = { viewModel.next() },
-            onReplay = { viewModel.seekTo(0L); viewModel.togglePlayPause() },
-            onDismissError = { viewModel.clearError() }
-        )
-
-        AnimatedVisibility(
-            visible = showQueuePanel,
-            enter = slideInHorizontally { it },
-            exit = slideOutHorizontally { it }
-        ) {
-            PlayerQueuePanel(
-                uiState = uiState,
-                onSelect = { id ->
-                    viewModel.playQueueItem(id)
-                    showQueuePanel = false
+        // Only the video is shown in the picture-in-picture window.
+        if (!isInPictureInPictureMode) {
+            PlayerGesturesLayer(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                controlsVisible = controlsVisible,
+                onTap = ::onScreenTap,
+                onDoubleTapRight = { viewModel.seekBy(30_000) },
+                onDoubleTapLeft = { viewModel.seekBy(-10_000) },
+                onDoubleTapCenter = { viewModel.togglePlayPause() },
+                onVerticalDragStart = ::onBrightnessDragStart,
+                onVerticalDragEnd = ::onBrightnessDragEnd,
+                onVerticalDragLeft = ::onBrightnessDrag,
+                onVerticalDragRight = ::onVolumeDrag,
+                onHorizontalDragPreview = { deltaMs ->
+                    horizontalSeekFeedback = deltaMs
                 },
-                onClose = { showQueuePanel = false },
+                onHorizontalDragSeekBy = { deltaMs ->
+                    viewModel.seekBy(deltaMs)
+                },
+            )
+
+            EmptyValueTimedVisibility(
+                value = horizontalSeekFeedback,
+                hideAfterMillis = 1_000,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.Center)
+            ) {
+                SeekAmountIndicator(
+                    deltaMs = it,
+                )
+            }
+
+            EmptyValueTimedVisibility(
+                value = horizontalSeekFeedback,
+                hideAfterMillis = 1_000,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp, vertical = 28.dp)
+            ) {
+                if (!controlsVisible) {
+                    HiddenSeekTimeline(
+                        positionMs = uiState.positionMs,
+                        durationMs = uiState.durationMs,
+                        bufferedMs = uiState.bufferedMs,
+                        chapterMarkers = uiState.chapters,
+                        adMarkers = uiState.ads,
+                        isLive = uiState.isLive
+                    )
+                }
+            }
+
+            ValueChangeTimedVisibility(
+                value = BrightnessUiState(brightness, isAutoBrightness, autoDragTick),
+                hideAfterMillis = 800,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 20.dp)
+            ) { state ->
+                PlayerAdjustmentIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    icon = Icons.Outlined.BrightnessMedium,
+                    contentDescription = "Brightness",
+                    value = state.brightness,
+                    bottomText = if (state.isAuto) {
+                        "Auto"
+                    } else {
+                        "${(state.brightness * 100).roundToInt()}%"
+                    }
+                )
+            }
+
+            ValueChangeTimedVisibility(
+                value = volume,
+                hideAfterMillis = 800,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 20.dp)
+            ) { currentVolume ->
+                PlayerAdjustmentIndicator(
+                    modifier = Modifier
+                        .align(Alignment.Center),
+                    icon = Icons.Outlined.VolumeUp,
+                    contentDescription = "Volume",
+                    value = currentVolume,
+                    bottomText = "${(currentVolume.coerceIn(0f, 1f) * 100).roundToInt()}%"
+                )
+            }
+
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                PlayerControlsOverlay(
+                    modifier = Modifier.fillMaxSize(),
+                    uiState = uiState,
+                    overlayController = overlayController,
+                    onBack = onBack,
+                    onPlayPause = { viewModel.togglePlayPause() },
+                    onSeek = { viewModel.seekTo(it) },
+                    onSeekRelative = { delta -> viewModel.seekBy(delta) },
+                    onSeekLiveEdge = { viewModel.seekToLiveEdge() },
+                    onSkipSegment = { viewModel.skipActiveSegment() },
+                    onNext = { viewModel.next() },
+                    onPrevious = { viewModel.previous() },
+                    onSelectTrack = { viewModel.selectTrack(it) },
+                    onSelectSpeed = { viewModel.setPlaybackSpeed(it) },
+                    onOpenQueue = { showQueuePanel = true }
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showSkipIntroButton,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(
+                        end = 24.dp,
+                    )
+            ) {
+                SkipSegmentButton(
+                    size = 72.dp,
+                    fontSize = 22,
+                    onClick = { viewModel.skipActiveSegment() }
+                )
+            }
+
+
+            AnimatedVisibility(
+                visible = showNextEpisodeOverlay,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 24.dp,
+                        bottom = 24.dp
+                    )
+            ) {
+                uiState.nextEpisode?.let { nextEpisode ->
+                    NextEpisodeOverlay(
+                        nextEpisode = nextEpisode,
+                        onClick = { viewModel.next() }
+                    )
+                }
+            }
+
+            PlayerLoadingErrorEndCard(
+                modifier = Modifier.align(Alignment.Center),
+                uiState = uiState,
+                onRetry = {
+                    viewModel.retry()
+                },
+                onNext = { viewModel.next() },
+                onReplay = { viewModel.seekTo(0L); viewModel.togglePlayPause() },
+                onDismissError = { viewModel.clearError() }
+            )
+
+            AnimatedVisibility(
+                visible = showQueuePanel,
+                enter = slideInHorizontally { it },
+                exit = slideOutHorizontally { it }
+            ) {
+                PlayerQueuePanel(
+                    uiState = uiState,
+                    onSelect = { id ->
+                        viewModel.playQueueItem(id)
+                        showQueuePanel = false
+                    },
+                    onClose = { showQueuePanel = false },
+                    modifier = Modifier
+                        .fillMaxSize()
+                )
+            }
+
+            PersistentOverlayContainer(
+                controller = overlayController,
+                modifier = Modifier.fillMaxSize()
             )
         }
-
-        PersistentOverlayContainer(
-            controller = overlayController,
-            modifier = Modifier.fillMaxSize()
-        )
     }
 }
 

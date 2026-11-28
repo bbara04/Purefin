@@ -98,6 +98,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.medi3.ui)
     implementation(libs.medi3.exoplayer)
+    implementation(libs.media3.exoplayer.session)
     implementation(libs.medi3.ui.compose)
     implementation(libs.medi3.ffmpeg.decoder)
     implementation(libs.media3.datasource.okhttp)
