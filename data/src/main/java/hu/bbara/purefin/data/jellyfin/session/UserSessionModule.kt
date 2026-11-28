@@ -10,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import hu.bbara.purefin.core.data.SavedAccountsRepository
 import hu.bbara.purefin.core.data.UserSessionRepository
 import javax.inject.Singleton
 
@@ -37,5 +38,27 @@ class UserSessionModule {
         userSessionDataStore: DataStore<UserSession>
     ): UserSessionRepository {
         return DataStoreUserSessionRepository(userSessionDataStore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSavedAccountsDataStore(
+        @ApplicationContext context: Context
+    ): DataStore<SavedAccounts> {
+        return DataStoreFactory.create(
+            serializer = SavedAccountsSerializer,
+            produceFile = { context.dataStoreFile("saved_accounts.json") },
+            corruptionHandler = ReplaceFileCorruptionHandler(
+                produceNewData = { SavedAccountsSerializer.defaultValue }
+            )
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideSavedAccountsRepository(
+        savedAccountsDataStore: DataStore<SavedAccounts>
+    ): SavedAccountsRepository {
+        return DataStoreSavedAccountsRepository(savedAccountsDataStore)
     }
 }

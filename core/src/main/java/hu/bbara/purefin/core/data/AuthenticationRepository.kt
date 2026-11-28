@@ -21,4 +21,6 @@ interface AuthenticationRepository {
     suspend fun getQuickConnectState(url: String, secret: String): QuickConnectSession?
     suspend fun login(url: String, username: String, password: String): Boolean
     suspend fun loginWithQuickConnect(url: String, secret: String): Boolean
+    suspend fun getServerName(): String?
+    suspend fun getCurrentUserName(): String?
 }

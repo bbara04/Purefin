@@ -3,6 +3,8 @@ package hu.bbara.purefin.data.jellyfin.session
 import hu.bbara.purefin.core.data.AuthenticationRepository
 import hu.bbara.purefin.core.data.JellyfinServerCandidate
 import hu.bbara.purefin.core.data.QuickConnectSession
+import hu.bbara.purefin.core.data.SavedAccount
+import hu.bbara.purefin.core.data.SavedAccountsRepository
 import hu.bbara.purefin.core.data.UserSessionRepository
 import hu.bbara.purefin.data.jellyfin.client.JellyfinApiClient
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +17,7 @@ import javax.inject.Singleton
 class JellyfinAuthenticationRepository @Inject constructor(
     private val jellyfinApiClient: JellyfinApiClient,
     private val userSessionRepository: UserSessionRepository,
+    private val savedAccountsRepository: SavedAccountsRepository,
 ) : AuthenticationRepository {
     override fun discoverServers(): Flow<JellyfinServerCandidate> =
         jellyfinApiClient.discoverServers()
@@ -61,6 +64,16 @@ class JellyfinAuthenticationRepository @Inject constructor(
         }
     }
 
+    override suspend fun getServerName(): String? =
+        runCatching { jellyfinApiClient.getServerName() }
+            .onFailure { Timber.tag(TAG).e(it, "Server name lookup failed") }
+            .getOrNull()
+
+    override suspend fun getCurrentUserName(): String? =
+        runCatching { jellyfinApiClient.getCurrentUserName() }
+            .onFailure { Timber.tag(TAG).e(it, "Current user lookup failed") }
+            .getOrNull()
+
     private suspend fun saveAuthenticationResult(url: String, authResult: AuthenticationResult): Boolean {
         val token = authResult.accessToken ?: return false
         val userId = authResult.user?.id ?: return false
@@ -69,6 +82,16 @@ class JellyfinAuthenticationRepository @Inject constructor(
             serverUrl = url.trim(),
             userId = userId,
             accessToken = token
+        )
+        val serverUrl = url.trim()
+        savedAccountsRepository.upsert(
+            SavedAccount(
+                serverUrl = serverUrl,
+                userId = userId,
+                userName = authResult.user?.name ?: userId.toString(),
+                accessToken = token,
+                serverName = getServerName(),
+            )
         )
         return true
     }

@@ -139,6 +139,21 @@ class JellyfinApiClient @Inject constructor(
         }
     }
 
+    suspend fun getServerName(): String? = withContext(Dispatchers.IO) {
+        logRequest("getServerName") {
+            api.systemApi.getPublicSystemInfo().content.serverName
+        }
+    }
+
+    suspend fun getCurrentUserName(): String? = withContext(Dispatchers.IO) {
+        logRequest("getCurrentUserName") {
+            if (!ensureConfigured()) {
+                return@logRequest null
+            }
+            api.userApi.getCurrentUser().content.name
+        }
+    }
+
     suspend fun isQuickConnectEnabled(url: String): Boolean = withContext(Dispatchers.IO) {
         logRequest("isQuickConnectEnabled") {
             val trimmedUrl = url.trim()
