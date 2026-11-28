@@ -12,6 +12,7 @@ import hu.bbara.purefin.core.navigation.MovieDto
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.model.Movie
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,6 +46,9 @@ class MovieScreenViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val _loadFailed = MutableStateFlow(false)
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.NotDownloaded)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
@@ -63,12 +67,28 @@ class MovieScreenViewModel @Inject constructor(
 
     fun selectMovie(movie: MovieDto) {
         _movie.value = movie
-        viewModelScope.launch {
-            mediaCatalogReader(movie.offline).loadMovie(movie.id)
-        }
+        loadMovie(movie)
         viewModelScope.launch {
             mediaDownloadManager.observeDownloadState(movie.id.toString()).collect {
                 _downloadState.value = it
+            }
+        }
+    }
+
+    fun retry() {
+        val movie = _movie.value ?: return
+        loadMovie(movie)
+    }
+
+    private fun loadMovie(movie: MovieDto) {
+        _loadFailed.value = false
+        viewModelScope.launch {
+            try {
+                mediaCatalogReader(movie.offline).loadMovie(movie.id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _loadFailed.value = true
             }
         }
     }

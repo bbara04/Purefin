@@ -14,11 +14,13 @@ import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Series
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -60,6 +62,9 @@ class SeriesViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _loadFailed = MutableStateFlow(false)
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
     private val _seriesDownloadState = MutableStateFlow<DownloadState>(DownloadState.NotDownloaded)
     val seriesDownloadState: StateFlow<DownloadState> = _seriesDownloadState
@@ -194,10 +199,30 @@ class SeriesViewModel @Inject constructor(
 
     fun selectSeries(series: SeriesDto) {
         _series.value = series
+        loadSeries(series)
+    }
+
+    fun retry() {
+        val series = _series.value ?: return
+        loadSeries(series)
+    }
+
+    private fun loadSeries(series: SeriesDto) {
+        _loadFailed.value = false
         viewModelScope.launch {
             val mediaCatalogReader = mediaCatalogReader(series.offline)
-            launch { mediaCatalogReader.loadSeries(series.id) }
-            launch { mediaCatalogReader.loadSeasons(series.id) }
+            launch { runLoad { mediaCatalogReader.loadSeries(series.id) } }
+            launch { runLoad { mediaCatalogReader.loadSeasons(series.id) } }
+        }
+    }
+
+    private suspend fun runLoad(load: suspend () -> Unit) {
+        try {
+            load()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            _loadFailed.value = true
         }
     }
 

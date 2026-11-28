@@ -24,6 +24,7 @@ import hu.bbara.purefin.core.navigation.SeriesDto
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.model.Series
+import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailHorizontalPadding
 import hu.bbara.purefin.ui.common.media.TvMediaDetailBodyBox
 import hu.bbara.purefin.ui.common.media.TvMediaDetailScaffold
@@ -51,6 +52,7 @@ fun TvSeriesScreen(
     val series = viewModel.series.collectAsStateWithLifecycle()
 
     val seriesData = series.value
+    val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
     if (seriesData != null) {
         TvSeriesScreenContent(
             series = seriesData,
@@ -58,6 +60,12 @@ fun TvSeriesScreen(
             onPlayEpisode = viewModel::onPlayEpisode,
             focusedSeasonId = focusedSeasonId,
             focusedEpisodeId = focusedEpisodeId,
+            modifier = modifier
+        )
+    } else if (loadFailed.value) {
+        TvErrorState(
+            message = "Could not load this series.",
+            onRetry = viewModel::retry,
             modifier = modifier
         )
     } else {

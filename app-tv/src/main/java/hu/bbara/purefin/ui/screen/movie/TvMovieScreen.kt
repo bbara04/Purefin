@@ -15,6 +15,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.feature.content.movie.MovieScreenViewModel
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.core.navigation.MovieDto
+import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailHorizontalPadding
 import hu.bbara.purefin.ui.common.media.TvMediaDetailBodyBox
 import hu.bbara.purefin.ui.common.media.TvMediaDetailScaffold
@@ -33,11 +34,18 @@ fun TvMovieScreen(
     }
 
     val movieItem = viewModel.movie.collectAsStateWithLifecycle()
+    val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
 
     if (movieItem.value != null) {
         TvMovieScreenContent(
             movie = movieItem.value!!,
             onPlay = viewModel::onPlay,
+            modifier = modifier
+        )
+    } else if (loadFailed.value) {
+        TvErrorState(
+            message = "Could not load this movie.",
+            onRetry = viewModel::retry,
             modifier = modifier
         )
     } else {

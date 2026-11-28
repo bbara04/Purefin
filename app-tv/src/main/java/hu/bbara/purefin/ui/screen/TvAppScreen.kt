@@ -85,6 +85,7 @@ fun TvAppScreen(
                 continueWatching = continueWatching,
                 nextUp = nextUp,
                 onMediaSelected = viewModel::onMediaSelected,
+                onRefresh = viewModel::onRefresh,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -92,6 +93,7 @@ fun TvAppScreen(
             TvLibraryScreen(
                 library = route.library,
                 onMediaSelected = viewModel::onMediaSelected,
+                onRefresh = viewModel::onRefresh,
                 modifier = Modifier.fillMaxSize()
             )
         }

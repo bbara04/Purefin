@@ -20,6 +20,7 @@ import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.navigation.LocalNavigationManager
 import hu.bbara.purefin.core.navigation.Route
+import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailOverviewSection
 import hu.bbara.purefin.ui.common.media.MediaDetailPlaybackSection
 import hu.bbara.purefin.ui.common.media.MediaDetailSectionTitle
@@ -42,9 +43,18 @@ fun TvEpisodeScreen(
 
     val episode = viewModel.episode.collectAsStateWithLifecycle()
     val selectedEpisode = episode.value
+    val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
 
     if (selectedEpisode == null) {
-        PurefinWaitingScreen()
+        if (loadFailed.value) {
+            TvErrorState(
+                message = "Could not load this episode.",
+                onRetry = viewModel::retry,
+                modifier = modifier
+            )
+        } else {
+            PurefinWaitingScreen()
+        }
         return
     }
 

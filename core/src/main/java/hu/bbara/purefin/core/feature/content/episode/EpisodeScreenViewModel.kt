@@ -13,10 +13,12 @@ import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
 import hu.bbara.purefin.model.Episode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -47,6 +49,9 @@ class EpisodeScreenViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val _loadFailed = MutableStateFlow(false)
+    val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val downloadState: StateFlow<DownloadState> = _episode
         .flatMapLatest { episode ->
@@ -73,8 +78,24 @@ class EpisodeScreenViewModel @Inject constructor(
 
     fun selectEpisode(episode: EpisodeDto) {
         _episode.value = episode
+        loadEpisode(episode)
+    }
+
+    fun retry() {
+        val episode = _episode.value ?: return
+        loadEpisode(episode)
+    }
+
+    private fun loadEpisode(episode: EpisodeDto) {
+        _loadFailed.value = false
         viewModelScope.launch {
-            mediaCatalogReader(episode.offline).loadEpisode(episode.id)
+            try {
+                mediaCatalogReader(episode.offline).loadEpisode(episode.id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _loadFailed.value = true
+            }
         }
     }
 

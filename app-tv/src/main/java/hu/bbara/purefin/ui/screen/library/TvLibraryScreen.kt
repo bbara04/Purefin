@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.feature.browse.library.LibraryViewModel
 import hu.bbara.purefin.core.navigation.LibraryDto
+import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.card.PosterCard
 import hu.bbara.purefin.core.model.MediaUiModel
 
@@ -39,6 +40,7 @@ import hu.bbara.purefin.core.model.MediaUiModel
 fun TvLibraryScreen(
     library: LibraryDto,
     onMediaSelected: (MediaUiModel) -> Unit,
+    onRefresh: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -56,11 +58,19 @@ fun TvLibraryScreen(
             )
         }
     ) { innerPadding ->
-        TvLibraryContent(
-            libraryItems = libraryItems.value,
-            onMediaSelected = onMediaSelected,
-            modifier = Modifier.padding(innerPadding)
-        )
+        if (libraryItems.value.isEmpty()) {
+            TvErrorState(
+                message = "This library is empty or could not be loaded.",
+                onRetry = onRefresh,
+                modifier = Modifier.padding(innerPadding)
+            )
+        } else {
+            TvLibraryContent(
+                libraryItems = libraryItems.value,
+                onMediaSelected = onMediaSelected,
+                modifier = Modifier.padding(innerPadding)
+            )
+        }
     }
 }
 

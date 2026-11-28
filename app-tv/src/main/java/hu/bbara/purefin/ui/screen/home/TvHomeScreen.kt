@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import hu.bbara.purefin.core.model.LibraryUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
+import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.screen.home.components.TvFocusedItemHero
 import hu.bbara.purefin.ui.screen.home.components.TvHomeContent
 import hu.bbara.purefin.ui.screen.home.components.TvHomeHeroBackdrop
@@ -25,15 +26,26 @@ fun TvHomeScreen(
     continueWatching: List<MediaUiModel>,
     nextUp: List<MediaUiModel>,
     onMediaSelected: (MediaUiModel) -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val focusedMediaUiModel = remember { mutableStateOf<MediaUiModel>(MovieUiModel.createPlaceholder()) }
 
+    val isEmpty = libraries.isEmpty() && continueWatching.isEmpty() && nextUp.isEmpty()
+
     Surface(
         modifier = modifier.fillMaxSize(),
         color = scheme.background
     ) {
+        if (isEmpty) {
+            TvErrorState(
+                message = "Nothing to show yet.",
+                onRetry = onRefresh,
+                retryLabel = "Refresh"
+            )
+            return@Surface
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             TvHomeHeroBackdrop(
                 backdropImageUrl = focusedMediaUiModel.value.backdropImageUrl

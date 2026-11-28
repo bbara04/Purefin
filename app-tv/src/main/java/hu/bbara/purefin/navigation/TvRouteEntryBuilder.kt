@@ -69,7 +69,8 @@ fun EntryProviderScope<Route>.tvLibrarySection() {
         val viewModel: AppViewModel = hiltViewModel()
         TvLibraryScreen(
             library = route.library,
-            onMediaSelected = viewModel::onMediaSelected
+            onMediaSelected = viewModel::onMediaSelected,
+            onRefresh = viewModel::onRefresh
         )
     }
 }
