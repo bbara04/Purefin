@@ -5,5 +5,7 @@ data class AppUpdateInfo(
     val versionName: String?,
     val releaseNotes: String?,
     val apkUrl: String,
-    val manifestUrl: String
+    val manifestUrl: String,
+    val currentVersionCode: Long = 0L,
+    val currentVersionName: String? = null
 )

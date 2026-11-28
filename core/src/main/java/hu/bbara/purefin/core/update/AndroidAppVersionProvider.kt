@@ -17,6 +17,9 @@ class AndroidAppVersionProvider @Inject constructor(
     override val versionCode: Long
         get() = appContext.packageManager.currentPackageInfo().longVersionCode
 
+    override val versionName: String?
+        get() = appContext.packageManager.currentPackageInfo().versionName
+
     override val updateManifestUrl: String
         get() = appContext.packageManager.currentApplicationInfo()
             .metaData

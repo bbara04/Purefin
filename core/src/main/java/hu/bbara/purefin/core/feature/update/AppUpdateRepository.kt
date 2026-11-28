@@ -30,7 +30,9 @@ class AppUpdateRepository @Inject constructor(
             versionName = manifest.versionName,
             releaseNotes = manifest.releaseNotes,
             apkUrl = manifest.apkUrl,
-            manifestUrl = manifestUrl
+            manifestUrl = manifestUrl,
+            currentVersionCode = appVersionProvider.versionCode,
+            currentVersionName = appVersionProvider.versionName
         )
     }
 
