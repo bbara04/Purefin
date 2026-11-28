@@ -37,10 +37,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -61,6 +61,18 @@ class PlayerManager @Inject constructor(
 ) {
     companion object {
         private const val SEEK_SETTLE_TOLERANCE_MS = 750L
+        private const val PROGRESS_POLL_INTERVAL_MS = 500L
+
+        // Only decoder and unsupported-format failures can be fixed by switching to a transcoded stream.
+        private val TRANSCODING_FALLBACK_ERROR_CODES = setOf(
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+        )
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -78,6 +90,7 @@ class PlayerManager @Inject constructor(
             playlist.firstOrNull { it.id == mediaId }
         }
 
+    private val isProgressPollingActive = MutableStateFlow(false)
     private var pendingSeekPositionMs: Long? = null
     private var pendingFallbackSeek: PendingFallbackSeek? = null
     private val _playbackState = MutableStateFlow(PlaybackStateSnapshot())
@@ -108,10 +121,12 @@ class PlayerManager @Inject constructor(
             reason: Int
         ) {
             syncPendingSeek(newPosition.positionMs)
+            // The polling loop is idle while paused, so publish the new position once.
+            updateProgress()
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            if (switchToTranscodingFallback()) {
+            if (error.errorCode in TRANSCODING_FALLBACK_ERROR_CODES && switchToTranscodingFallback()) {
                 return
             }
             _playbackState.update {
@@ -144,6 +159,7 @@ class PlayerManager @Inject constructor(
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            isProgressPollingActive.value = player.isPlaying || player.playbackState == Player.STATE_BUFFERING
             updateFromPlayer(player)
             if (events.contains(Player.EVENT_TRACKS_CHANGED)) {
                 scope.launch {
@@ -424,21 +440,28 @@ class PlayerManager @Inject constructor(
 
     private fun startProgressLoop() {
         scope.launch {
-            while (isActive) {
-                val duration = player.duration.takeIf { it > 0 } ?: _progress.value.durationMs
-                val actualPosition = player.currentPosition
-                syncPendingSeek(actualPosition)
-                val position = pendingSeekPositionMs ?: actualPosition
-                val buffered = player.bufferedPosition
-                _progress.value = PlaybackProgressSnapshot(
-                    durationMs = duration,
-                    positionMs = position,
-                    bufferedMs = buffered,
-                    isLive = player.isCurrentMediaItemLive
-                )
-                delay(500)
+            isProgressPollingActive.collectLatest { active ->
+                updateProgress()
+                while (active) {
+                    delay(PROGRESS_POLL_INTERVAL_MS)
+                    updateProgress()
+                }
             }
         }
+    }
+
+    private fun updateProgress() {
+        val duration = player.duration.takeIf { it > 0 } ?: _progress.value.durationMs
+        val actualPosition = player.currentPosition
+        syncPendingSeek(actualPosition)
+        val position = pendingSeekPositionMs ?: actualPosition
+        val buffered = player.bufferedPosition
+        _progress.value = PlaybackProgressSnapshot(
+            durationMs = duration,
+            positionMs = position,
+            bufferedMs = buffered,
+            isLive = player.isCurrentMediaItemLive
+        )
     }
 
     private fun updateFromPlayer(player: Player) {

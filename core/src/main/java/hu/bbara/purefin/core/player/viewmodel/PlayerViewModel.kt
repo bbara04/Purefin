@@ -12,6 +12,7 @@ import hu.bbara.purefin.core.player.manager.ProgressManager
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.PlaylistElementUiModel
 import hu.bbara.purefin.core.player.model.TrackOption
+import hu.bbara.purefin.model.Media
 import hu.bbara.purefin.model.PlayableMedia
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,12 +172,26 @@ class PlayerViewModel @Inject constructor(
             _uiState.update { it.copy(error = dataErrorMessage) }
             return
         }
-        mediaCatalogReader.loadEpisode(UUID.fromString(id))
+        loadCatalogEntry(uuid)
         viewModelScope.launch {
             runCatching {
                 playerManager.play(uuid)
             }.onFailure { e ->
                 _uiState.update { it.copy(error = e.message) }
+            }
+        }
+    }
+
+    /** Loads the catalog entry by its real type, resolving the type from the cache or by probing. */
+    private suspend fun loadCatalogEntry(id: UUID) {
+        when (mediaCatalogReader.getTypeById(id)) {
+            is Media.MovieMedia -> mediaCatalogReader.loadMovie(id)
+            is Media.EpisodeMedia -> mediaCatalogReader.loadEpisode(id)
+            else -> {
+                mediaCatalogReader.loadMovie(id)
+                if (mediaCatalogReader.getMovie(id).first() == null) {
+                    mediaCatalogReader.loadEpisode(id)
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package hu.bbara.purefin.core.player.manager
 
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import hu.bbara.purefin.core.player.model.SegmentStatus
 import hu.bbara.purefin.model.MediaSegment
@@ -8,7 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -23,7 +25,25 @@ class MediaSegmentManager(private val player: ExoPlayer) {
         fun onEvent(mediaSegment: MediaSegment, status: SegmentStatus)
     }
 
+    private val isPlaying = MutableStateFlow(player.isPlaying)
+
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            this@MediaSegmentManager.isPlaying.value = isPlaying
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int
+        ) {
+            // Polling is idle while paused, so re-evaluate once after a seek.
+            updateActiveSegment()
+        }
+    }
+
     init {
+        player.addListener(playerListener)
         startPolling()
     }
 
@@ -42,14 +62,18 @@ class MediaSegmentManager(private val player: ExoPlayer) {
     }
 
     fun release() {
+        player.removeListener(playerListener)
         scope.cancel()
     }
 
     private fun startPolling() {
         scope.launch {
-            while (isActive) {
+            isPlaying.collectLatest { playing ->
                 updateActiveSegment()
-                delay(1_000)
+                while (playing) {
+                    delay(1_000)
+                    updateActiveSegment()
+                }
             }
         }
     }
