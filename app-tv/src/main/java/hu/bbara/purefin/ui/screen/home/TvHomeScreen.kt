@@ -14,9 +14,11 @@ import hu.bbara.purefin.core.model.LibraryUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
 import hu.bbara.purefin.ui.common.TvErrorState
+import hu.bbara.purefin.ui.common.rememberSettledEmpty
 import hu.bbara.purefin.ui.screen.home.components.TvFocusedItemHero
 import hu.bbara.purefin.ui.screen.home.components.TvHomeContent
 import hu.bbara.purefin.ui.screen.home.components.TvHomeHeroBackdrop
+import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import java.util.UUID
 
 @Composable
@@ -33,17 +35,22 @@ fun TvHomeScreen(
     val focusedMediaUiModel = remember { mutableStateOf<MediaUiModel>(MovieUiModel.createPlaceholder()) }
 
     val isEmpty = libraries.isEmpty() && continueWatching.isEmpty() && nextUp.isEmpty()
+    val showEmptyState = rememberSettledEmpty(isEmpty)
 
     Surface(
         modifier = modifier.fillMaxSize(),
         color = scheme.background
     ) {
-        if (isEmpty) {
+        if (showEmptyState) {
             TvErrorState(
                 message = "Nothing to show yet.",
                 onRetry = onRefresh,
                 retryLabel = "Refresh"
             )
+            return@Surface
+        }
+        if (isEmpty) {
+            PurefinWaitingScreen()
             return@Surface
         }
         Box(modifier = Modifier.fillMaxSize()) {

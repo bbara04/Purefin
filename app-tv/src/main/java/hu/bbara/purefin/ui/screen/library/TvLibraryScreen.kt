@@ -33,6 +33,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.feature.browse.library.LibraryViewModel
 import hu.bbara.purefin.core.navigation.LibraryDto
 import hu.bbara.purefin.ui.common.TvErrorState
+import hu.bbara.purefin.ui.common.rememberSettledEmpty
+import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import hu.bbara.purefin.ui.common.card.PosterCard
 import hu.bbara.purefin.core.model.MediaUiModel
 
@@ -49,6 +51,7 @@ fun TvLibraryScreen(
     }
 
     val libraryItems = viewModel.contents.collectAsStateWithLifecycle()
+    val showEmptyState = rememberSettledEmpty(libraryItems.value.isEmpty())
 
     Scaffold(
         modifier = modifier,
@@ -58,12 +61,14 @@ fun TvLibraryScreen(
             )
         }
     ) { innerPadding ->
-        if (libraryItems.value.isEmpty()) {
+        if (showEmptyState) {
             TvErrorState(
                 message = "This library is empty or could not be loaded.",
                 onRetry = onRefresh,
                 modifier = Modifier.padding(innerPadding)
             )
+        } else if (libraryItems.value.isEmpty()) {
+            PurefinWaitingScreen(modifier = Modifier.padding(innerPadding))
         } else {
             TvLibraryContent(
                 libraryItems = libraryItems.value,
