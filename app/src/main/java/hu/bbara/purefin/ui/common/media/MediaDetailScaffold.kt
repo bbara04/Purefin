@@ -151,6 +151,7 @@ fun MediaDetailScaffold(
     contentOverlap: Dp = 24.dp,
     contentSpacing: Dp = 16.dp,
     topBar: @Composable (scrollBehavior: TopAppBarScrollBehavior) -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable ColumnScope.(Modifier) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -162,6 +163,7 @@ fun MediaDetailScaffold(
             .fillMaxSize()
             .nestedScroll(topBarScrollBehavior.nestedScrollConnection),
         containerColor = scheme.background,
+        snackbarHost = snackbarHost,
         topBar = {
             if (!isHomeMediaTransitionActive) {
                 topBar(topBarScrollBehavior)

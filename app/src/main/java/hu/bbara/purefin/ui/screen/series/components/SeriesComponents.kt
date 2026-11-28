@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -37,6 +40,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,6 +111,8 @@ internal enum class SeriesDownloadOption {
 @Composable
 internal fun DownloadOptionsBottomSheet(
     selectedSeasonName: String,
+    seasonEpisodeCount: Int,
+    seriesEpisodeCount: Int,
     seriesDownloadState: DownloadState,
     seasonDownloadState: DownloadState,
     isSmartDownloadEnabled: Boolean,
@@ -119,6 +126,7 @@ internal fun DownloadOptionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(bottom = 24.dp)
         ) {
             Column(
@@ -138,7 +146,7 @@ internal fun DownloadOptionsBottomSheet(
             }
 
             DownloadOptionRow(
-                title = "Download selected season",
+                title = "Download season · ${episodeCountLabel(seasonEpisodeCount)}",
                 supportingText = when (seasonDownloadState) {
                     is DownloadState.Downloaded -> "$selectedSeasonName is already downloaded."
                     is DownloadState.Downloading -> "$selectedSeasonName is downloading."
@@ -150,7 +158,7 @@ internal fun DownloadOptionsBottomSheet(
                 modifier = Modifier.testTag(SeriesDownloadSeasonButtonTag)
             )
             DownloadOptionRow(
-                title = "Download all episodes",
+                title = "Download series · ${episodeCountLabel(seriesEpisodeCount)}",
                 supportingText = when (seriesDownloadState) {
                     is DownloadState.Downloaded -> "All episodes in this series are already downloaded."
                     is DownloadState.Downloading -> "All episodes in this series are downloading."
@@ -202,6 +210,7 @@ internal fun SmartDownloadCountSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(bottom = 24.dp)
         ) {
             Row(
@@ -234,28 +243,31 @@ internal fun SmartDownloadCountSheet(
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup()
             ) {
-                items(countOptions) { option ->
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                text = if (option == 1) "$option episode" else "$option episodes"
+                countOptions.forEach { option ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = option == selectedCount,
+                                onClick = { onCountSelected(option) },
+                                role = Role.RadioButton
                             )
-                        },
-                        leadingContent = if (option == selectedCount) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = scheme.primary
-                                )
-                            }
-                        } else null,
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable { onCountSelected(option) }
-                    )
+                            .padding(horizontal = 24.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        RadioButton(selected = option == selectedCount, onClick = null)
+                        Text(
+                            text = episodeCountLabel(option),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = scheme.onSurface
+                        )
+                    }
                 }
             }
 
@@ -271,6 +283,9 @@ internal fun SmartDownloadCountSheet(
         }
     }
 }
+
+private fun episodeCountLabel(count: Int): String =
+    if (count == 1) "$count episode" else "$count episodes"
 
 @Composable
 private fun DownloadOptionRow(

@@ -3,18 +3,23 @@ package hu.bbara.purefin.ui.screen.series
 import android.content.Intent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -55,6 +60,7 @@ import hu.bbara.purefin.ui.screen.series.components.SeriesWatchedButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SmartDownloadCountSheet
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 @Composable
 fun SeriesScreen(
@@ -68,6 +74,8 @@ fun SeriesScreen(
 
     val seriesState = viewModel.series.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionGate()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     val seriesData = seriesState.value
     if (seriesData != null) {
@@ -126,6 +134,7 @@ fun SeriesScreen(
             onBack = viewModel::onGoHome,
             onMarkAsWatched = viewModel::markAsWatched,
             offline = series.offline,
+            snackbarHostState = snackbarHostState,
             modifier = modifier
         )
 
@@ -138,6 +147,11 @@ fun SeriesScreen(
                     showSmartDownloadCountSheet = false
                     requestNotificationPermission {
                         viewModel.enableSmartDownload(seriesData.id, smartDownloadCount)
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(
+                                "Smart Downloads on · $smartDownloadCount ${if (smartDownloadCount == 1) "episode" else "episodes"}"
+                            )
+                        }
                     }
                 },
                 onBack = { showSmartDownloadCountSheet = false },
@@ -162,6 +176,7 @@ private fun SeriesScreenInternal(
     onBack: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit = {},
     offline: Boolean,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -212,6 +227,11 @@ private fun SeriesScreenInternal(
             selectedSeason = selectedSeason,
             nextUpEpisode = nextUpEpisode,
             onPlayClick = playAction ?: {},
+            downloadIcon = if (isSmartDownloadEnabled || seriesDownloadState is DownloadState.Downloaded) {
+                Icons.Outlined.DownloadDone
+            } else {
+                Icons.Outlined.Download
+            },
             onDownloadClick = { showDownloadDialog = true },
             onMarkAsWatched = { watched ->
                 if (watched) {
@@ -223,6 +243,7 @@ private fun SeriesScreenInternal(
             bodyColor = scheme.onSurface
         ),
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { scrollBehavior ->
             SeriesTopBar(
                 onBack = onBack,
@@ -254,6 +275,8 @@ private fun SeriesScreenInternal(
     if (showDownloadDialog && selectedSeason != null) {
         DownloadOptionsBottomSheet(
             selectedSeasonName = selectedSeason.name,
+            seasonEpisodeCount = selectedSeason.episodeCount,
+            seriesEpisodeCount = series.allSeasons.sumOf { it.episodeCount },
             seriesDownloadState = seriesDownloadState,
             seasonDownloadState = seasonDownloadState,
             isSmartDownloadEnabled = isSmartDownloadEnabled,
@@ -280,6 +303,7 @@ private fun Series.toMediaDetailScaffoldUiModel(
     selectedSeason: Season?,
     nextUpEpisode: Episode?,
     onPlayClick: () -> Unit,
+    downloadIcon: ImageVector,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit,
     bodyColor: Color,
@@ -310,7 +334,7 @@ private fun Series.toMediaDetailScaffoldUiModel(
                     testTag = SeriesWatchedButtonTag
                 ),
                 MediaDetailSecondaryActionUiModel.Icon(
-                    icon = Icons.Outlined.Download,
+                    icon = downloadIcon,
                     onClick = onDownloadClick,
                     testTag = SeriesDownloadButtonTag
                 )
@@ -349,8 +373,9 @@ private fun SeriesDownloadOption.canPerform(
 
 private fun SeriesDownloadOption.requiresNotificationPermission(): Boolean = when (this) {
     SeriesDownloadOption.SEASON,
-    SeriesDownloadOption.SERIES,
-    SeriesDownloadOption.SMART -> true
+    SeriesDownloadOption.SERIES -> true
+    // SMART requests the permission when the count sheet is confirmed.
+    SeriesDownloadOption.SMART,
     SeriesDownloadOption.DELETE_SMART -> false
 }
 
