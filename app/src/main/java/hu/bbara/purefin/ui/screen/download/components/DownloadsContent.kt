@@ -15,11 +15,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.feature.downloads.DownloadsViewModel
-import hu.bbara.purefin.ui.common.card.PosterCard
+import hu.bbara.purefin.core.model.EpisodeUiModel
+import hu.bbara.purefin.core.model.MediaUiModel
+import hu.bbara.purefin.core.model.MovieUiModel
+import hu.bbara.purefin.core.model.SeriesUiModel
+import hu.bbara.purefin.ui.common.card.MediaImageCard
+import hu.bbara.purefin.ui.model.MediaAction
 
 @Composable
 fun DownloadsContent(
@@ -37,6 +47,8 @@ fun DownloadsContent(
 ) {
     val downloads = viewModel.downloads.collectAsStateWithLifecycle(initialValue = emptyList())
     val activeDownloads = viewModel.activeDownloads.collectAsStateWithLifecycle()
+
+    var pendingRemoval by remember { mutableStateOf<MediaUiModel?>(null) }
 
     val isEmpty = downloads.value.isEmpty() && activeDownloads.value.isEmpty()
 
@@ -105,17 +117,48 @@ fun DownloadsContent(
             }
         }
         items(downloads.value, key = { item -> item.media.id }) { item ->
-            Column(
-                modifier = Modifier.testTag("$DownloadsItemTagPrefix${item.media.id}")
-            ) {
-                PosterCard(
-                    item = item.media,
-                    onMovieSelected = viewModel::onMovieSelected,
-                    onSeriesSelected = viewModel::onSeriesSelected,
-                    onEpisodeSelected = { _, _, _ -> },
-                )
+            val popupActions = remember(item.media) {
+                listOf(MediaAction(name = "Remove download") { pendingRemoval = item.media })
             }
+
+            MediaImageCard(
+                imageUrl = item.media.primaryImageUrl,
+                title = item.media.primaryText,
+                subtitle = item.media.secondaryText,
+                onClick = {
+                    when (val media = item.media) {
+                        is MovieUiModel -> viewModel.onMovieSelected(media.id)
+                        is SeriesUiModel -> viewModel.onSeriesSelected(media.id)
+                        is EpisodeUiModel -> Unit
+                    }
+                },
+                popupActions = popupActions,
+                modifier = Modifier.testTag("$DownloadsItemTagPrefix${item.media.id}")
+            )
         }
+    }
+
+    pendingRemoval?.let { media ->
+        AlertDialog(
+            onDismissRequest = { pendingRemoval = null },
+            title = { Text(text = "Remove download?") },
+            text = { Text(text = "\"${media.primaryText}\" will be deleted from this device.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.removeDownload(media)
+                        pendingRemoval = null
+                    }
+                ) {
+                    Text(text = "Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemoval = null }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
     }
 }
 

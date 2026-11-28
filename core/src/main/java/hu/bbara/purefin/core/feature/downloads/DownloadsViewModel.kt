@@ -8,6 +8,8 @@ import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.download.MediaDownloadController
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
+import hu.bbara.purefin.core.model.EpisodeUiModel
+import hu.bbara.purefin.core.model.MediaUiModel
 import hu.bbara.purefin.core.model.MovieUiModel
 import hu.bbara.purefin.core.model.SeriesUiModel
 import hu.bbara.purefin.core.navigation.MovieDto
@@ -113,6 +115,17 @@ class DownloadsViewModel @Inject constructor(
                 downloadManager.cancelEpisodeDownload(id)
             } else {
                 downloadManager.cancelDownload(id)
+            }
+        }
+    }
+
+    /** Deletes a downloaded movie, or every downloaded episode of a series. */
+    fun removeDownload(media: MediaUiModel) {
+        viewModelScope.launch {
+            when (media) {
+                is MovieUiModel -> downloadManager.cancelDownload(media.id)
+                is SeriesUiModel -> downloadManager.deleteSmartDownloads(media.id)
+                is EpisodeUiModel -> downloadManager.cancelEpisodeDownload(media.id)
             }
         }
     }
