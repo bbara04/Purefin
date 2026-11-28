@@ -28,6 +28,8 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
@@ -345,14 +347,27 @@ private fun MediaDetailActions(
                 .height(48.dp)
                 .optionalTestTag(uiModel.primaryAction.testTag)
         ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize)
+            )
+            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
             Text(
                 text = uiModel.primaryAction.text,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null)
+            if (uiModel.primaryAction.progress > 0f) {
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                LinearProgressIndicator(
+                    progress = { uiModel.primaryAction.progress },
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.3f),
+                    modifier = Modifier.width(32.dp)
+                )
+            }
         }
         uiModel.dividerThickness?.let { dividerThickness ->
             VerticalDivider(
