@@ -60,6 +60,7 @@ fun TvSeriesScreen(
             series = seriesData,
             selectSeason = viewModel::selectSeason,
             onPlayEpisode = viewModel::onPlayEpisode,
+            onSetFavorite = viewModel::setFavorite,
             focusedSeasonId = focusedSeasonId,
             focusedEpisodeId = focusedEpisodeId,
             modifier = modifier
@@ -80,6 +81,7 @@ internal fun TvSeriesScreenContent(
     series: Series,
     selectSeason: (UUID, UUID) -> Unit,
     onPlayEpisode: (UUID) -> Unit,
+    onSetFavorite: (Boolean) -> Unit = {},
     focusedSeasonId: UUID? = null,
     focusedEpisodeId: UUID? = null,
     modifier: Modifier = Modifier,
@@ -125,6 +127,7 @@ internal fun TvSeriesScreenContent(
             ) {
                 TvSeriesHeroSection(
                     series = series,
+                    onSetFavorite = onSetFavorite,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))

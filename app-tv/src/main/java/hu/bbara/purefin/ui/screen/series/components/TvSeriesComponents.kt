@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,10 +68,12 @@ import hu.bbara.purefin.ui.common.bar.MediaProgressBar
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
 import hu.bbara.purefin.ui.screen.home.components.TvHomeRowBringIntoViewSpec
+import hu.bbara.purefin.ui.screen.player.components.TvIconButton
 import java.util.UUID
 import androidx.tv.material3.Text as TvText
 
 internal const val SeriesFirstSeasonTabTag = "series-first-season-tab"
+internal const val SeriesFavoriteButtonTag = "series-favorite-button"
 internal const val SeriesNextUpEpisodeCardTag = "series-next-up-episode-card"
 
 @Composable
@@ -281,6 +285,7 @@ internal fun TvEpisodeCarousel(
 @Composable
 internal fun TvSeriesHeroSection(
     series: Series,
+    onSetFavorite: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -318,6 +323,16 @@ internal fun TvSeriesHeroSection(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(0.4f)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        TvIconButton(
+            icon = if (series.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = stringResource(
+                if (series.favorite) R.string.tv_media_remove_from_favorites else R.string.tv_media_add_to_favorites
+            ),
+            onClick = { onSetFavorite(!series.favorite) },
+            size = 40,
+            modifier = Modifier.testTag(SeriesFavoriteButtonTag)
         )
     }
 }

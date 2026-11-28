@@ -29,6 +29,7 @@ import hu.bbara.purefin.ui.common.media.MediaDetailScaffoldUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailSecondaryActionUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailSynopsisUiModel
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
+import hu.bbara.purefin.ui.screen.movie.components.MovieFavoriteButtonTag
 import hu.bbara.purefin.ui.screen.movie.components.MovieWatchedButtonTag
 import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
 import hu.bbara.purefin.ui.common.permission.rememberNotificationPermissionGate
@@ -71,6 +72,7 @@ fun MovieScreen(
             onDownloadClick = onDownloadClick,
             onBack = viewModel::onBack,
             onMarkAsWatched = viewModel::markAsWatched,
+            onSetFavorite = viewModel::setFavorite,
             modifier = modifier
         )
     } else if (loadFailed.value) {
@@ -88,6 +90,7 @@ private fun MovieScreenInternal(
     onDownloadClick: () -> Unit = {},
     onBack: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit = {},
+    onSetFavorite: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -105,6 +108,7 @@ private fun MovieScreenInternal(
             downloadState = downloadState,
             onDownloadClick = onDownloadClick,
             onMarkAsWatched = onMarkAsWatched,
+            onSetFavorite = onSetFavorite,
         ),
         modifier = modifier,
         topBar = { scrollBehavior ->
@@ -121,6 +125,7 @@ private fun Movie.toMediaDetailScaffoldUiModel(
     downloadState: DownloadState,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit,
+    onSetFavorite: (Boolean) -> Unit,
 ): MediaDetailScaffoldUiModel = MediaDetailScaffoldUiModel(
     imageUrl = ImageUrlBuilder.finishImageUrl(imageUrlPrefix, ArtworkKind.PRIMARY),
     title = title,
@@ -138,6 +143,11 @@ private fun Movie.toMediaDetailScaffoldUiModel(
                 watched = watched,
                 onClick = { onMarkAsWatched(!watched) },
                 testTag = MovieWatchedButtonTag
+            ),
+            MediaDetailSecondaryActionUiModel.Favorite(
+                favorite = favorite,
+                onClick = { onSetFavorite(!favorite) },
+                testTag = MovieFavoriteButtonTag
             ),
             MediaDetailSecondaryActionUiModel.Download(
                 downloadState = downloadState,

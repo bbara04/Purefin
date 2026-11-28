@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ClosedCaption
@@ -119,6 +121,12 @@ sealed interface MediaDetailSecondaryActionUiModel {
 
     data class MarkAsWatched(
         val watched: Boolean,
+        val onClick: () -> Unit,
+        override val testTag: String? = null,
+    ) : MediaDetailSecondaryActionUiModel
+
+    data class Favorite(
+        val favorite: Boolean,
         val onClick: () -> Unit,
         override val testTag: String? = null,
     ) : MediaDetailSecondaryActionUiModel
@@ -417,8 +425,43 @@ private fun MediaDetailActions(
                             modifier = Modifier.optionalTestTag(action.testTag)
                         )
                     }
+
+                    is MediaDetailSecondaryActionUiModel.Favorite -> {
+                        FavoriteToggleButton(
+                            favorite = action.favorite,
+                            onClick = action.onClick,
+                            modifier = Modifier.optionalTestTag(action.testTag)
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FavoriteToggleButton(
+    favorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = if (favorite) stringResource(R.string.common_remove_from_favorites) else stringResource(R.string.common_add_to_favorites)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState()
+    ) {
+        FilledTonalIconToggleButton(
+            checked = favorite,
+            onCheckedChange = { onClick() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            modifier = modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = label
+            )
         }
     }
 }

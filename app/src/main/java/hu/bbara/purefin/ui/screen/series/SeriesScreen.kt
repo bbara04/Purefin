@@ -58,6 +58,7 @@ import hu.bbara.purefin.ui.screen.series.components.SeriesDownloadButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesDownloadOption
 import hu.bbara.purefin.ui.screen.series.components.SeriesPlayButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesTopBar
+import hu.bbara.purefin.ui.screen.series.components.SeriesFavoriteButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesWatchedButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SmartDownloadCountSheet
 import hu.bbara.purefin.ui.common.TurnOffSmartDownloadsDialog
@@ -147,6 +148,7 @@ fun SeriesScreen(
             onObserveSeasonDownloadState = viewModel::observeSeasonDownloadState,
             onBack = viewModel::onGoHome,
             onMarkAsWatched = viewModel::markAsWatched,
+            onSetFavorite = viewModel::setFavorite,
             offline = series.offline,
             snackbarHostState = snackbarHostState,
             modifier = modifier
@@ -216,6 +218,7 @@ private fun SeriesScreenInternal(
     onObserveSeasonDownloadState: (List<Episode>) -> Unit,
     onBack: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit = {},
+    onSetFavorite: (Boolean) -> Unit = {},
     offline: Boolean,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -281,6 +284,7 @@ private fun SeriesScreenInternal(
                     onMarkAsWatched(false)
                 }
             },
+            onSetFavorite = onSetFavorite,
             bodyColor = scheme.onSurface
         ),
         modifier = modifier,
@@ -348,6 +352,7 @@ private fun Series.toMediaDetailScaffoldUiModel(
     downloadIcon: ImageVector,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit,
+    onSetFavorite: (Boolean) -> Unit,
     bodyColor: Color,
 ): MediaDetailScaffoldUiModel = MediaDetailScaffoldUiModel(
     imageUrl = ImageUrlBuilder.finishImageUrl(imageUrlPrefix, ArtworkKind.PRIMARY),
@@ -377,6 +382,11 @@ private fun Series.toMediaDetailScaffoldUiModel(
                     watched = seriesWatched,
                     onClick = { onMarkAsWatched(!seriesWatched) },
                     testTag = SeriesWatchedButtonTag
+                ),
+                MediaDetailSecondaryActionUiModel.Favorite(
+                    favorite = favorite,
+                    onClick = { onSetFavorite(!favorite) },
+                    testTag = SeriesFavoriteButtonTag
                 ),
                 MediaDetailSecondaryActionUiModel.Icon(
                     icon = downloadIcon,

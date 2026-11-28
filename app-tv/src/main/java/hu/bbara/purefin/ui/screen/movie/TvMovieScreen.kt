@@ -42,6 +42,7 @@ fun TvMovieScreen(
         TvMovieScreenContent(
             movie = movieItem.value!!,
             onPlay = viewModel::onPlay,
+            onSetFavorite = viewModel::setFavorite,
             modifier = modifier
         )
     } else if (loadFailed.value) {
@@ -59,6 +60,7 @@ fun TvMovieScreen(
 internal fun TvMovieScreenContent(
     movie: Movie,
     onPlay: () -> Unit,
+    onSetFavorite: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playFocusRequester = remember { FocusRequester() }
@@ -85,6 +87,7 @@ internal fun TvMovieScreenContent(
                 TvMovieHeroSection(
                     movie = movie,
                     onPlay = onPlay,
+                    onSetFavorite = onSetFavorite,
                     playFocusRequester = playFocusRequester,
                     modifier = Modifier.fillMaxWidth()
                 )

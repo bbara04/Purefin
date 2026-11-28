@@ -1,14 +1,20 @@
 package hu.bbara.purefin.ui.screen.movie.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -24,13 +30,16 @@ import hu.bbara.purefin.ui.common.button.MediaResumeButton
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
 import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
+import hu.bbara.purefin.ui.screen.player.components.TvIconButton
 
 internal const val MoviePlayButtonTag = "movie-play-button"
+internal const val MovieFavoriteButtonTag = "movie-favorite-button"
 
 @Composable
 internal fun TvMovieHeroSection(
     movie: Movie,
     onPlay: () -> Unit,
+    onSetFavorite: (Boolean) -> Unit,
     playFocusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
@@ -90,24 +99,38 @@ internal fun TvMovieHeroSection(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(12.dp))
-        MediaResumeButton(
-            text = mediaPlayButtonText(movie.progress, movie.watched),
-            progress = mediaPlaybackProgress(movie.progress),
-            onClick = onPlay,
-            modifier = Modifier
-                .sizeIn(minWidth = 160.dp, maxWidth = 192.dp)
-                .focusRequester(playFocusRequester)
-                .testTag(MoviePlayButtonTag),
-            focusedScale = 1.08f,
-            focusHaloColor = scheme.primary.copy(alpha = 0.22f),
-            focusBorderWidth = 3.dp,
-            focusBorderColor = scheme.onBackground,
-            overlayBorderWidth = 2.dp,
-            overlayBorderColor = scheme.primary.copy(alpha = 0.95f),
-            focusable = true,
-            height = 40.dp,
-            textSize = 13.sp,
-            iconSize = 20.dp
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MediaResumeButton(
+                text = mediaPlayButtonText(movie.progress, movie.watched),
+                progress = mediaPlaybackProgress(movie.progress),
+                onClick = onPlay,
+                modifier = Modifier
+                    .sizeIn(minWidth = 160.dp, maxWidth = 192.dp)
+                    .focusRequester(playFocusRequester)
+                    .testTag(MoviePlayButtonTag),
+                focusedScale = 1.08f,
+                focusHaloColor = scheme.primary.copy(alpha = 0.22f),
+                focusBorderWidth = 3.dp,
+                focusBorderColor = scheme.onBackground,
+                overlayBorderWidth = 2.dp,
+                overlayBorderColor = scheme.primary.copy(alpha = 0.95f),
+                focusable = true,
+                height = 40.dp,
+                textSize = 13.sp,
+                iconSize = 20.dp
+            )
+            TvIconButton(
+                icon = if (movie.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = stringResource(
+                    if (movie.favorite) R.string.tv_media_remove_from_favorites else R.string.tv_media_add_to_favorites
+                ),
+                onClick = { onSetFavorite(!movie.favorite) },
+                size = 40,
+                modifier = Modifier.testTag(MovieFavoriteButtonTag)
+            )
+        }
     }
 }

@@ -36,6 +36,7 @@ import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
 import hu.bbara.purefin.ui.common.permission.rememberNotificationPermissionGate
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeDownloadButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodePlayButtonTag
+import hu.bbara.purefin.ui.screen.episode.components.EpisodeFavoriteButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeWatchedButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBar
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBarShortcut
@@ -110,6 +111,7 @@ fun EpisodeScreen(
         onBack = viewModel::onBack,
         onDownloadClick = onDownloadClick,
         onMarkAsWatched = viewModel::markAsWatched,
+        onSetFavorite = viewModel::setFavorite,
         modifier = modifier
     )
 }
@@ -124,6 +126,7 @@ private fun EpisodeScreenInternal(
     onBack: () -> Unit,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit = {},
+    onSetFavorite: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     MediaDetailScaffold(
@@ -132,6 +135,7 @@ private fun EpisodeScreenInternal(
             downloadState = downloadState,
             onDownloadClick = onDownloadClick,
             onMarkAsWatched = onMarkAsWatched,
+            onSetFavorite = onSetFavorite,
         ),
         modifier = modifier,
         topBar = { scrollBehavior ->
@@ -149,6 +153,7 @@ private fun Episode.toMediaDetailScaffoldUiModel(
     downloadState: DownloadState,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit,
+    onSetFavorite: (Boolean) -> Unit,
 ): MediaDetailScaffoldUiModel = MediaDetailScaffoldUiModel(
     imageUrl = ImageUrlBuilder.finishImageUrl(imageUrlPrefix, ArtworkKind.PRIMARY),
     title = title,
@@ -167,6 +172,11 @@ private fun Episode.toMediaDetailScaffoldUiModel(
                 watched = watched,
                 onClick = { onMarkAsWatched(!watched) },
                 testTag = EpisodeWatchedButtonTag
+            ),
+            MediaDetailSecondaryActionUiModel.Favorite(
+                favorite = favorite,
+                onClick = { onSetFavorite(!favorite) },
+                testTag = EpisodeFavoriteButtonTag
             ),
             MediaDetailSecondaryActionUiModel.Download(
                 downloadState = downloadState,
