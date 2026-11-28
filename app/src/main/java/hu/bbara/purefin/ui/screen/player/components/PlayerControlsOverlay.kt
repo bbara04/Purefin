@@ -191,13 +191,42 @@ private fun BottomSection(
             modifier = Modifier.testTag(PlayerSeekBarTag)
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                QualitySelectionButton(
+                    options = uiState.qualityTracks,
+                    selectedId = uiState.selectedQualityTrackId,
+                    onSelect = onSelectTrack,
+                    overlayController = overlayController
+                )
+                AudioSelectionButton(
+                    options = uiState.audioTracks,
+                    selectedId = uiState.selectedAudioTrackId,
+                    onSelect = onSelectTrack,
+                    overlayController = overlayController
+                )
+                SubtitlesSelectionButton(
+                    options = uiState.textTracks,
+                    selectedId = uiState.selectedTextTrackId,
+                    onSelect = onSelectTrack,
+                    overlayController = overlayController
+                )
+                SpeedSelectionButton(
+                    selectedSpeed = uiState.playbackSpeed,
+                    onSelect = onSelectSpeed,
+                    overlayController = overlayController
+                )
+            }
+            Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -243,42 +272,17 @@ private fun BottomSection(
                 )
             }
             Row(
-                modifier = Modifier.align(Alignment.CenterStart),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                QualitySelectionButton(
-                    options = uiState.qualityTracks,
-                    selectedId = uiState.selectedQualityTrackId,
-                    onSelect = onSelectTrack,
-                    overlayController = overlayController
-                )
-                AudioSelectionButton(
-                    options = uiState.audioTracks,
-                    selectedId = uiState.selectedAudioTrackId,
-                    onSelect = onSelectTrack,
-                    overlayController = overlayController
-                )
-                SubtitlesSelectionButton(
-                    options = uiState.textTracks,
-                    selectedId = uiState.selectedTextTrackId,
-                    onSelect = onSelectTrack,
-                    overlayController = overlayController
-                )
-                SpeedSelectionButton(
-                    selectedSpeed = uiState.playbackSpeed,
-                    onSelect = onSelectSpeed,
-                    overlayController = overlayController
-                )
-            }
-            if (uiState.activeSkippableSegmentEndMs != null) {
-                SkipSegmentButton(
-                    onClick = onSkipSegment,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .testTag(PlayerSkipSegmentButtonTag),
-                    segmentType = uiState.activeSkippableSegmentType
-                )
+                if (uiState.activeSkippableSegmentEndMs != null) {
+                    SkipSegmentButton(
+                        onClick = onSkipSegment,
+                        modifier = Modifier.testTag(PlayerSkipSegmentButtonTag),
+                        segmentType = uiState.activeSkippableSegmentType
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
