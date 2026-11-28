@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.R
+import hu.bbara.purefin.core.ui.R as CoreUiR
 import hu.bbara.purefin.ui.common.button.PurefinTextButton
 import hu.bbara.purefin.ui.common.image.PurefinLogo
 import hu.bbara.purefin.ui.common.textfield.PurefinComplexTextField
@@ -134,6 +135,9 @@ private fun ServerSearchContent(
             ),
             isError = state.errorMessage != null,
             supportingText = state.errorMessage?.let { { ErrorText(it) } }
+                ?: if (state.serverUrl.startsWith("http://", ignoreCase = true)) {
+                    { Text(stringResource(CoreUiR.string.login_http_warning)) }
+                } else null
         )
     }
 

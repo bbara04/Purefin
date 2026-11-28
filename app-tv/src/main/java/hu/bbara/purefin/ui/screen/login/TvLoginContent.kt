@@ -62,6 +62,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import androidx.tv.material3.Text as TvText
 import androidx.tv.material3.darkColorScheme
+import hu.bbara.purefin.core.ui.R as CoreUiR
 import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.image.PurefinLogo
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
@@ -257,6 +258,15 @@ private fun TvServerSearchFields(
                 down = findFocusRequester
             }
     )
+
+    if (state.serverUrl.startsWith("http://", ignoreCase = true)) {
+        Text(
+            text = stringResource(CoreUiR.string.login_http_warning),
+            color = scheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+    }
 
     Spacer(modifier = Modifier.height(12.dp))
 

@@ -2,4 +2,5 @@
 <resources>
     <string name="password_show">Show password</string>
     <string name="password_hide">Hide password</string>
+    <string name="login_http_warning">Unencrypted connection. Your password and data are sent in plain text.</string>
 </resources>
