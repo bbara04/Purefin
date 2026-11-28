@@ -82,4 +82,16 @@
     <string name="tv_login_connect_button">Connect</string>
     <string name="tv_login_hide_password_description">Hide password</string>
     <string name="tv_login_show_password_description">Show password</string>
+    <string name="library_sort_by">Sort by</string>
+    <string name="library_sort_name">Name</string>
+    <string name="library_sort_date_added">Date added</string>
+    <string name="library_sort_release_year">Release year</string>
+    <string name="library_sort_rating">Rating</string>
+    <string name="library_sort_ascending">Ascending</string>
+    <string name="library_sort_descending">Descending</string>
+    <string name="library_show">Show</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_unwatched">Unwatched</string>
+    <string name="library_filter_favorites">Favorites</string>
+    <string name="tv_library_filter_empty">No items match this filter</string>
 </resources>

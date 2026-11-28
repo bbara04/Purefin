@@ -3,6 +3,8 @@ package hu.bbara.purefin.ui.screen.library.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -15,6 +17,8 @@ import hu.bbara.purefin.ui.screen.home.components.DefaultTopBarIconButton
 @Composable
 fun LibraryTopBar(
     onBack: () -> Unit,
+    onFilterClick: () -> Unit,
+    filterActive: Boolean = false,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     DefaultTopBar(
@@ -27,11 +31,15 @@ fun LibraryTopBar(
             )
         },
         rightActions = {
-            DefaultTopBarIconButton(
-                imageVector = Icons.Outlined.FilterAlt,
-                contentDescription = stringResource(R.string.common_search),
-                onClick = {},
-            )
+            BadgedBox(
+                badge = { if (filterActive) Badge() }
+            ) {
+                DefaultTopBarIconButton(
+                    imageVector = Icons.Outlined.FilterAlt,
+                    contentDescription = stringResource(R.string.library_filter_title),
+                    onClick = onFilterClick,
+                )
+            }
         }
     )
 }

@@ -156,4 +156,17 @@
     <string name="login_password_label">Password</string>
     <string name="login_password_placeholder">Enter your password</string>
     <string name="login_connect_button">Connect</string>
+    <string name="library_sort_by">Sort by</string>
+    <string name="library_sort_name">Name</string>
+    <string name="library_sort_date_added">Date added</string>
+    <string name="library_sort_release_year">Release year</string>
+    <string name="library_sort_rating">Rating</string>
+    <string name="library_sort_ascending">Ascending</string>
+    <string name="library_sort_descending">Descending</string>
+    <string name="library_show">Show</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_unwatched">Unwatched</string>
+    <string name="library_filter_favorites">Favorites</string>
+    <string name="library_filter_title">Sort and filter</string>
+    <string name="library_filter_empty">No items match this filter</string>
 </resources>

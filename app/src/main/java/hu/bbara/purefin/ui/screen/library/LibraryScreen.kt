@@ -17,7 +17,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.wrapContentSize
+import hu.bbara.purefin.R
+import hu.bbara.purefin.core.feature.browse.library.LibraryFilter
+import hu.bbara.purefin.ui.screen.library.components.LibrarySortFilterSheet
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +62,8 @@ fun LibraryScreen(
 
     val libraryItems = viewModel.contents.collectAsStateWithLifecycle()
     val showEmptyState = rememberSettledEmpty(libraryItems.value.isEmpty())
+    val sortState = viewModel.sortState.collectAsStateWithLifecycle()
+    var showSortSheet by remember { mutableStateOf(false) }
     val topBarScrollBehavior = rememberDefaultTopBarScrollBehavior()
 
     Scaffold(
@@ -63,6 +75,8 @@ fun LibraryScreen(
         topBar = {
             LibraryTopBar(
                 onBack = { viewModel.onBack() },
+                onFilterClick = { showSortSheet = true },
+                filterActive = sortState.value.filter != LibraryFilter.ALL,
                 scrollBehavior = topBarScrollBehavior
             )
         }
@@ -77,6 +91,16 @@ fun LibraryScreen(
                 LibraryPosterGrid(
                     libraryItems = libraryItems.value,
                     onMarkAsWatched = viewModel::markAsWatched,
+                )
+            } else if (sortState.value.filter != LibraryFilter.ALL) {
+                Text(
+                    text = stringResource(R.string.library_filter_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp)
+                        .wrapContentSize(Alignment.Center)
                 )
             } else if (showEmptyState) {
                 ErrorState(
@@ -93,6 +117,15 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+
+    if (showSortSheet) {
+        LibrarySortFilterSheet(
+            state = sortState.value,
+            onSortSelected = viewModel::setSort,
+            onFilterSelected = viewModel::setFilter,
+            onDismiss = { showSortSheet = false },
+        )
     }
 }
 
