@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import hu.bbara.purefin.ui.screen.home.TvHomeScreen
 import hu.bbara.purefin.ui.screen.home.components.TvDrawerDestinationItem
 import hu.bbara.purefin.ui.screen.home.components.TvNavigationDrawer
 import hu.bbara.purefin.ui.screen.library.TvLibraryScreen
+import hu.bbara.purefin.ui.screen.search.TvSearchScreen
 import hu.bbara.purefin.ui.screen.settings.TvSettingsScreen
 
 @Composable
@@ -49,13 +51,19 @@ fun TvAppScreen(
     val selectedDestination = backStack.lastOrNull() ?: Route.Home
 
     val homeLabel = stringResource(R.string.tv_app_nav_home)
+    val searchLabel = stringResource(R.string.tv_app_nav_search)
     val settingsLabel = stringResource(R.string.tv_app_nav_settings)
-    val destinations = remember(libraries, homeLabel, settingsLabel) {
+    val destinations = remember(libraries, homeLabel, searchLabel, settingsLabel) {
         listOf(
             TvDrawerDestinationItem(
                 destination = Route.Home,
                 label = homeLabel,
                 icon = Icons.Outlined.Home
+            ),
+            TvDrawerDestinationItem(
+                destination = Route.HomeSearchRoute,
+                label = searchLabel,
+                icon = Icons.Outlined.Search
             )
         ) + libraries.map { library ->
             val destination = Route.LibraryRoute(
@@ -92,6 +100,9 @@ fun TvAppScreen(
                 onRefresh = viewModel::onRefresh,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+        entry<Route.HomeSearchRoute> {
+            TvSearchScreen(modifier = Modifier.fillMaxSize())
         }
         entry<Route.LibraryRoute> { route ->
             TvLibraryScreen(
