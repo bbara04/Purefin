@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.bbara.purefin.core.download.DownloadState
@@ -147,7 +146,7 @@ private fun Episode.toMediaDetailScaffoldUiModel(
 ): MediaDetailScaffoldUiModel = MediaDetailScaffoldUiModel(
     imageUrl = ImageUrlBuilder.finishImageUrl(imageUrlPrefix, ArtworkKind.PRIMARY),
     title = title,
-    subtitle = "Episode $index",
+    subtitle = "S$seasonIndex · E$index",
     metadataItems = listOf(releaseDate, rating, runtime, format),
     highlightedMetadataItem = format,
     actions = MediaDetailActionsUiModel(
@@ -168,8 +167,7 @@ private fun Episode.toMediaDetailScaffoldUiModel(
                 onClick = onDownloadClick,
                 testTag = EpisodeDownloadButtonTag
             )
-        ),
-        dividerThickness = 2.dp
+        )
     ),
     synopsis = MediaDetailSynopsisUiModel(text = synopsis),
     playbackSettings = MediaDetailPlaybackSettingsUiModel(

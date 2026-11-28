@@ -21,10 +21,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,6 +44,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -50,8 +63,8 @@ import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.ui.common.button.DownloadActionButton
 import hu.bbara.purefin.ui.common.button.MediaActionButton
-import hu.bbara.purefin.ui.common.button.MediaResumeButton
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
+import androidx.compose.foundation.layout.size
 
 data class MediaDetailScaffoldUiModel(
     val imageUrl: String,
@@ -249,11 +262,8 @@ private fun ColumnScope.MediaDetailScaffoldContent(
         )
     }
     uiModel.playbackSettings?.let { playbackSettings ->
-        MediaPlaybackSettings(
-            backgroundColor = scheme.surface,
-            foregroundColor = scheme.onSurface,
-            audioTrack = playbackSettings.audioTrack,
-            subtitles = playbackSettings.subtitles,
+        MediaPlaybackSettingsRow(
+            playbackSettings = playbackSettings,
             modifier = modifier
         )
     }
@@ -328,14 +338,22 @@ private fun MediaDetailActions(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier) {
-        MediaResumeButton(
-            text = uiModel.primaryAction.text,
-            progress = uiModel.primaryAction.progress,
+        Button(
             onClick = uiModel.primaryAction.onClick,
             modifier = Modifier
                 .sizeIn(maxWidth = 200.dp)
+                .height(48.dp)
                 .optionalTestTag(uiModel.primaryAction.testTag)
-        )
+        ) {
+            Text(
+                text = uiModel.primaryAction.text,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null)
+        }
         uiModel.dividerThickness?.let { dividerThickness ->
             VerticalDivider(
                 color = MaterialTheme.colorScheme.secondary,
@@ -368,25 +386,95 @@ private fun MediaDetailActions(
                     }
 
                     is MediaDetailSecondaryActionUiModel.MarkAsWatched -> {
-                        MediaActionButton(
-                            backgroundColor = MaterialTheme.colorScheme.surface,
-                            iconColor = if (action.watched) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            icon = if (action.watched) {
-                                Icons.Outlined.CheckCircle
-                            } else {
-                                Icons.Outlined.RadioButtonUnchecked
-                            },
-                            height = 48.dp,
+                        WatchedToggleButton(
+                            watched = action.watched,
                             onClick = action.onClick,
                             modifier = Modifier.optionalTestTag(action.testTag)
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WatchedToggleButton(
+    watched: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = if (watched) "Mark as unwatched" else "Mark as watched"
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState()
+    ) {
+        FilledTonalIconToggleButton(
+            checked = watched,
+            onCheckedChange = { onClick() },
+            modifier = modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = if (watched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                contentDescription = label
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaPlaybackSettingsRow(
+    playbackSettings: MediaDetailPlaybackSettingsUiModel,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        MediaPlaybackSettingChip(
+            label = "Audio",
+            value = playbackSettings.audioTrack,
+            icon = Icons.Outlined.VolumeUp,
+            modifier = Modifier.weight(1f)
+        )
+        MediaPlaybackSettingChip(
+            label = "Subtitles",
+            value = playbackSettings.subtitles,
+            icon = Icons.Outlined.ClosedCaption,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun MediaPlaybackSettingChip(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier
+                .height(48.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(imageVector = icon, contentDescription = null)
+            Text(
+                text = "$label: $value",
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
