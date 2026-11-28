@@ -15,7 +15,8 @@ fun PurefinIconButton(
     modifier: Modifier = Modifier,
     size: Int = 52,
     focusedScale: Float = 1f,
-    focusedBackgroundColor: Color? = null
+    focusedBackgroundColor: Color? = null,
+    pressShapes: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     CircularIconButton(
@@ -28,5 +29,6 @@ fun PurefinIconButton(
         onClick = onClick,
         modifier = modifier,
         focusedScale = focusedScale,
+        pressShapes = pressShapes,
     )
 }

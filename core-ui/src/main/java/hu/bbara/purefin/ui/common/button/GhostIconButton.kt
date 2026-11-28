@@ -14,7 +14,8 @@ fun GhostIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusedScale: Float = 1f,
-    focusedBackgroundColor: Color? = null
+    focusedBackgroundColor: Color? = null,
+    pressShapes: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     val backgroundColor = scheme.background.copy(alpha = 0.65f)
@@ -28,5 +29,6 @@ fun GhostIconButton(
         onClick = onClick,
         modifier = modifier,
         focusedScale = focusedScale,
+        pressShapes = pressShapes,
     )
 }

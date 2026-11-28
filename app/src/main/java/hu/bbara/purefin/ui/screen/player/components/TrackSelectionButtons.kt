@@ -51,6 +51,7 @@ fun QualitySelectionButton(
     modifier: Modifier = Modifier
 ) {
     PurefinIconButton(
+        pressShapes = true,
         icon = Icons.Outlined.HighQuality,
         contentDescription = stringResource(R.string.player_quality),
         onClick = {
@@ -80,6 +81,7 @@ fun AudioSelectionButton(
     modifier: Modifier = Modifier
 ) {
     PurefinIconButton(
+        pressShapes = true,
         icon = Icons.Outlined.Language,
         contentDescription = stringResource(R.string.player_audio),
         onClick = {
@@ -109,6 +111,7 @@ fun SubtitlesSelectionButton(
     modifier: Modifier = Modifier
 ) {
     PurefinIconButton(
+        pressShapes = true,
         icon = Icons.Outlined.ClosedCaption,
         contentDescription = stringResource(R.string.player_subtitles),
         onClick = {
@@ -140,6 +143,7 @@ fun SpeedSelectionButton(
 ) {
     val normalSpeedLabel = stringResource(R.string.player_speed_normal)
     PurefinIconButton(
+        pressShapes = true,
         icon = Icons.Outlined.Speed,
         contentDescription = stringResource(R.string.player_playback_speed),
         onClick = {

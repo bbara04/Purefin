@@ -133,6 +133,7 @@ private fun TopBar(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GhostIconButton(
+                pressShapes = true,
                 icon = Icons.Outlined.ArrowBack,
                 contentDescription = stringResource(R.string.common_back),
                 onClick = onBack
@@ -146,13 +147,14 @@ private fun TopBar(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostIconButton(
+                pressShapes = true,
                 icon = Icons.Outlined.PlaylistPlay,
                 contentDescription = stringResource(R.string.player_queue),
                 modifier = Modifier.testTag(PlayerQueueButtonTag),
                 onClick = onOpenQueue
             )
-            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = onCast)
-            GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = onMore)
+            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = onCast, pressShapes = true)
+            GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = onMore, pressShapes = true)
         }
     }
 }
@@ -202,6 +204,7 @@ private fun BottomSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PurefinIconButton(
+                    pressShapes = true,
                     icon = Icons.Outlined.SkipPrevious,
                     contentDescription = stringResource(R.string.player_previous),
                     onClick = onPrevious,
@@ -209,6 +212,7 @@ private fun BottomSection(
                     size = 64
                 )
                 PurefinIconButton(
+                    pressShapes = true,
                     icon = Icons.Outlined.Replay10,
                     contentDescription = stringResource(R.string.player_seek_backward),
                     onClick = onSeekBackward,
@@ -216,13 +220,15 @@ private fun BottomSection(
                     size = 64
                 )
                 PurefinIconButton(
+                    pressShapes = true,
                     icon = if (uiState.isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                     contentDescription = stringResource(R.string.player_play_pause),
                     onClick = onPlayPause,
                     modifier = Modifier.testTag(PlayerPlayPauseButtonTag),
-                    size = 64
+                    size = 80
                 )
                 PurefinIconButton(
+                    pressShapes = true,
                     icon = Icons.Outlined.Forward30,
                     contentDescription = stringResource(R.string.player_seek_forward),
                     onClick = onSeekForward,
@@ -230,6 +236,7 @@ private fun BottomSection(
                     size = 64
                 )
                 PurefinIconButton(
+                    pressShapes = true,
                     icon = Icons.Outlined.SkipNext,
                     contentDescription = stringResource(R.string.player_next),
                     onClick = onNext,
