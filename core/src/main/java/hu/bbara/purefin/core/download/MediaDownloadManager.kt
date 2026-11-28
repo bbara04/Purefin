@@ -1,6 +1,7 @@
 package hu.bbara.purefin.core.download
 
 import android.content.Context
+import android.os.StatFs
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
@@ -12,12 +13,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.DownloadMediaSourceResolver
 import hu.bbara.purefin.core.data.EpisodeDownloadSource
 import hu.bbara.purefin.core.data.OfflineMediaManager
+import hu.bbara.purefin.core.data.SmartDownloadSeries
 import hu.bbara.purefin.core.data.SmartDownloadStore
 import hu.bbara.purefin.core.settings.SettingsOptions
 import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.core.settings.SmartDownloadDeleteWatchedPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -278,6 +282,15 @@ class MediaDownloadManager @Inject constructor(
         }
     }
 
+    override suspend fun disableSmartDownload(seriesId: UUID, deleteEpisodes: Boolean) {
+        if (deleteEpisodes) {
+            deleteSmartDownloads(seriesId)
+        } else {
+            // Disabling also unmarks the SMART episodes, so they stay on the device as manual downloads.
+            withContext(Dispatchers.IO) { smartDownloadStore.disable(seriesId) }
+        }
+    }
+
     override fun isSmartDownloadEnabled(seriesId: UUID): Flow<Boolean> = smartDownloadStore.observe(seriesId)
 
     override suspend fun syncSmartDownloads() {
@@ -367,15 +380,77 @@ class MediaDownloadManager @Inject constructor(
         var total = 0L
         downloadManager.downloadIndex.getDownloads().use {
             while (it.moveToNext()) {
-                val download = it.download
-                total += if (download.state == Download.STATE_COMPLETED || download.contentLength < 0) {
-                    download.bytesDownloaded
-                } else {
-                    download.contentLength
-                }
+                total += it.download.sizeBytes()
             }
         }
         return total
+    }
+
+    override fun getDownloadedBytes(contentId: String): Long? {
+        return downloadManager.downloadIndex.getDownload(contentId)?.sizeBytes()
+    }
+
+    private fun Download.sizeBytes(): Long {
+        return if (state == Download.STATE_COMPLETED || contentLength < 0) bytesDownloaded else contentLength
+    }
+
+    /** Polls the download index every 2 s for the bytes used by downloads and the free space of the download directory. */
+    override fun observeStorageUsage(): Flow<DownloadStorageUsage> = flow {
+        while (true) {
+            try {
+                val directory = DownloadModule.downloadDirectory(context).apply { mkdirs() }
+                emit(DownloadStorageUsage(usedBytes = getDownloadedBytes(), freeBytes = StatFs(directory.path).availableBytes))
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to poll storage usage")
+            }
+            delay(STORAGE_POLL_INTERVAL_MS)
+        }
+    }.flowOn(Dispatchers.IO).distinctUntilChanged()
+
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeSmartDownloadSeries(): Flow<List<SmartDownloadSeriesInfo>> {
+        return smartDownloadStore.observeAll().transformLatest { smartSeries ->
+            while (true) {
+                emit(smartSeries.map { it.toInfo() })
+                delay(STORAGE_POLL_INTERVAL_MS)
+            }
+        }.flowOn(Dispatchers.IO).distinctUntilChanged()
+    }
+
+    private suspend fun SmartDownloadSeries.toInfo(): SmartDownloadSeriesInfo {
+        val smartEpisodeIds = smartDownloadStore.getSmartEpisodeIds(seriesId)
+        val onDevice = offlineMediaManager.getEpisodesBySeries(seriesId).filter { it.id in smartEpisodeIds }
+        return SmartDownloadSeriesInfo(
+            seriesId = seriesId,
+            seriesName = offlineMediaManager.getSeriesBasic(seriesId)?.name,
+            count = count,
+            episodesOnDevice = onDevice.size,
+            bytesOnDisk = onDevice.sumOf { getDownloadedBytes(it.id.toString()) ?: 0L },
+        )
+    }
+
+    override suspend fun estimateSmartDownloadBytes(seriesId: UUID, count: Int): Long? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val excluded = offlineMediaManager.getEpisodesBySeries(seriesId).map { it.id }.toSet() +
+                    smartDownloadStore.getSkippedEpisodeIds(seriesId)
+                val episodeIds = downloadMediaSourceResolver.getUnwatchedEpisodeIds(
+                    seriesId = seriesId,
+                    excludedEpisodeIds = excluded,
+                    limit = count,
+                )
+                episodeIds
+                    .take(count)
+                    .mapNotNull { downloadMediaSourceResolver.resolveEpisodeDownload(it)?.estimatedBytes }
+                    .takeIf { it.isNotEmpty() }
+                    ?.sum()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to estimate smart download size for series $seriesId")
+                null
+            }
+        }
     }
 
     private fun shouldDeleteWatched(policy: SmartDownloadDeleteWatchedPolicy, watchedAt: Instant): Boolean {
@@ -418,6 +493,7 @@ class MediaDownloadManager @Inject constructor(
 
     companion object {
         private const val TAG = "MediaDownloadManager"
+        private const val STORAGE_POLL_INTERVAL_MS = 2_000L
         private const val BYTES_PER_GB = 1024L * 1024L * 1024L
     }
 }

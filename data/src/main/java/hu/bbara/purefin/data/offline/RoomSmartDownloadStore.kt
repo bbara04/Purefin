@@ -1,5 +1,6 @@
 package hu.bbara.purefin.data.offline
 
+import hu.bbara.purefin.core.data.SmartDownloadSeries
 import hu.bbara.purefin.core.data.SmartDownloadStore
 import hu.bbara.purefin.data.offline.room.dao.SmartDownloadDao
 import hu.bbara.purefin.data.offline.room.entity.SmartDownloadEntity
@@ -9,6 +10,7 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
 class RoomSmartDownloadStore @Inject constructor(
@@ -26,6 +28,12 @@ class RoomSmartDownloadStore @Inject constructor(
 
     override fun observe(seriesId: UUID): Flow<Boolean> {
         return smartDownloadDao.observe(seriesId)
+    }
+
+    override fun observeAll(): Flow<List<SmartDownloadSeries>> {
+        return smartDownloadDao.observeAll().map { entities ->
+            entities.map { SmartDownloadSeries(it.seriesId, it.count) }
+        }
     }
 
     override suspend fun getEnabledSeriesIds(): List<UUID> {

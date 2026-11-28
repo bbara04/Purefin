@@ -52,10 +52,12 @@ object DownloadModule {
 
     private const val DOWNLOAD_CHANNEL_ID = "purefin_downloads"
 
+    fun downloadDirectory(context: Context): File = File(context.getExternalFilesDir(null), "downloads")
+
     @Provides
     @Singleton
     fun provideDownloadCache(@ApplicationContext context: Context): SimpleCache {
-        val downloadDir = File(context.getExternalFilesDir(null), "downloads")
+        val downloadDir = downloadDirectory(context)
         return SimpleCache(
             downloadDir,
             DownloadModuleFactories.createDownloadCacheEvictor(),

@@ -3,10 +3,14 @@ package hu.bbara.purefin.core.data
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
+/** A series with smart downloads enabled and the number of episodes it keeps downloaded. */
+data class SmartDownloadSeries(val seriesId: UUID, val count: Int)
+
 interface SmartDownloadStore {
     suspend fun enable(seriesId: UUID, count: Int)
     suspend fun disable(seriesId: UUID)
     fun observe(seriesId: UUID): Flow<Boolean>
+    fun observeAll(): Flow<List<SmartDownloadSeries>>
     suspend fun getEnabledSeriesIds(): List<UUID>
     suspend fun getCount(seriesId: UUID): Int?
 
