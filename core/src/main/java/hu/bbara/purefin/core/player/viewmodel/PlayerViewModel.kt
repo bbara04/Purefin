@@ -43,6 +43,7 @@ class PlayerViewModel @Inject constructor(
     fun currentMediaId(): UUID? = playerManager.currentMediaId.value
 
     private val mediaId: String? = savedStateHandle["MEDIA_ID"]
+    private val startPositionMs: Long? = savedStateHandle.get<Long>("START_POSITION_MS")
 
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
@@ -153,7 +154,7 @@ class PlayerViewModel @Inject constructor(
     private fun loadInitialMedia() {
         val id = mediaId ?: return
         viewModelScope.launch {
-            loadMediaById(id)
+            loadMediaById(id, startPositionMs = startPositionMs)
         }
     }
 
@@ -165,7 +166,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     @OptIn(InternalSerializationApi::class)
-    private suspend fun loadMediaById(id: String, startFromBeginning: Boolean = false) {
+    private suspend fun loadMediaById(id: String, startFromBeginning: Boolean = false, startPositionMs: Long? = null) {
         val uuid = id.toUuidOrNull()
         if (uuid == null) {
             dataErrorMessage = "Invalid media id"
@@ -175,7 +176,7 @@ class PlayerViewModel @Inject constructor(
         loadCatalogEntry(uuid)
         viewModelScope.launch {
             runCatching {
-                playerManager.play(uuid, startFromBeginning)
+                playerManager.play(uuid, startFromBeginning, startPositionMs)
             }.onFailure { e ->
                 _uiState.update { it.copy(error = e.message) }
             }

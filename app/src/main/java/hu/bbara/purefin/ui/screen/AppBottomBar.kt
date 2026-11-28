@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Download
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import hu.bbara.purefin.R
+import hu.bbara.purefin.ui.screen.cast.CastMiniController
 
 @Composable
 fun AppBottomBar(
@@ -20,6 +22,8 @@ fun AppBottomBar(
     isOnline: Boolean,
     onTabSelected: (Int) -> Unit
 ) {
+    Column {
+    CastMiniController()
     ShortNavigationBar(
         modifier = Modifier.testTag(BottomNavigationTag)
     ) {
@@ -46,6 +50,7 @@ fun AppBottomBar(
             icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
             label = { Text(stringResource(R.string.main_nav_downloads)) }
         )
+    }
     }
 }
 

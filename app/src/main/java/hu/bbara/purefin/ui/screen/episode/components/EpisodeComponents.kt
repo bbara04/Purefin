@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.bbara.purefin.R
+import hu.bbara.purefin.ui.common.CastButton
 import hu.bbara.purefin.ui.common.button.GhostIconButton
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 
@@ -76,7 +76,7 @@ internal fun EpisodeTopBar(
             }
         },
         rightActions = {
-            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = { })
+            CastButton()
             GhostIconButton(
                 icon = Icons.Outlined.MoreVert,
                 contentDescription = stringResource(R.string.common_more),

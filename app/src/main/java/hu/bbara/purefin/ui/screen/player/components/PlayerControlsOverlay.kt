@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Forward30
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.R
+import hu.bbara.purefin.ui.common.CastButton
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.TrackOption
 import hu.bbara.purefin.model.SegmentType
@@ -91,7 +91,6 @@ fun PlayerControlsOverlay(
                 title = uiState.title ?: stringResource(R.string.player_title_fallback),
                 subtitle = uiState.subtitle,
                 onBack = onBack,
-                onCast = { },
                 onMore = { },
                 onOpenQueue = onOpenQueue,
                 modifier = Modifier.align(Alignment.TopCenter)
@@ -120,7 +119,6 @@ private fun TopBar(
     title: String,
     subtitle: String?,
     onBack: () -> Unit,
-    onCast: () -> Unit,
     onMore: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier
@@ -153,7 +151,7 @@ private fun TopBar(
                 modifier = Modifier.testTag(PlayerQueueButtonTag),
                 onClick = onOpenQueue
             )
-            GhostIconButton(icon = Icons.Outlined.Cast, contentDescription = stringResource(R.string.common_cast), onClick = onCast, pressShapes = true)
+            CastButton()
             GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = onMore, pressShapes = true)
         }
     }

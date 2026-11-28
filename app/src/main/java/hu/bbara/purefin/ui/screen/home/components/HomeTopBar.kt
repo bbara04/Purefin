@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import hu.bbara.purefin.R
+import hu.bbara.purefin.ui.common.CastButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,6 +32,7 @@ fun HomeTopBar(
     DefaultTopBar(
         scrollBehavior = scrollBehavior,
         rightActions = {
+            CastButton()
             DefaultTopBarSearchButton(onClick = onSearchClick)
             DefaultTopBarIconButton(
                 imageVector = Icons.Outlined.Person,

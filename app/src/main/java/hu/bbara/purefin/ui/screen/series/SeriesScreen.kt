@@ -63,6 +63,7 @@ import hu.bbara.purefin.ui.screen.series.components.SeriesWatchedButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SmartDownloadCountSheet
 import hu.bbara.purefin.ui.common.TurnOffSmartDownloadsDialog
 import hu.bbara.purefin.ui.common.ErrorState
+import hu.bbara.purefin.ui.common.rememberCastAwarePlay
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -238,9 +239,10 @@ private fun SeriesScreenInternal(
         series.allSeasons.firstOrNull { it.id == selectedSeasonId } ?: getDefaultSeason()
     val nextUpEpisode = selectedSeason?.episodes?.firstOrNull { !it.watched }
         ?: selectedSeason?.episodes?.firstOrNull()
-    val playAction = remember(nextUpEpisode, offline) {
-        nextUpEpisode?.let { episode ->
-            {
+    val playAction = rememberCastAwarePlay(
+        mediaId = nextUpEpisode?.id,
+        launchLocal = { intent ->
+            nextUpEpisode?.let { episode ->
                 navigationManager.navigate(
                     Route.EpisodeRoute(
                         EpisodeDto(
@@ -251,12 +253,10 @@ private fun SeriesScreenInternal(
                         )
                     )
                 )
-                val intent = Intent(context, PlayerActivity::class.java)
-                intent.putExtra("MEDIA_ID", episode.id.toString())
                 context.startActivity(intent)
             }
-        }
-    }
+        },
+    )
 
     LaunchedEffect(series.id, selectedSeason?.id) {
         selectedSeason?.let { selectSeason(series.id, it.id) }
@@ -270,7 +270,7 @@ private fun SeriesScreenInternal(
         uiModel = series.toMediaDetailScaffoldUiModel(
             selectedSeason = selectedSeason,
             nextUpEpisode = nextUpEpisode,
-            onPlayClick = playAction ?: {},
+            onPlayClick = playAction,
             downloadIcon = if (isSmartDownloadEnabled || seriesDownloadState is DownloadState.Downloaded) {
                 Icons.Outlined.DownloadDone
             } else {

@@ -94,6 +94,7 @@ class PlayerManager @Inject constructor(
     private var pendingSeekPositionMs: Long? = null
     private var pendingFallbackSeek: PendingFallbackSeek? = null
     private var startFromBeginningMediaId: UUID? = null
+    private var startPosition: Pair<UUID, Long>? = null
     private val _playbackState = MutableStateFlow(PlaybackStateSnapshot())
 
     val playbackState: StateFlow<PlaybackStateSnapshot> = _playbackState.asStateFlow()
@@ -152,8 +153,13 @@ class PlayerManager @Inject constructor(
                     ?.positionMs
                 val startFromBeginning = startFromBeginningMediaId == currentMedia.id
                 if (startFromBeginning) startFromBeginningMediaId = null
+                val explicitStartPositionMs = startPosition
+                    ?.takeIf { it.first == currentMedia.id }
+                    ?.second
+                if (explicitStartPositionMs != null) startPosition = null
                 seekTo(
                     fallbackSeekPositionMs
+                        ?: explicitStartPositionMs
                         ?: if (startFromBeginning) 0L else currentMedia.resumePositionMs
                 )
                 installMediaSegments(currentMedia.mediaSegments)
@@ -191,9 +197,12 @@ class PlayerManager @Inject constructor(
         }
     }
 
-    fun play(mediaId: UUID, startFromBeginning: Boolean = false) {
+    fun play(mediaId: UUID, startFromBeginning: Boolean = false, startPositionMs: Long? = null) {
         scope.launch {
             startFromBeginningMediaId = mediaId.takeIf { startFromBeginning }
+            startPosition = startPositionMs?.let { mediaId to it }
+            // A previous session (local pause or cast handoff) may have left the player paused.
+            player.playWhenReady = true
             if (_playlist.value.map { it.id }.contains(mediaId)) {
                 playFromPlaylist(mediaId)
             } else {
@@ -205,10 +214,14 @@ class PlayerManager @Inject constructor(
     private fun playFromPlaylist(mediaId: UUID) {
         val index = _playlist.value.indexOfFirst { it.id == mediaId }
         if (index != -1) {
-            if (startFromBeginningMediaId == mediaId && index == player.currentMediaItemIndex) {
+            val explicitStartPositionMs = startPosition?.takeIf { it.first == mediaId }?.second
+            if (index == player.currentMediaItemIndex &&
+                (startFromBeginningMediaId == mediaId || explicitStartPositionMs != null)
+            ) {
                 // No media item transition happens for the current item, so seek directly.
                 startFromBeginningMediaId = null
-                player.seekTo(0L)
+                startPosition = null
+                player.seekTo(explicitStartPositionMs ?: 0L)
             } else {
                 player.seekToDefaultPosition(index)
             }

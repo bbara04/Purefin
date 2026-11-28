@@ -20,6 +20,7 @@ import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.player.PlayerActivity
 import hu.bbara.purefin.ui.common.ErrorState
+import hu.bbara.purefin.ui.common.rememberCastAwarePlay
 import hu.bbara.purefin.ui.common.media.MediaDetailActionsUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailCastUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailPlaybackSettingsUiModel
@@ -94,13 +95,10 @@ private fun MovieScreenInternal(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val playAction = remember(movie.id) {
-        {
-            val intent = Intent(context, PlayerActivity::class.java)
-            intent.putExtra("MEDIA_ID", movie.id.toString())
-            context.startActivity(intent)
-        }
-    }
+    val playAction = rememberCastAwarePlay(
+        mediaId = movie.id,
+        launchLocal = { intent -> context.startActivity(intent) },
+    )
 
     MediaDetailScaffold(
         uiModel = movie.toMediaDetailScaffoldUiModel(

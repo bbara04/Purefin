@@ -41,6 +41,7 @@ import hu.bbara.purefin.ui.screen.episode.components.EpisodeWatchedButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBar
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBarShortcut
 import hu.bbara.purefin.ui.common.ErrorState
+import hu.bbara.purefin.ui.common.rememberCastAwarePlay
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import hu.bbara.purefin.ui.theme.AppTheme
 import java.util.UUID
@@ -94,13 +95,10 @@ fun EpisodeScreen(
     val currentEpisode = episode.value!!
     EpisodeScreenInternal(
         episode = currentEpisode,
-        onPlayClick = remember(currentEpisode.id) {
-            {
-                val intent = Intent(context, PlayerActivity::class.java)
-                intent.putExtra("MEDIA_ID", currentEpisode.id.toString())
-                playerLauncher.launch(intent)
-            }
-        },
+        onPlayClick = rememberCastAwarePlay(
+            mediaId = currentEpisode.id,
+            launchLocal = { intent -> playerLauncher.launch(intent) },
+        ),
         topBarShortcut = remember(previousRoute) {
             when (previousRoute) {
                 Route.Home -> EpisodeTopBarShortcut.Series(viewModel::onSeriesClick)

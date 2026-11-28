@@ -173,4 +173,17 @@
     <string name="library_filter_favorites">Favorites</string>
     <string name="library_filter_title">Sort and filter</string>
     <string name="library_filter_empty">No items match this filter</string>
+    <string name="cast_failed">Couldn\'t cast this item</string>
+    <string name="cast_casting_to">Casting to %1$s</string>
+    <string name="cast_casting_to_device">Casting to your device</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_stopped">Casting stopped</string>
+    <string name="cast_continue_here">Continue here</string>
+    <string name="cast_subtitles_off">Off</string>
+    <string name="cast_rewind">Rewind 10 seconds</string>
+    <string name="cast_forward">Forward 30 seconds</string>
+    <string name="cast_play">Play</string>
+    <string name="cast_pause">Pause</string>
+    <string name="cast_seek">Seek</string>
+    <string name="cast_open_controls">Open cast controls</string>
 </resources>

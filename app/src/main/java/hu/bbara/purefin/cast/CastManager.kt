@@ -25,12 +25,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -74,8 +72,10 @@ class CastManager @Inject constructor(
     private val _castState = MutableStateFlow(CastPlaybackState())
     val castState: StateFlow<CastPlaybackState> = _castState.asStateFlow()
 
-    private val _sessionEnded = MutableSharedFlow<CastSessionEnd>(extraBufferCapacity = 1)
-    val sessionEnded: SharedFlow<CastSessionEnd> = _sessionEnded.asSharedFlow()
+    private val _sessionEnded = MutableStateFlow<CastSessionEnd?>(null)
+
+    /** The last session end that has not been handled yet; call [consumeSessionEnd] once it is. */
+    val sessionEnded: StateFlow<CastSessionEnd?> = _sessionEnded.asStateFlow()
 
     private val sessionListener = object : SessionManagerListener<CastSession> {
         override fun onSessionStarted(session: CastSession, sessionId: String) = onSessionConnected(session)
@@ -87,6 +87,13 @@ class CastManager @Inject constructor(
         override fun onSessionStartFailed(session: CastSession, error: Int) = onSessionDisconnected()
         override fun onSessionResuming(session: CastSession, sessionId: String) = Unit
         override fun onSessionResumeFailed(session: CastSession, error: Int) = onSessionDisconnected()
+    }
+
+    private val progressListener = RemoteMediaClient.ProgressListener { progressMs, _ ->
+        if (activeMedia != null && _castState.value.mediaId != null && !_castState.value.isEnded) {
+            lastPositionMs = progressMs
+            _castState.update { it.copy(positionMs = progressMs) }
+        }
     }
 
     private val mediaClientCallback = object : RemoteMediaClient.Callback() {
@@ -142,6 +149,19 @@ class CastManager @Inject constructor(
         return true
     }
 
+    /** Changes the receiver volume by [delta] (0..1 scale). Returns false when there is no session. */
+    fun adjustVolume(delta: Double): Boolean {
+        val session = castContext?.sessionManager?.currentCastSession ?: return false
+        return runCatching {
+            session.volume = (session.volume + delta).coerceIn(0.0, 1.0)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun consumeSessionEnd() {
+        _sessionEnded.value = null
+    }
+
     fun play() {
         remoteMediaClient?.play()
     }
@@ -176,8 +196,11 @@ class CastManager @Inject constructor(
     }
 
     private fun onSessionConnected(session: CastSession) {
-        remoteMediaClient?.unregisterCallback(mediaClientCallback)
-        remoteMediaClient = session.remoteMediaClient?.also { it.registerCallback(mediaClientCallback) }
+        unregisterMediaClient()
+        remoteMediaClient = session.remoteMediaClient?.also {
+            it.registerCallback(mediaClientCallback)
+            it.addProgressListener(progressListener, PROGRESS_LISTENER_INTERVAL_MS)
+        }
         _deviceName.value = session.castDevice?.friendlyName
         _isConnected.value = true
         onMediaStatusUpdated()
@@ -187,12 +210,17 @@ class CastManager @Inject constructor(
         val media = activeMedia
         val positionMs = lastPositionMs
         stopReporting()
-        remoteMediaClient?.unregisterCallback(mediaClientCallback)
+        unregisterMediaClient()
         remoteMediaClient = null
         _isConnected.value = false
         _deviceName.value = null
         _castState.value = CastPlaybackState()
-        media?.let { _sessionEnded.tryEmit(CastSessionEnd(it.mediaId, positionMs)) }
+        media?.let { _sessionEnded.value = CastSessionEnd(it.mediaId, positionMs) }
+    }
+
+    private fun unregisterMediaClient() {
+        remoteMediaClient?.unregisterCallback(mediaClientCallback)
+        remoteMediaClient?.removeProgressListener(progressListener)
     }
 
     private fun onMediaStatusUpdated() {
@@ -352,5 +380,6 @@ class CastManager @Inject constructor(
         const val KEY_MEDIA_ID = "mediaId"
         const val SUBTITLE_MIME_TYPE = "text/vtt"
         const val PROGRESS_INTERVAL_MS = 5_000L
+        const val PROGRESS_LISTENER_INTERVAL_MS = 1_000L
     }
 }
