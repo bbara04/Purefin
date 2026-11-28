@@ -77,6 +77,7 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
             playbackUrl = playbackSource.directPlayUrl,
             customCacheKey = playbackSource.downloadCustomCacheKey(episodeId),
             subtitles = subtitles,
+            estimatedBytes = playbackSource.estimatedBytes(),
         )
     }
 
@@ -114,11 +115,23 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
             .map { it.id }
     }
 
+    private fun PlaybackSource.estimatedBytes(): Long? {
+        mediaSource.size?.let { return it }
+        val bitrate = mediaSource.bitrate ?: return null
+        val runTimeTicks = mediaSource.runTimeTicks ?: return null
+        val runTimeSeconds = runTimeTicks / TICKS_PER_SECOND
+        return bitrate.toLong() * runTimeSeconds / 8
+    }
+
     private fun PlaybackSource.downloadCustomCacheKey(mediaId: UUID): String? {
         return playbackCustomCacheKey(
             mediaId = mediaId.toString(),
             playbackUrl = directPlayUrl,
             playMethod = playbackReportContext.playMethod,
         )
+    }
+
+    private companion object {
+        const val TICKS_PER_SECOND = 10_000_000L
     }
 }

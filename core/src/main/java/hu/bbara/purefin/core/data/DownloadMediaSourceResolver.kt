@@ -36,4 +36,5 @@ data class EpisodeDownloadSource(
     val playbackUrl: String,
     val customCacheKey: String?,
     val subtitles: List<ExternalSubtitle> = emptyList(),
+    val estimatedBytes: Long? = null,
 )

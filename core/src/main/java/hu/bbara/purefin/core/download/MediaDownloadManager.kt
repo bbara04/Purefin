@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.DownloadMediaSourceResolver
+import hu.bbara.purefin.core.data.EpisodeDownloadSource
 import hu.bbara.purefin.core.data.OfflineMediaManager
 import hu.bbara.purefin.core.data.SmartDownloadStore
 import hu.bbara.purefin.core.settings.SettingsOptions
@@ -177,7 +178,18 @@ class MediaDownloadManager @Inject constructor(
                     Timber.tag(TAG).e("No downloadable episode source for $episodeId")
                     return@withContext
                 }
+                queueEpisodeDownload(source)
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to start download for episode $episodeId")
+                getOrCreateStateFlow(episodeId.toString()).value = DownloadState.Failed
+            }
+        }
+    }
 
+    private suspend fun queueEpisodeDownload(source: EpisodeDownloadSource) {
+        val episodeId = source.episode.id
+        withContext(Dispatchers.IO) {
+            try {
                 if (offlineMediaManager.getSeriesBasic(source.series.id) == null) {
                     offlineMediaManager.saveSeries(listOf(source.series))
                 }
@@ -316,16 +328,43 @@ class MediaDownloadManager @Inject constructor(
                 limit = needed,
             )
 
-            if (toDownload.isNotEmpty()) {
-                Timber.tag(TAG).d("Smart download: queuing ${toDownload.size} episodes for series $seriesId")
-                smartDownloadStore.markSmartEpisodes(seriesId, toDownload)
-                coroutineScope {
-                    for (episodeId in toDownload) {
-                        launch { queueEpisodeDownload(episodeId) }
-                    }
+            if (toDownload.isEmpty()) return@withContext
+
+            Timber.tag(TAG).d("Smart download: queuing up to ${toDownload.size} episodes for series $seriesId")
+            val capBytes = settingsRepository.value(SettingsOptions.downloadStorageCapGb).first()
+                .toLong() * BYTES_PER_GB
+            var usedBytes = if (capBytes > 0) getDownloadedBytes() else 0L
+            for (episodeId in toDownload) {
+                val source = downloadMediaSourceResolver.resolveEpisodeDownload(episodeId) ?: run {
+                    Timber.tag(TAG).e("No downloadable episode source for $episodeId")
+                    continue
+                }
+                val estimate = source.estimatedBytes ?: 0L
+                if (capBytes > 0 && usedBytes + estimate > capBytes) {
+                    Timber.tag(TAG).d("Smart download: storage cap reached ($usedBytes + $estimate > $capBytes), stopping")
+                    break
+                }
+                smartDownloadStore.markSmartEpisodes(seriesId, listOf(episodeId))
+                queueEpisodeDownload(source)
+                usedBytes += estimate
+            }
+        }
+    }
+
+    /** Bytes used by all downloads: completed ones by what is on disk, others by their expected size. */
+    private fun getDownloadedBytes(): Long {
+        var total = 0L
+        downloadManager.downloadIndex.getDownloads().use {
+            while (it.moveToNext()) {
+                val download = it.download
+                total += if (download.state == Download.STATE_COMPLETED || download.contentLength < 0) {
+                    download.bytesDownloaded
+                } else {
+                    download.contentLength
                 }
             }
         }
+        return total
     }
 
     private fun shouldDeleteWatched(policy: SmartDownloadDeleteWatchedPolicy, watchedAt: Instant): Boolean {
@@ -368,5 +407,6 @@ class MediaDownloadManager @Inject constructor(
 
     companion object {
         private const val TAG = "MediaDownloadManager"
+        private const val BYTES_PER_GB = 1024L * 1024L * 1024L
     }
 }
