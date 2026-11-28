@@ -30,7 +30,7 @@ import hu.bbara.purefin.data.offline.room.entity.SubtitleEntity
         SmartDownloadEpisodeEntity::class,
         SubtitleEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 @TypeConverters(UuidConverters::class)

@@ -17,6 +17,9 @@ import hu.bbara.purefin.data.offline.room.dao.SmartDownloadDao
 import hu.bbara.purefin.data.offline.room.dao.SubtitleDao
 import hu.bbara.purefin.data.offline.room.offline.OfflineMediaDatabase
 import hu.bbara.purefin.data.offline.room.offline.OfflineRoomMediaLocalDataSource
+import hu.bbara.purefin.model.LEGACY_UNCATEGORIZED_SEASON_ID
+import hu.bbara.purefin.model.uncategorizedSeasonId
+import java.util.UUID
 import javax.inject.Singleton
 
 @Module
@@ -51,12 +54,39 @@ object MediaDatabaseModule {
         }
     }
 
+    private val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // The uncategorized season id used to be one global constant, so only one series could
+            // keep its season row. Give every affected series its own id and recreate its season row.
+            val legacyId = LEGACY_UNCATEGORIZED_SEASON_ID.toString()
+            val seriesIds = mutableListOf<String>()
+            db.query("SELECT DISTINCT `seriesId` FROM `episodes` WHERE `seasonId` = ?", arrayOf(legacyId)).use { cursor ->
+                while (cursor.moveToNext()) seriesIds.add(cursor.getString(0))
+            }
+            db.execSQL("DELETE FROM `seasons` WHERE `id` = ?", arrayOf(legacyId))
+            seriesIds.forEach { seriesId ->
+                val newId = uncategorizedSeasonId(UUID.fromString(seriesId)).toString()
+                db.execSQL(
+                    "UPDATE `episodes` SET `seasonId` = ? WHERE `seasonId` = ? AND `seriesId` = ?",
+                    arrayOf(newId, legacyId, seriesId)
+                )
+                db.execSQL(
+                    "INSERT OR REPLACE INTO `seasons` (`id`, `seriesId`, `name`, `index`, `unwatchedEpisodeCount`, `episodeCount`) " +
+                        "SELECT ?, ?, 'Uncategorized', 0, " +
+                        "COALESCE(SUM(CASE WHEN `watched` = 0 THEN 1 ELSE 0 END), 0), COUNT(*) " +
+                        "FROM `episodes` WHERE `seasonId` = ?",
+                    arrayOf(newId, seriesId, newId)
+                )
+            }
+        }
+    }
+
     // Offline Database and DAOs
     @Provides
     @Singleton
     fun provideOfflineDatabase(@ApplicationContext context: Context): OfflineMediaDatabase =
         Room.databaseBuilder(context, OfflineMediaDatabase::class.java, "offline_media_database")
-            .addMigrations(MIGRATION_12_13, MIGRATION_13_14)
+            .addMigrations(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
             .fallbackToDestructiveMigration()
             .build()
 

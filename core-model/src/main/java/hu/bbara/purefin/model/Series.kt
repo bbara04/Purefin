@@ -2,9 +2,16 @@ package hu.bbara.purefin.model
 
 import java.util.UUID
 
-val UNCATEGORIZED_SEASON_ID: UUID = UUID.fromString("c0ffee00-0000-0000-0000-000000000000")
+/** Pre-v15 shared id of the synthetic uncategorized season; only kept for the DB migration. */
+val LEGACY_UNCATEGORIZED_SEASON_ID: UUID = UUID.fromString("c0ffee00-0000-0000-0000-000000000000")
 val UNCATEGORIZED_SERIES_ID: UUID = UUID.fromString("c0ffee00-0000-0000-0000-000000000001")
 const val UNCATEGORIZED_LABEL: String = "Uncategorized"
+
+fun uncategorizedSeasonId(seriesId: UUID): UUID =
+    UUID.nameUUIDFromBytes("purefin-uncategorized-season:$seriesId".toByteArray())
+
+fun isUncategorizedSeason(seasonId: UUID, seriesId: UUID): Boolean =
+    seasonId == uncategorizedSeasonId(seriesId)
 
 data class Series(
     val id: UUID,
@@ -30,7 +37,7 @@ data class Series(
             seasons
         } else {
             seasons + Season(
-                id = UNCATEGORIZED_SEASON_ID,
+                id = uncategorizedSeasonId(id),
                 seriesId = id,
                 name = UNCATEGORIZED_LABEL,
                 index = 0,

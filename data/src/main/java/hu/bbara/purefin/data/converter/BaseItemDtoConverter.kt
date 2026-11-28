@@ -9,7 +9,7 @@ import hu.bbara.purefin.model.LibraryKind
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.model.Series
-import hu.bbara.purefin.model.UNCATEGORIZED_SEASON_ID
+import hu.bbara.purefin.model.uncategorizedSeasonId
 import hu.bbara.purefin.model.UNCATEGORIZED_SERIES_ID
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.CollectionType
@@ -123,11 +123,12 @@ fun BaseItemDto.toEpisode(
     val imageUrlPrefix = id?.let { itemId ->
         ImageUrlBuilder.toPrefixImageUrl(url = serverUrl, itemId = itemId)
     } ?: ""
+    val resolvedSeriesId = seriesId ?: fallbackSeriesId ?: UNCATEGORIZED_SERIES_ID
     return Episode(
         id = id ?: error("Episode without id"),
-        seriesId = seriesId ?: fallbackSeriesId ?: UNCATEGORIZED_SERIES_ID,
+        seriesId = resolvedSeriesId,
         seriesName = seriesName ?: fallbackSeriesName ?: "Unknown",
-        seasonId = parentId ?: UNCATEGORIZED_SEASON_ID,
+        seasonId = parentId ?: uncategorizedSeasonId(resolvedSeriesId),
         seasonIndex = parentIndexNumber ?: 0,
         title = name ?: "Unknown title",
         index = indexNumber ?: 0,

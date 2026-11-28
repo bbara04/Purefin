@@ -17,7 +17,8 @@ import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.model.Series
 import hu.bbara.purefin.model.UNCATEGORIZED_LABEL
-import hu.bbara.purefin.model.UNCATEGORIZED_SEASON_ID
+import hu.bbara.purefin.model.isUncategorizedSeason
+import hu.bbara.purefin.model.uncategorizedSeasonId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -88,7 +89,7 @@ class OfflineRoomMediaLocalDataSource(
             if (series.uncategorizedEpisodes.isNotEmpty()) {
                 val unwatched = series.uncategorizedEpisodes.count { !it.watched }
                 val sentinelSeason = Season(
-                    id = UNCATEGORIZED_SEASON_ID,
+                    id = uncategorizedSeasonId(series.id),
                     seriesId = series.id,
                     name = UNCATEGORIZED_LABEL,
                     index = 0,
@@ -117,10 +118,10 @@ class OfflineRoomMediaLocalDataSource(
             seriesDao.getById(episode.seriesId)
                 ?: throw RuntimeException("Cannot add episode without series. Episode: $episode")
 
-            if (episode.seasonId == UNCATEGORIZED_SEASON_ID && seasonDao.getById(UNCATEGORIZED_SEASON_ID) == null) {
+            if (isUncategorizedSeason(episode.seasonId, episode.seriesId) && seasonDao.getById(episode.seasonId) == null) {
                 seasonDao.upsert(
                     SeasonEntity(
-                        id = UNCATEGORIZED_SEASON_ID,
+                        id = episode.seasonId,
                         seriesId = episode.seriesId,
                         name = UNCATEGORIZED_LABEL,
                         index = 0,
@@ -202,7 +203,7 @@ class OfflineRoomMediaLocalDataSource(
 
     suspend fun getSeasons(seriesId: UUID): List<Season> {
         return seasonDao.getBySeriesId(seriesId)
-            .filter { it.id != UNCATEGORIZED_SEASON_ID }
+            .filter { !isUncategorizedSeason(it.id, seriesId) }
             .map { seasonEntity ->
                 val episodes = episodeDao.getBySeasonId(seasonEntity.id).map { episodeEntity ->
                     episodeEntity.toDomain()
@@ -330,7 +331,7 @@ class OfflineRoomMediaLocalDataSource(
     )
 
     private fun SeriesEntity.toDomain(seasons: List<Season>): Series {
-        val (realSeasons, sentinelSeason) = seasons.partition { it.id != UNCATEGORIZED_SEASON_ID }
+        val (realSeasons, sentinelSeason) = seasons.partition { !isUncategorizedSeason(it.id, this.id) }
         val uncategorizedEpisodes = sentinelSeason.flatMap { it.episodes }
         return Series(
             id = id,

@@ -12,7 +12,7 @@ import hu.bbara.purefin.data.jellyfin.client.JellyfinApiClient
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.model.Series
-import hu.bbara.purefin.model.UNCATEGORIZED_SEASON_ID
+import hu.bbara.purefin.model.isUncategorizedSeason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -179,7 +179,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                 // The "Uncategorized" season is synthetic; its episodes are
                 // populated as a side effect of loading real seasons, so
                 // selecting that tab must not trigger a Jellyfin API call.
-                if (seasonId == UNCATEGORIZED_SEASON_ID) return@run
+                if (isUncategorizedSeason(seasonId, seriesId)) return@run
 
                 // Ensure the series and season is loaded
                 var series = seriesState.value[seriesId]
