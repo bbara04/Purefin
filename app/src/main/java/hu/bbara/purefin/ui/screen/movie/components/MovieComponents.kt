@@ -34,7 +34,8 @@ internal fun MovieTopBar(
                 onClick = { })
         },
         withIcon = false,
-        scrollBehavior = scrollBehavior
+        scrollBehavior = scrollBehavior,
+        transparentUntilScrolled = true,
     )
 }
 

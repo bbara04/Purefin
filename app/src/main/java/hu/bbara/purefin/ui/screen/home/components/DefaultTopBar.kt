@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +52,8 @@ fun DefaultTopBar(
     rightActions: (@Composable RowScope.() -> Unit)? = null,
     withIcon: Boolean = true,
     title: String? = null,
-    scrollBehavior: TopAppBarScrollBehavior? = null
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    transparentUntilScrolled: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -96,8 +98,8 @@ fun DefaultTopBar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = scheme.background,
-            scrolledContainerColor = scheme.surfaceContainer,
+            containerColor = if (transparentUntilScrolled) Color.Transparent else scheme.background,
+            scrolledContainerColor = if (transparentUntilScrolled) scheme.background else scheme.surfaceContainer,
             navigationIconContentColor = scheme.onSurface,
             titleContentColor = scheme.onSurface,
             actionIconContentColor = scheme.onSurface

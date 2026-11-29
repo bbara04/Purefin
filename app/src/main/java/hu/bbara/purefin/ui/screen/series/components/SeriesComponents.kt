@@ -101,7 +101,8 @@ internal fun SeriesTopBar(
             }
         },
         withIcon = false,
-        scrollBehavior = scrollBehavior
+        scrollBehavior = scrollBehavior,
+        transparentUntilScrolled = true,
     )
 }
 

@@ -83,7 +83,8 @@ internal fun EpisodeTopBar(
                 onClick = { })
         },
         withIcon = false,
-        scrollBehavior = scrollBehavior
+        scrollBehavior = scrollBehavior,
+        transparentUntilScrolled = true,
     )
 }
 
