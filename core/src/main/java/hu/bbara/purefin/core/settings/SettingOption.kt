@@ -62,6 +62,12 @@ enum class SmartDownloadDeleteWatchedPolicy(val label: String) {
     NEVER("Never"),
 }
 
+enum class SegmentSkipMode(val label: String) {
+    OFF("Off"),
+    AUTO_SKIP("Skip automatically"),
+    BUTTON("Show skip button"),
+}
+
 object SettingsOptions {
 
     val autoPlayNextMedia = BooleanSetting(
@@ -105,11 +111,38 @@ object SettingsOptions {
         label = { if (it == 0) "No limit" else "$it GB" }
     )
 
+    val skipIntroMode = DropdownSetting(
+        key = "skip_intro_mode",
+        title = "Intro",
+        defaultValue = SegmentSkipMode.BUTTON,
+        options = SegmentSkipMode.entries,
+        label = { it.label }
+    )
+
+    val skipOutroMode = DropdownSetting(
+        key = "skip_outro_mode",
+        title = "Credits and preview",
+        defaultValue = SegmentSkipMode.BUTTON,
+        options = SegmentSkipMode.entries,
+        label = { it.label }
+    )
+
+    val skipRecapMode = DropdownSetting(
+        key = "skip_recap_mode",
+        title = "Recap",
+        defaultValue = SegmentSkipMode.BUTTON,
+        options = SegmentSkipMode.entries,
+        label = { it.label }
+    )
+
     val groups = listOf(
         SettingGroup(
             title = "Playback",
             options = listOf(
                 autoPlayNextMedia,
+                skipIntroMode,
+                skipOutroMode,
+                skipRecapMode,
             )
         ),
         SettingGroup(

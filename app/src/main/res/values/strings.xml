@@ -105,6 +105,9 @@
     <string name="player_next">Next</string>
     <string name="player_skip_credits">Skip credits</string>
     <string name="player_skip_intro">Skip intro</string>
+    <string name="player_skip_recap">Skip recap</string>
+    <string name="player_skip_preview">Skip preview</string>
+    <string name="player_skip">Skip</string>
     <string name="player_live">LIVE</string>
     <string name="player_catch_up">Catch up</string>
     <string name="player_queue_up_next">Up next</string>

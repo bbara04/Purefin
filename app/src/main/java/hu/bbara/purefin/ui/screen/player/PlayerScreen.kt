@@ -117,12 +117,15 @@ fun PlayerScreen(
         }
 
 
-    val showSkipIntroButton = !controlsVisible && uiState.activeSkippableSegmentEndMs != null && uiState.activeSkippableSegmentType == SegmentType.INTRO
     val showNextEpisodeOverlay = !controlsVisible
             && uiState.nextEpisode != null
             && uiState.durationMs > 0L
             && ((uiState.durationMs - uiState.positionMs) <= 60_000L || uiState.activeSkippableSegmentType == SegmentType.OUTRO)
             && !uiState.isEnded
+    val showSkipIntroButton = !controlsVisible
+            && uiState.activeSkippableSegmentEndMs != null
+            && !uiState.isEnded
+            && (uiState.activeSkippableSegmentType != SegmentType.OUTRO || !showNextEpisodeOverlay)
 
 
     fun toggleControlsVisibility() {

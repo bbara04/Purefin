@@ -21,6 +21,7 @@ import hu.bbara.purefin.core.player.model.TrackOption
 import hu.bbara.purefin.core.player.model.TrackType
 import hu.bbara.purefin.core.player.preference.TrackMatcher
 import hu.bbara.purefin.core.player.preference.TrackPreferencesRepository
+import hu.bbara.purefin.core.settings.SegmentSkipMode
 import hu.bbara.purefin.core.settings.SettingsOptions
 import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.model.AudioTrackProperties
@@ -110,6 +111,11 @@ class PlayerManager @Inject constructor(
 
     val activeSkippableSegment: StateFlow<MediaSegment?> = _activeSkippableSegment.asStateFlow()
 
+    private var skipIntroMode = SettingsOptions.skipIntroMode.defaultValue
+    private var skipOutroMode = SettingsOptions.skipOutroMode.defaultValue
+    private var skipRecapMode = SettingsOptions.skipRecapMode.defaultValue
+    private val autoSkippedSegmentIds = mutableSetOf<UUID>()
+
     private val mediaSegmentListener = object : MediaSegmentManager.MediaSegmentListener {
         override fun onEvent(mediaSegment: MediaSegment, status: SegmentStatus) {
             handleMediaSegmentEvent(mediaSegment, status)
@@ -139,6 +145,7 @@ class PlayerManager @Inject constructor(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             clearActiveSkippableSegment()
             val mediaId = mediaItem?.mediaId?.let { UUID.fromString(it) }
+            if (mediaId != _currentMediaId.value) autoSkippedSegmentIds.clear()
             _currentMediaId.value = mediaId
             scope.launch {
                 val currentMedia = _playlist.value.firstOrNull { it.id == _currentMediaId.value }
@@ -186,6 +193,7 @@ class PlayerManager @Inject constructor(
         player.addListener(listener)
         updateFromPlayer(player)
         observeAutoPlayNextMedia()
+        observeSegmentSkipModes()
         startProgressLoop()
     }
 
@@ -194,6 +202,18 @@ class PlayerManager @Inject constructor(
             settingsRepository.value(SettingsOptions.autoPlayNextMedia).collect { autoPlayNextMedia ->
                 exoPlayer.pauseAtEndOfMediaItems = !autoPlayNextMedia
             }
+        }
+    }
+
+    private fun observeSegmentSkipModes() {
+        scope.launch {
+            settingsRepository.value(SettingsOptions.skipIntroMode).collect { skipIntroMode = it }
+        }
+        scope.launch {
+            settingsRepository.value(SettingsOptions.skipOutroMode).collect { skipOutroMode = it }
+        }
+        scope.launch {
+            settingsRepository.value(SettingsOptions.skipRecapMode).collect { skipRecapMode = it }
         }
     }
 
@@ -544,7 +564,26 @@ class PlayerManager @Inject constructor(
     private fun handleMediaSegmentEvent(mediaSegment: MediaSegment, status: SegmentStatus) {
         if (mediaSegment.type == SegmentType.MAIN_CONTENT) return
         when (status) {
-            SegmentStatus.START -> _activeSkippableSegment.value = mediaSegment
+            SegmentStatus.START -> {
+                val mode = when (mediaSegment.type) {
+                    SegmentType.INTRO -> skipIntroMode
+                    SegmentType.OUTRO, SegmentType.PREVIEW -> skipOutroMode
+                    SegmentType.RECAP -> skipRecapMode
+                    else -> SegmentSkipMode.BUTTON
+                }
+                when (mode) {
+                    SegmentSkipMode.OFF -> Unit
+                    SegmentSkipMode.BUTTON -> _activeSkippableSegment.value = mediaSegment
+                    SegmentSkipMode.AUTO_SKIP -> {
+                        // Skip once per segment; if the user seeks back into it, offer the button instead.
+                        if (autoSkippedSegmentIds.add(mediaSegment.id)) {
+                            seekTo(mediaSegment.endMs)
+                        } else {
+                            _activeSkippableSegment.value = mediaSegment
+                        }
+                    }
+                }
+            }
             SegmentStatus.END -> {
                 if (_activeSkippableSegment.value?.id == mediaSegment.id) {
                     clearActiveSkippableSegment()

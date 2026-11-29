@@ -312,7 +312,17 @@ fun SkipSegmentButton(
             modifier = Modifier.size(ButtonDefaults.IconSize)
         )
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(text = if (segmentType == SegmentType.OUTRO) stringResource(R.string.player_skip_credits) else stringResource(R.string.player_skip_intro))
+        Text(
+            text = stringResource(
+                when (segmentType) {
+                    SegmentType.INTRO -> R.string.player_skip_intro
+                    SegmentType.OUTRO -> R.string.player_skip_credits
+                    SegmentType.RECAP -> R.string.player_skip_recap
+                    SegmentType.PREVIEW -> R.string.player_skip_preview
+                    else -> R.string.player_skip
+                }
+            )
+        )
     }
 }
 

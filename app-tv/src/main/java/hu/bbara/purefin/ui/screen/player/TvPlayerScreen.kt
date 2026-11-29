@@ -212,14 +212,15 @@ fun TvPlayerScreen(
     }
 
 
-    val showSkipIntroButton = !controlsVisible
-        && uiState.activeSkippableSegmentEndMs != null
-        && !uiState.isEnded
     val showNextEpisodeOverlay = !controlsVisible
         && uiState.nextEpisode != null
         && uiState.durationMs > 0L
         && ((uiState.durationMs - uiState.positionMs) <= 30_000L || uiState.activeSkippableSegmentType == SegmentType.OUTRO)
         && !uiState.isEnded
+    val showSkipIntroButton = !controlsVisible
+        && uiState.activeSkippableSegmentEndMs != null
+        && !uiState.isEnded
+        && (uiState.activeSkippableSegmentType != SegmentType.OUTRO || !showNextEpisodeOverlay)
     LaunchedEffect(showSkipIntroButton, showNextEpisodeOverlay) {
         rootFocusRequester = when {
             showSkipIntroButton -> {
