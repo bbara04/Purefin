@@ -139,6 +139,8 @@
     <string name="common_remove_from_favorites">Remove from favorites</string>
     <string name="media_audio_label">Audio</string>
     <string name="media_subtitles_label">Subtitles</string>
+    <string name="media_subtitles_off">Off</string>
+    <string name="media_track_default">Default</string>
     <string name="login_tagline">Personal media, your way</string>
     <string name="login_find_server_title">Find your server</string>
     <string name="login_find_server_message">Search by address or choose a nearby Jellyfin server.</string>

@@ -8,16 +8,26 @@ import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.download.MediaDownloadController
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
+import hu.bbara.purefin.core.data.AudioTrackChoice
+import hu.bbara.purefin.core.data.MediaTrackChoices
+import hu.bbara.purefin.core.data.MediaTrackChoicesRepository
+import hu.bbara.purefin.core.data.MediaTrackSelection
+import hu.bbara.purefin.core.data.SubtitleTrackChoice
+import hu.bbara.purefin.core.data.resolveSelection
 import hu.bbara.purefin.core.navigation.MovieDto
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
+import hu.bbara.purefin.core.player.preference.TrackPreferencesRepository
 import hu.bbara.purefin.model.Movie
+import hu.bbara.purefin.model.SubtitleTrackProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -32,6 +42,8 @@ class MovieScreenViewModel @Inject constructor(
     private val navigationManager: NavigationManager,
     private val mediaDownloadManager: MediaDownloadController,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
+    private val mediaTrackChoicesRepository: MediaTrackChoicesRepository,
+    private val trackPreferencesRepository: TrackPreferencesRepository,
 ): ViewModel() {
 
     private val _movie = MutableStateFlow<MovieDto?>(null)
@@ -52,6 +64,37 @@ class MovieScreenViewModel @Inject constructor(
 
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.NotDownloaded)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
+
+    /** Audio and subtitle tracks of the movie, or null when they cannot be loaded (e.g. offline). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val trackChoices: StateFlow<MediaTrackChoices?> = _movie
+        .flatMapLatest { movie ->
+            flow {
+                emit(null)
+                if (movie != null && !movie.offline) {
+                    emit(mediaTrackChoicesRepository.getTrackChoices(movie.id))
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val trackSelection: StateFlow<MediaTrackSelection> = combine(
+        trackChoices,
+        _movie.flatMapLatest { movie ->
+            if (movie == null) {
+                flowOf(null)
+            } else {
+                trackPreferencesRepository.getMediaPreferences(movie.id.toString())
+            }
+        }
+    ) { choices, preferences ->
+        if (choices == null || preferences == null) {
+            MediaTrackSelection()
+        } else {
+            choices.resolveSelection(preferences)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MediaTrackSelection())
 
     fun onBack() {
         navigationManager.pop()
@@ -136,6 +179,24 @@ class MovieScreenViewModel @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    fun selectAudio(choice: AudioTrackChoice) {
+        val movieId = _movie.value?.id ?: return
+        viewModelScope.launch {
+            trackPreferencesRepository.saveAudioPreference(movieId.toString(), choice.properties)
+        }
+    }
+
+    /** Selects [choice], or turns subtitles off when it is null. */
+    fun selectSubtitle(choice: SubtitleTrackChoice?) {
+        val movieId = _movie.value?.id ?: return
+        viewModelScope.launch {
+            trackPreferencesRepository.saveSubtitlePreference(
+                movieId.toString(),
+                choice?.properties ?: SubtitleTrackProperties(isOff = true)
+            )
         }
     }
 

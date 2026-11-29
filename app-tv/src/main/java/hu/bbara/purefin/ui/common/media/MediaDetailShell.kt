@@ -189,7 +189,9 @@ internal fun MediaDetailOverviewSection(
 internal fun MediaDetailPlaybackSection(
     audioTrack: String,
     subtitles: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAudioClick: (() -> Unit)? = null,
+    onSubtitlesClick: (() -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -200,7 +202,9 @@ internal fun MediaDetailPlaybackSection(
             backgroundColor = scheme.surfaceContainerHigh,
             foregroundColor = scheme.onBackground,
             audioTrack = audioTrack,
-            subtitles = subtitles
+            subtitles = subtitles,
+            onAudioClick = onAudioClick,
+            onSubtitlesClick = onSubtitlesClick
         )
     }
 }

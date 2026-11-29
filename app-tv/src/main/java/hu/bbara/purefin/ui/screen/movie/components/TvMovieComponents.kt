@@ -31,6 +31,7 @@ import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.button.MediaResumeButton
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
+import hu.bbara.purefin.ui.common.media.MediaPlaybackSettings
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
 import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
 import hu.bbara.purefin.ui.screen.player.components.TvIconButton
@@ -46,7 +47,11 @@ internal fun TvMovieHeroSection(
     onPlay: () -> Unit,
     onSetFavorite: (Boolean) -> Unit,
     playFocusRequester: FocusRequester,
+    audioTrack: String,
+    subtitles: String,
     modifier: Modifier = Modifier,
+    onAudioClick: (() -> Unit)? = null,
+    onSubtitlesClick: (() -> Unit)? = null,
     onPlayFromBeginning: () -> Unit = {},
     onMarkAsWatched: (Boolean) -> Unit = {}
 ) {
@@ -90,20 +95,13 @@ internal fun TvMovieHeroSection(
             modifier = Modifier.fillMaxWidth(0.4f)
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.tv_media_playback_title),
-            color = scheme.onBackground,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = stringResource(R.string.tv_movie_audio_subtitles_info),
-            color = mutedStrong,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        MediaPlaybackSettings(
+            backgroundColor = scheme.surfaceContainerHigh,
+            foregroundColor = scheme.onBackground,
+            audioTrack = audioTrack,
+            subtitles = subtitles,
+            onAudioClick = onAudioClick,
+            onSubtitlesClick = onSubtitlesClick
         )
         Spacer(modifier = Modifier.height(12.dp))
         Row(

@@ -31,7 +31,10 @@
     <string name="tv_media_playback_title">Playback</string>
     <string name="tv_episode_index_label">Episode %1$d</string>
     <string name="tv_movie_error_message">Could not load this movie.</string>
-    <string name="tv_movie_audio_subtitles_info">ENG • Subtitles ENG</string>
+    <string name="tv_media_audio_title">Audio</string>
+    <string name="tv_media_subtitles_title">Subtitles</string>
+    <string name="tv_media_subtitles_off">Off</string>
+    <string name="tv_media_track_default">Default</string>
     <string name="tv_library_error_message">This library is empty or could not be loaded.</string>
     <string name="tv_player_skip_segment_description">Skip segment</string>
     <string name="tv_player_skip">Skip</string>

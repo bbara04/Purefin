@@ -143,6 +143,8 @@ data class MediaDetailSynopsisUiModel(
 data class MediaDetailPlaybackSettingsUiModel(
     val audioTrack: String,
     val subtitles: String,
+    val onAudioClick: (() -> Unit)? = null,
+    val onSubtitlesClick: (() -> Unit)? = null,
 )
 
 data class MediaDetailCastUiModel(
@@ -507,12 +509,14 @@ private fun MediaPlaybackSettingsRow(
             label = stringResource(R.string.media_audio_label),
             value = playbackSettings.audioTrack,
             icon = Icons.Outlined.VolumeUp,
+            onClick = playbackSettings.onAudioClick,
             modifier = Modifier.weight(1f)
         )
         MediaPlaybackSettingChip(
             label = stringResource(R.string.media_subtitles_label),
             value = playbackSettings.subtitles,
             icon = Icons.Outlined.ClosedCaption,
+            onClick = playbackSettings.onSubtitlesClick,
             modifier = Modifier.weight(1f)
         )
     }
@@ -523,14 +527,10 @@ private fun MediaPlaybackSettingChip(
     label: String,
     value: String,
     icon: ImageVector,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier
-    ) {
+    val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .height(48.dp)
@@ -546,6 +546,24 @@ private fun MediaPlaybackSettingChip(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+    if (onClick == null) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = modifier,
+            content = content
+        )
+    } else {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = modifier,
+            content = content
+        )
     }
 }
 

@@ -24,6 +24,17 @@ import hu.bbara.purefin.ui.common.rememberCastAwarePlay
 import hu.bbara.purefin.ui.common.media.MediaDetailActionsUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailCastUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailPlaybackSettingsUiModel
+import hu.bbara.purefin.ui.common.media.MediaTrackPickerSheet
+import hu.bbara.purefin.ui.common.media.MediaTrackPickerType
+import hu.bbara.purefin.ui.common.media.rememberMediaDetailPlaybackSettings
+import hu.bbara.purefin.core.data.AudioTrackChoice
+import hu.bbara.purefin.core.data.MediaTrackChoices
+import hu.bbara.purefin.core.data.MediaTrackSelection
+import hu.bbara.purefin.core.data.SubtitleTrackChoice
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import hu.bbara.purefin.ui.common.media.MediaDetailPrimaryActionUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffold
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffoldUiModel
@@ -54,6 +65,8 @@ fun MovieScreen(
     val movieItem = viewModel.movie.collectAsStateWithLifecycle()
     val downloadState = viewModel.downloadState.collectAsStateWithLifecycle()
     val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
+    val trackChoices = viewModel.trackChoices.collectAsStateWithLifecycle()
+    val trackSelection = viewModel.trackSelection.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionGate()
 
     val onDownloadClick = {
@@ -70,6 +83,10 @@ fun MovieScreen(
         MovieScreenInternal(
             movie = movieItem.value!!,
             downloadState = downloadState.value,
+            trackChoices = trackChoices.value,
+            trackSelection = trackSelection.value,
+            onSelectAudio = viewModel::selectAudio,
+            onSelectSubtitle = viewModel::selectSubtitle,
             onDownloadClick = onDownloadClick,
             onBack = viewModel::onBack,
             onMarkAsWatched = viewModel::markAsWatched,
@@ -88,6 +105,10 @@ fun MovieScreen(
 private fun MovieScreenInternal(
     movie: Movie,
     downloadState: DownloadState = DownloadState.NotDownloaded,
+    trackChoices: MediaTrackChoices? = null,
+    trackSelection: MediaTrackSelection = MediaTrackSelection(),
+    onSelectAudio: (AudioTrackChoice) -> Unit = {},
+    onSelectSubtitle: (SubtitleTrackChoice?) -> Unit = {},
     onDownloadClick: () -> Unit = {},
     onBack: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit = {},
@@ -100,10 +121,18 @@ private fun MovieScreenInternal(
         launchLocal = { intent -> context.startActivity(intent) },
     )
 
+    var pickerType by remember { mutableStateOf<MediaTrackPickerType?>(null) }
+    val playbackSettings = rememberMediaDetailPlaybackSettings(
+        choices = trackChoices,
+        selection = trackSelection,
+        onOpenPicker = { pickerType = it },
+    )
+
     MediaDetailScaffold(
         uiModel = movie.toMediaDetailScaffoldUiModel(
             onPlayClick = playAction,
             downloadState = downloadState,
+            playbackSettings = playbackSettings,
             onDownloadClick = onDownloadClick,
             onMarkAsWatched = onMarkAsWatched,
             onSetFavorite = onSetFavorite,
@@ -116,11 +145,25 @@ private fun MovieScreenInternal(
             )
         },
     )
+
+    pickerType?.let { type ->
+        if (trackChoices != null) {
+            MediaTrackPickerSheet(
+                type = type,
+                choices = trackChoices,
+                selection = trackSelection,
+                onSelectAudio = onSelectAudio,
+                onSelectSubtitle = onSelectSubtitle,
+                onDismiss = { pickerType = null },
+            )
+        }
+    }
 }
 
 private fun Movie.toMediaDetailScaffoldUiModel(
     onPlayClick: () -> Unit,
     downloadState: DownloadState,
+    playbackSettings: MediaDetailPlaybackSettingsUiModel,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit,
     onSetFavorite: (Boolean) -> Unit,
@@ -156,10 +199,7 @@ private fun Movie.toMediaDetailScaffoldUiModel(
         dividerThickness = 4.dp
     ),
     synopsis = MediaDetailSynopsisUiModel(text = synopsis),
-    playbackSettings = MediaDetailPlaybackSettingsUiModel(
-        audioTrack = "ENG",
-        subtitles = "ENG"
-    ),
+    playbackSettings = playbackSettings,
     cast = if (cast.isNotEmpty()) {
         MediaDetailCastUiModel(
             members = cast,

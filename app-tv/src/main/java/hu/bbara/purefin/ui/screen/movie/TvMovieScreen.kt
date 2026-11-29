@@ -23,6 +23,14 @@ import hu.bbara.purefin.core.navigation.MovieDto
 import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.TvErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailHorizontalPadding
+import hu.bbara.purefin.ui.common.media.TvMediaTrackDialog
+import hu.bbara.purefin.core.data.AudioTrackChoice
+import hu.bbara.purefin.core.data.MediaTrackChoices
+import hu.bbara.purefin.core.data.MediaTrackSelection
+import hu.bbara.purefin.core.data.SubtitleTrackChoice
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import hu.bbara.purefin.ui.common.media.TvMediaDetailBodyBox
 import hu.bbara.purefin.ui.common.media.TvMediaDetailScaffold
 import hu.bbara.purefin.ui.common.media.tvMediaDetailBackgroundImageUrl
@@ -41,6 +49,8 @@ fun TvMovieScreen(
 
     val movieItem = viewModel.movie.collectAsStateWithLifecycle()
     val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
+    val trackChoices = viewModel.trackChoices.collectAsStateWithLifecycle()
+    val trackSelection = viewModel.trackSelection.collectAsStateWithLifecycle()
 
     if (movieItem.value != null) {
         TvMovieScreenContent(
@@ -49,6 +59,10 @@ fun TvMovieScreen(
             onPlayFromBeginning = viewModel::onPlayFromBeginning,
             onMarkAsWatched = viewModel::markAsWatched,
             onSetFavorite = viewModel::setFavorite,
+            trackChoices = trackChoices.value,
+            trackSelection = trackSelection.value,
+            onSelectAudio = viewModel::selectAudio,
+            onSelectSubtitle = viewModel::selectSubtitle,
             modifier = modifier
         )
     } else if (loadFailed.value) {
@@ -69,9 +83,16 @@ internal fun TvMovieScreenContent(
     onSetFavorite: (Boolean) -> Unit = {},
     onPlayFromBeginning: () -> Unit = {},
     onMarkAsWatched: (Boolean) -> Unit = {},
+    trackChoices: MediaTrackChoices? = null,
+    trackSelection: MediaTrackSelection = MediaTrackSelection(),
+    onSelectAudio: (AudioTrackChoice) -> Unit = {},
+    onSelectSubtitle: (SubtitleTrackChoice?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val playFocusRequester = remember { FocusRequester() }
+    var pickerType by remember { mutableStateOf<TvTrackPickerType?>(null) }
+    val defaultLabel = stringResource(R.string.tv_media_track_default)
+    val offLabel = stringResource(R.string.tv_media_subtitles_off)
 
     LaunchedEffect(movie.id) {
         withFrameNanos { }
@@ -100,6 +121,12 @@ internal fun TvMovieScreenContent(
                     onPlayFromBeginning = onPlayFromBeginning,
                     onMarkAsWatched = onMarkAsWatched,
                     playFocusRequester = playFocusRequester,
+                    audioTrack = trackSelection.audio?.title ?: defaultLabel,
+                    subtitles = if (trackChoices == null) defaultLabel else trackSelection.subtitle?.title ?: offLabel,
+                    onAudioClick = { pickerType = TvTrackPickerType.AUDIO }
+                        .takeIf { trackChoices?.audio?.isNotEmpty() == true },
+                    onSubtitlesClick = { pickerType = TvTrackPickerType.SUBTITLES }
+                        .takeIf { trackChoices?.subtitles?.isNotEmpty() == true },
                     modifier = Modifier.fillMaxWidth()
                 )
                 TvCastRow(
@@ -109,4 +136,30 @@ internal fun TvMovieScreenContent(
             }
         }
     }
+
+    if (trackChoices != null) {
+        when (pickerType) {
+            TvTrackPickerType.AUDIO -> TvMediaTrackDialog(
+                title = stringResource(R.string.tv_media_audio_title),
+                options = trackChoices.audio.map { it.title },
+                selectedIndex = trackChoices.audio.indexOf(trackSelection.audio),
+                onSelect = { index -> onSelectAudio(trackChoices.audio[index]) },
+                onDismiss = { pickerType = null }
+            )
+
+            TvTrackPickerType.SUBTITLES -> TvMediaTrackDialog(
+                title = stringResource(R.string.tv_media_subtitles_title),
+                options = listOf(offLabel) + trackChoices.subtitles.map { it.title },
+                selectedIndex = trackChoices.subtitles.indexOf(trackSelection.subtitle) + 1,
+                // Index 0 is the "Off" row, the real subtitles follow it.
+                onSelect = { index -> onSelectSubtitle(trackChoices.subtitles.getOrNull(index - 1)) },
+                onDismiss = { pickerType = null }
+            )
+
+            null -> Unit
+        }
+    }
 }
+
+private enum class TvTrackPickerType { AUDIO, SUBTITLES }
+
