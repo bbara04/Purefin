@@ -68,6 +68,33 @@ enum class SegmentSkipMode(val label: String) {
     BUTTON("Show skip button"),
 }
 
+enum class SubtitleSize(val label: String, val scale: Float) {
+    SMALL("Small", 0.75f),
+    NORMAL("Normal", 1f),
+    LARGE("Large", 1.25f),
+    EXTRA_LARGE("Extra large", 1.5f),
+}
+
+enum class SubtitleTextColor(val label: String, val argb: Int) {
+    WHITE("White", 0xFFFFFFFF.toInt()),
+    YELLOW("Yellow", 0xFFFFEB3B.toInt()),
+    GREEN("Green", 0xFF76FF03.toInt()),
+    CYAN("Cyan", 0xFF00E5FF.toInt()),
+}
+
+enum class SubtitleBackground(val label: String, val argb: Int) {
+    NONE("None", 0x00000000),
+    TRANSLUCENT_BLACK("Translucent black", 0x99000000.toInt()),
+    BLACK("Black", 0xFF000000.toInt()),
+}
+
+/** [edgeType] matches the `CaptionStyleCompat.EDGE_TYPE_*` constants. */
+enum class SubtitleEdge(val label: String, val edgeType: Int) {
+    NONE("None", 0),
+    OUTLINE("Outline", 1),
+    DROP_SHADOW("Drop shadow", 2),
+}
+
 object SettingsOptions {
 
     val autoPlayNextMedia = BooleanSetting(
@@ -135,6 +162,44 @@ object SettingsOptions {
         label = { it.label }
     )
 
+    val subtitleSize = DropdownSetting(
+        key = "subtitle_size",
+        title = "Text size",
+        defaultValue = SubtitleSize.NORMAL,
+        options = SubtitleSize.entries,
+        label = { it.label }
+    )
+
+    val subtitleTextColor = DropdownSetting(
+        key = "subtitle_text_color",
+        title = "Text color",
+        defaultValue = SubtitleTextColor.WHITE,
+        options = SubtitleTextColor.entries,
+        label = { it.label }
+    )
+
+    val subtitleBackground = DropdownSetting(
+        key = "subtitle_background",
+        title = "Background",
+        defaultValue = SubtitleBackground.BLACK,
+        options = SubtitleBackground.entries,
+        label = { it.label }
+    )
+
+    val subtitleEdge = DropdownSetting(
+        key = "subtitle_edge",
+        title = "Edge type",
+        defaultValue = SubtitleEdge.NONE,
+        options = SubtitleEdge.entries,
+        label = { it.label }
+    )
+
+    val subtitleKeepEmbeddedStyles = BooleanSetting(
+        key = "subtitle_keep_embedded_styles",
+        title = "Keep embedded subtitle styles",
+        defaultValue = true
+    )
+
     val groups = listOf(
         SettingGroup(
             title = "Playback",
@@ -143,6 +208,16 @@ object SettingsOptions {
                 skipIntroMode,
                 skipOutroMode,
                 skipRecapMode,
+            )
+        ),
+        SettingGroup(
+            title = "Subtitles",
+            options = listOf(
+                subtitleSize,
+                subtitleTextColor,
+                subtitleBackground,
+                subtitleEdge,
+                subtitleKeepEmbeddedStyles,
             )
         ),
         SettingGroup(

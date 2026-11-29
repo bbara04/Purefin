@@ -11,15 +11,20 @@ import hu.bbara.purefin.core.player.manager.PlayerManager
 import hu.bbara.purefin.core.player.manager.ProgressManager
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.PlaylistElementUiModel
+import hu.bbara.purefin.core.player.model.SubtitleStyleSettings
 import hu.bbara.purefin.core.player.model.TrackOption
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.model.Media
 import hu.bbara.purefin.model.PlayableMedia
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.InternalSerializationApi
@@ -33,6 +38,7 @@ class PlayerViewModel @Inject constructor(
     private val playerManager: PlayerManager,
     private val mediaCatalogReader: LocalMediaRepository,
     private val progressManager: ProgressManager,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
     companion object {
         private const val TAG = "PlayerViewModel"
@@ -47,6 +53,16 @@ class PlayerViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    val subtitleStyle: StateFlow<SubtitleStyleSettings> = combine(
+        settingsRepository.value(SettingsOptions.subtitleSize),
+        settingsRepository.value(SettingsOptions.subtitleTextColor),
+        settingsRepository.value(SettingsOptions.subtitleBackground),
+        settingsRepository.value(SettingsOptions.subtitleEdge),
+        settingsRepository.value(SettingsOptions.subtitleKeepEmbeddedStyles),
+    ) { size, textColor, background, edge, keepEmbeddedStyles ->
+        SubtitleStyleSettings(size, textColor, background, edge, keepEmbeddedStyles)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SubtitleStyleSettings())
 
     private val seekByCollector = SeekByCollector(viewModelScope) { deltaMs ->
         playerManager.seekBy(deltaMs)

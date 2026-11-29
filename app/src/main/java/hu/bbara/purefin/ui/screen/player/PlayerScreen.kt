@@ -49,10 +49,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import hu.bbara.purefin.R
 import hu.bbara.purefin.core.player.model.TimedMarker
+import hu.bbara.purefin.core.player.model.SubtitleStyleSettings
 import hu.bbara.purefin.core.player.viewmodel.PlayerViewModel
 import hu.bbara.purefin.model.SegmentType
 import hu.bbara.purefin.ui.common.visual.EmptyValueTimedVisibility
@@ -91,6 +93,7 @@ fun PlayerScreen(
     var hideControlsJob: Job? by remember { mutableStateOf(null) }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     var controlsVisible by remember { mutableStateOf(true) }
     var controlsHasPopupOpen by remember { mutableStateOf(false) }
 
@@ -216,11 +219,13 @@ fun PlayerScreen(
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     player = viewModel.player
                     subtitleView?.setBottomPaddingFraction(subtitleBottomPaddingFraction)
+                    subtitleView?.applyStyleSettings(subtitleStyle)
                 }
             },
             update = {
                 it.player = viewModel.player
                 it.subtitleView?.setBottomPaddingFraction(subtitleBottomPaddingFraction)
+                it.subtitleView?.applyStyleSettings(subtitleStyle)
             },
             onRelease = { playerView ->
                 playerView.player = null
@@ -513,4 +518,21 @@ private fun restoreBrightness(activity: Activity?, originalValue: Float) {
     val params = activity.window.attributes
     params.screenBrightness = originalValue
     activity.window.attributes = params
+}
+
+@OptIn(UnstableApi::class)
+private fun SubtitleView.applyStyleSettings(settings: SubtitleStyleSettings) {
+    setStyle(
+        CaptionStyleCompat(
+            settings.textColor.argb,
+            settings.background.argb,
+            android.graphics.Color.TRANSPARENT,
+            settings.edge.edgeType,
+            android.graphics.Color.BLACK,
+            null
+        )
+    )
+    setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * settings.size.scale)
+    setApplyEmbeddedStyles(settings.keepEmbeddedStyles)
+    setApplyEmbeddedFontSizes(settings.keepEmbeddedStyles)
 }
