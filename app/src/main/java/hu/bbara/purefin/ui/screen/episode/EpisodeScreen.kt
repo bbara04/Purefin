@@ -26,6 +26,16 @@ import hu.bbara.purefin.player.PlayerActivity
 import hu.bbara.purefin.ui.common.media.MediaDetailActionsUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailCastUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailPlaybackSettingsUiModel
+import hu.bbara.purefin.ui.common.media.MediaTrackPickerSheet
+import hu.bbara.purefin.ui.common.media.MediaTrackPickerType
+import hu.bbara.purefin.ui.common.media.rememberMediaDetailPlaybackSettings
+import hu.bbara.purefin.core.data.AudioTrackChoice
+import hu.bbara.purefin.core.data.MediaTrackChoices
+import hu.bbara.purefin.core.data.MediaTrackSelection
+import hu.bbara.purefin.core.data.SubtitleTrackChoice
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import hu.bbara.purefin.ui.common.media.MediaDetailPrimaryActionUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffold
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffoldUiModel
@@ -62,6 +72,8 @@ fun EpisodeScreen(
     val episode = viewModel.episode.collectAsStateWithLifecycle()
     val downloadState = viewModel.downloadState.collectAsStateWithLifecycle()
     val loadFailed = viewModel.loadFailed.collectAsStateWithLifecycle()
+    val trackChoices = viewModel.trackChoices.collectAsStateWithLifecycle()
+    val trackSelection = viewModel.trackSelection.collectAsStateWithLifecycle()
     val requestNotificationPermission = rememberNotificationPermissionGate()
 
     val context = LocalContext.current
@@ -106,6 +118,10 @@ fun EpisodeScreen(
             }
         },
         downloadState = downloadState.value,
+        trackChoices = trackChoices.value,
+        trackSelection = trackSelection.value,
+        onSelectAudio = viewModel::selectAudio,
+        onSelectSubtitle = viewModel::selectSubtitle,
         onBack = viewModel::onBack,
         onDownloadClick = onDownloadClick,
         onMarkAsWatched = viewModel::markAsWatched,
@@ -123,14 +139,26 @@ private fun EpisodeScreenInternal(
     downloadState: DownloadState,
     onBack: () -> Unit,
     onDownloadClick: () -> Unit,
+    trackChoices: MediaTrackChoices? = null,
+    trackSelection: MediaTrackSelection = MediaTrackSelection(),
+    onSelectAudio: (AudioTrackChoice) -> Unit = {},
+    onSelectSubtitle: (SubtitleTrackChoice?) -> Unit = {},
     onMarkAsWatched: (Boolean) -> Unit = {},
     onSetFavorite: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var pickerType by remember { mutableStateOf<MediaTrackPickerType?>(null) }
+    val playbackSettings = rememberMediaDetailPlaybackSettings(
+        choices = trackChoices,
+        selection = trackSelection,
+        onOpenPicker = { pickerType = it },
+    )
+
     MediaDetailScaffold(
         uiModel = episode.toMediaDetailScaffoldUiModel(
             onPlayClick = onPlayClick,
             downloadState = downloadState,
+            playbackSettings = playbackSettings,
             onDownloadClick = onDownloadClick,
             onMarkAsWatched = onMarkAsWatched,
             onSetFavorite = onSetFavorite,
@@ -144,11 +172,25 @@ private fun EpisodeScreenInternal(
             )
         },
     )
+
+    pickerType?.let { type ->
+        if (trackChoices != null) {
+            MediaTrackPickerSheet(
+                type = type,
+                choices = trackChoices,
+                selection = trackSelection,
+                onSelectAudio = onSelectAudio,
+                onSelectSubtitle = onSelectSubtitle,
+                onDismiss = { pickerType = null },
+            )
+        }
+    }
 }
 
 private fun Episode.toMediaDetailScaffoldUiModel(
     onPlayClick: () -> Unit,
     downloadState: DownloadState,
+    playbackSettings: MediaDetailPlaybackSettingsUiModel,
     onDownloadClick: () -> Unit,
     onMarkAsWatched: (Boolean) -> Unit,
     onSetFavorite: (Boolean) -> Unit,
@@ -184,10 +226,7 @@ private fun Episode.toMediaDetailScaffoldUiModel(
         )
     ),
     synopsis = MediaDetailSynopsisUiModel(text = synopsis),
-    playbackSettings = MediaDetailPlaybackSettingsUiModel(
-        audioTrack = "ENG",
-        subtitles = "ENG"
-    ),
+    playbackSettings = playbackSettings,
     cast = if (cast.isNotEmpty()) {
         MediaDetailCastUiModel(members = cast)
     } else {

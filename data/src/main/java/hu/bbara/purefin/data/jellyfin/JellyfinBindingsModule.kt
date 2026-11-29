@@ -8,6 +8,7 @@ import dagger.multibindings.IntoSet
 import hu.bbara.purefin.core.data.AuthenticationRepository
 import hu.bbara.purefin.core.data.CastMediaRepository
 import hu.bbara.purefin.core.data.DownloadMediaSourceResolver
+import hu.bbara.purefin.core.data.MediaTrackChoicesRepository
 import hu.bbara.purefin.core.data.NetworkMonitor
 import hu.bbara.purefin.core.data.PlayableMediaRepository
 import hu.bbara.purefin.core.data.PlaybackProgressReporter
@@ -38,6 +39,9 @@ abstract class JellyfinBindingsModule {
 
     @Binds
     abstract fun bindPlayableMediaRepository(impl: DefaultPlayableMediaRepository): PlayableMediaRepository
+
+    @Binds
+    abstract fun bindMediaTrackChoicesRepository(impl: JellyfinMediaTrackChoicesRepository): MediaTrackChoicesRepository
 
     @Binds
     abstract fun bindCastMediaRepository(impl: JellyfinCastMediaResolver): CastMediaRepository

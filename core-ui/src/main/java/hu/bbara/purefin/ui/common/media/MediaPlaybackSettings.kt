@@ -1,8 +1,9 @@
 package hu.bbara.purefin.ui.common.media
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,9 +19,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -33,27 +39,31 @@ fun MediaPlaybackSettings(
     foregroundColor: Color,
     audioTrack: String,
     subtitles: String,
+    onAudioClick: (() -> Unit)? = null,
+    onSubtitlesClick: (() -> Unit)? = null,
     audioIcon: ImageVector = Icons.Outlined.VolumeUp,
     subtitleIcon: ImageVector = Icons.Outlined.ClosedCaption,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth()
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         MediaSettingDropdown(
             backgroundColor = backgroundColor,
             foregroundColor = foregroundColor,
             label = "Audio Track",
             value = audioTrack,
-            icon = audioIcon
+            icon = audioIcon,
+            onClick = onAudioClick
         )
-        Spacer(modifier = Modifier.height(12.dp))
         MediaSettingDropdown(
             backgroundColor = backgroundColor,
             foregroundColor = foregroundColor,
             label = "Subtitles",
             value = subtitles,
-            icon = subtitleIcon
+            icon = subtitleIcon,
+            onClick = onSubtitlesClick
         )
     }
 }
@@ -64,8 +74,11 @@ private fun MediaSettingDropdown(
     foregroundColor: Color,
     label: String,
     value: String,
-    icon: ImageVector
+    icon: ImageVector,
+    onClick: (() -> Unit)?
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
@@ -77,8 +90,15 @@ private fun MediaSettingDropdown(
         Row(
             modifier = Modifier
                 .height(38.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .onFocusChanged { isFocused = it.isFocused }
+                .border(
+                    width = if (isFocused) 3.dp else 0.dp,
+                    color = foregroundColor,
+                    shape = shape
+                )
+                .clip(shape)
                 .background(backgroundColor)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween

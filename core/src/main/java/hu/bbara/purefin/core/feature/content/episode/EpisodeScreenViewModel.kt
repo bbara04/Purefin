@@ -8,17 +8,27 @@ import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.download.MediaDownloadController
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
+import hu.bbara.purefin.core.data.AudioTrackChoice
+import hu.bbara.purefin.core.data.MediaTrackChoices
+import hu.bbara.purefin.core.data.MediaTrackChoicesRepository
+import hu.bbara.purefin.core.data.MediaTrackSelection
+import hu.bbara.purefin.core.data.SubtitleTrackChoice
+import hu.bbara.purefin.core.data.resolveSelection
 import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
+import hu.bbara.purefin.core.player.preference.TrackPreferencesRepository
 import hu.bbara.purefin.model.Episode
+import hu.bbara.purefin.model.SubtitleTrackProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -35,6 +45,8 @@ class EpisodeScreenViewModel @Inject constructor(
     private val navigationManager: NavigationManager,
     private val mediaDownloadManager: MediaDownloadController,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
+    private val mediaTrackChoicesRepository: MediaTrackChoicesRepository,
+    private val trackPreferencesRepository: TrackPreferencesRepository,
 ): ViewModel() {
 
     private val _episode = MutableStateFlow<EpisodeDto?>(null)
@@ -63,6 +75,38 @@ class EpisodeScreenViewModel @Inject constructor(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadState.NotDownloaded)
+
+    /** Audio and subtitle tracks of the episode, or null when they cannot be loaded (e.g. offline). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val trackChoices: StateFlow<MediaTrackChoices?> = _episode
+        .flatMapLatest { episode ->
+            flow {
+                emit(null)
+                if (episode != null && !episode.offline) {
+                    emit(mediaTrackChoicesRepository.getTrackChoices(episode.id))
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // Track preferences of episodes are stored under the series id, like the player does.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val trackSelection: StateFlow<MediaTrackSelection> = combine(
+        trackChoices,
+        _episode.flatMapLatest { episode ->
+            if (episode == null) {
+                flowOf(null)
+            } else {
+                trackPreferencesRepository.getMediaPreferences(episode.seriesId.toString())
+            }
+        }
+    ) { choices, preferences ->
+        if (choices == null || preferences == null) {
+            MediaTrackSelection()
+        } else {
+            choices.resolveSelection(preferences)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MediaTrackSelection())
 
     fun onBack() {
         navigationManager.pop()
@@ -153,6 +197,24 @@ class EpisodeScreenViewModel @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    fun selectAudio(choice: AudioTrackChoice) {
+        val seriesId = _episode.value?.seriesId ?: return
+        viewModelScope.launch {
+            trackPreferencesRepository.saveAudioPreference(seriesId.toString(), choice.properties)
+        }
+    }
+
+    /** Selects [choice], or turns subtitles off when it is null. */
+    fun selectSubtitle(choice: SubtitleTrackChoice?) {
+        val seriesId = _episode.value?.seriesId ?: return
+        viewModelScope.launch {
+            trackPreferencesRepository.saveSubtitlePreference(
+                seriesId.toString(),
+                choice?.properties ?: SubtitleTrackProperties(isOff = true)
+            )
         }
     }
 
