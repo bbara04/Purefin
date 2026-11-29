@@ -359,6 +359,7 @@ private fun MediaDetailActions(
             onClick = uiModel.primaryAction.onClick,
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier
+                .weight(1f, fill = false)
                 .sizeIn(maxWidth = 200.dp)
                 .height(48.dp)
                 .optionalTestTag(uiModel.primaryAction.testTag)

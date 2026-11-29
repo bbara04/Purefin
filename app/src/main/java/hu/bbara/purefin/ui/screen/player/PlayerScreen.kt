@@ -333,7 +333,6 @@ fun PlayerScreen(
                     onNext = { viewModel.next() },
                     onPrevious = { viewModel.previous() },
                     onSelectTrack = { viewModel.selectTrack(it) },
-                    onSelectSpeed = { viewModel.setPlaybackSpeed(it) },
                     onOpenQueue = { showQueuePanel = true }
                 )
             }

@@ -113,8 +113,6 @@
     <string name="player_quality">Quality</string>
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Subtitles</string>
-    <string name="player_playback_speed">Playback speed</string>
-    <string name="player_speed_normal">Normal</string>
     <string name="player_close_sheet">Close %1$s</string>
     <string name="player_up_next">Up Next</string>
     <string name="search_overlay_placeholder">Search movies and shows</string>

@@ -23,7 +23,6 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -131,41 +130,6 @@ fun SubtitlesSelectionButton(
         modifier = modifier.testTag(PlayerSubtitlesButtonTag)
     )
 }
-
-private val PlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
-
-@Composable
-fun SpeedSelectionButton(
-    selectedSpeed: Float,
-    onSelect: (Float) -> Unit,
-    overlayController: PersistentOverlayController,
-    modifier: Modifier = Modifier
-) {
-    val normalSpeedLabel = stringResource(R.string.player_speed_normal)
-    PurefinIconButton(
-        pressShapes = true,
-        icon = Icons.Outlined.Speed,
-        contentDescription = stringResource(R.string.player_playback_speed),
-        onClick = {
-            overlayController.show {
-                SelectionPanel(
-                    title = stringResource(R.string.player_playback_speed),
-                    labels = PlaybackSpeeds.map { formatPlaybackSpeed(it, normalSpeedLabel) },
-                    selectedIndex = PlaybackSpeeds.indexOf(selectedSpeed),
-                    onClose = { overlayController.hide() },
-                    onSelect = { index ->
-                        onSelect(PlaybackSpeeds[index])
-                        overlayController.hide()
-                    }
-                )
-            }
-        },
-        modifier = modifier.testTag(PlayerSpeedButtonTag)
-    )
-}
-
-private fun formatPlaybackSpeed(speed: Float, normalSpeedLabel: String): String =
-    if (speed == 1f) normalSpeedLabel else "${speed.toString().removeSuffix(".0")}x"
 
 @Composable
 private fun TrackSelectionPanel(
@@ -286,7 +250,6 @@ private fun SelectionPanel(
 internal const val PlayerQualityButtonTag = "player_quality_button"
 internal const val PlayerAudioButtonTag = "player_audio_button"
 internal const val PlayerSubtitlesButtonTag = "player_subtitles_button"
-internal const val PlayerSpeedButtonTag = "player_speed_button"
 internal const val PlayerTrackPanelTag = "player_track_panel"
 internal const val PlayerTrackSelectedItemTag = "player_track_selected_item"
 internal const val PlayerTrackFirstItemTag = "player_track_first_item"
