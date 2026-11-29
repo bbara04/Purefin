@@ -2,6 +2,7 @@ package hu.bbara.purefin.core.player.manager
 
 import dagger.hilt.android.scopes.ViewModelScoped
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
+import hu.bbara.purefin.core.data.NetworkMonitor
 import hu.bbara.purefin.core.data.PlaybackProgressReporter
 import hu.bbara.purefin.core.data.PlaybackReportContext
 import hu.bbara.purefin.core.download.MediaDownloadController
@@ -17,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -30,6 +32,7 @@ class ProgressManager @Inject constructor(
     private val mediaMetadataUpdater: MediaMetadataUpdater,
     private val pendingPlaybackProgressRepository: PendingPlaybackProgressRepository,
     private val mediaDownloadController: MediaDownloadController,
+    private val networkMonitor: NetworkMonitor,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
@@ -118,6 +121,11 @@ class ProgressManager @Inject constructor(
                 if (reportContext == null) {
                     return@launch
                 }
+                if (!networkMonitor.isOnline.first()) {
+                    // Skip the network call so every report does not wait for a timeout; the start report has nothing worth queueing.
+                    if (!isStart) savePendingProgress(itemId, ticks, runtimeTicks)
+                    return@launch
+                }
                 when {
                     isStart -> playbackProgressReporter.reportPlaybackStart(itemId, ticks, reportContext)
                     isStop -> {
@@ -171,6 +179,10 @@ class ProgressManager @Inject constructor(
                 try {
                     reportContext?.let {
                         try {
+                            if (!networkMonitor.isOnline.first()) {
+                                savePendingProgress(itemId, ticks, durMs * 10_000)
+                                return@let
+                            }
                             playbackProgressReporter.reportPlaybackStopped(itemId, ticks, it)
                             syncSmartDownloads(itemId)
                         } catch (e: CancellationException) {
