@@ -71,6 +71,7 @@ import hu.bbara.purefin.model.SegmentType
 import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.visual.ValueChangeTimedVisibility
 import hu.bbara.purefin.ui.screen.player.components.PlayerSeekBarTrack
+import hu.bbara.purefin.ui.screen.player.components.PlaybackStatsOverlay
 import hu.bbara.purefin.ui.screen.player.components.TvIconButton
 import hu.bbara.purefin.ui.screen.player.components.TvNextEpisodeOverlay
 import hu.bbara.purefin.ui.screen.player.components.TvPlayerControlsOverlay
@@ -364,8 +365,21 @@ fun TvPlayerScreen(
                 },
                 qualityButtonEnabled = uiState.qualityTracks.isNotEmpty(),
                 audioButtonEnabled = uiState.audioTracks.isNotEmpty(),
-                subtitlesButtonEnabled = uiState.textTracks.isNotEmpty()
+                subtitlesButtonEnabled = uiState.textTracks.isNotEmpty(),
+                onToggleStats = { viewModel.toggleStats() }
             )
+        }
+
+        val playbackStats by viewModel.playbackStats.collectAsStateWithLifecycle()
+        if (uiState.showStats) {
+            playbackStats?.let { stats ->
+                PlaybackStatsOverlay(
+                    stats = stats,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 24.dp, top = 88.dp)
+                )
+            }
         }
 
         AnimatedVisibility(

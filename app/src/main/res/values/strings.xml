@@ -108,6 +108,7 @@
     <string name="player_skip_recap">Skip recap</string>
     <string name="player_skip_preview">Skip preview</string>
     <string name="player_skip">Skip</string>
+    <string name="player_stats">Playback stats</string>
     <string name="player_live">LIVE</string>
     <string name="player_catch_up">Catch up</string>
     <string name="player_queue_up_next">Up next</string>

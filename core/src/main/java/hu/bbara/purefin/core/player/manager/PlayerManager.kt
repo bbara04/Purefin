@@ -2,6 +2,7 @@ package hu.bbara.purefin.core.player.manager
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -15,6 +16,7 @@ import hu.bbara.purefin.core.data.PlaybackMethod
 import hu.bbara.purefin.core.data.PlaybackReportContext
 import hu.bbara.purefin.core.player.model.MetadataState
 import hu.bbara.purefin.core.player.model.PlaybackProgressSnapshot
+import hu.bbara.purefin.core.player.model.PlaybackStats
 import hu.bbara.purefin.core.player.model.PlaybackStateSnapshot
 import hu.bbara.purefin.core.player.model.SegmentStatus
 import hu.bbara.purefin.core.player.model.TrackOption
@@ -107,6 +109,8 @@ class PlayerManager @Inject constructor(
     val metadata: StateFlow<MetadataState> = _metadata.asStateFlow()
     private val _tracks = MutableStateFlow(TrackSelectionState())
     val tracks: StateFlow<TrackSelectionState> = _tracks.asStateFlow()
+    private val _playbackStats = MutableStateFlow<PlaybackStats?>(null)
+    val playbackStats: StateFlow<PlaybackStats?> = _playbackStats.asStateFlow()
     private val _activeSkippableSegment = MutableStateFlow<MediaSegment?>(null)
 
     val activeSkippableSegment: StateFlow<MediaSegment?> = _activeSkippableSegment.asStateFlow()
@@ -531,6 +535,44 @@ class PlayerManager @Inject constructor(
             playbackReportContext = playbackReportContext,
         )
         _tracks.value = trackMapper.map(player.currentTracks)
+        refreshPlaybackStats()
+    }
+
+    /** Adaptive format switches do not raise player events, so the UI polls this while the stats are visible. */
+    fun refreshPlaybackStats() {
+        val currentMediaItem = player.currentMediaItem ?: run {
+            _playbackStats.value = null
+            return
+        }
+        val playMethod = currentMediaItem.playbackReportContext()?.playMethod
+        val transcodeReasons = if (playMethod == PlaybackMethod.TRANSCODE) {
+            currentMediaItem.localConfiguration?.uri
+                ?.getQueryParameter("TranscodeReasons")
+                ?.split(',')
+                ?.filter { it.isNotBlank() }
+                ?.map { it.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ") }
+                .orEmpty()
+        } else {
+            emptyList()
+        }
+        val video = exoPlayer.videoFormat
+        val audio = exoPlayer.audioFormat
+        _playbackStats.value = PlaybackStats(
+            playMethod = playMethod,
+            transcodeReasons = transcodeReasons,
+            videoCodec = video?.codecLabel(),
+            videoWidth = video?.width?.takeIf { it != Format.NO_VALUE },
+            videoHeight = video?.height?.takeIf { it != Format.NO_VALUE },
+            videoFrameRate = video?.frameRate?.takeIf { it != Format.NO_VALUE.toFloat() },
+            videoBitrate = video?.bitrate?.takeIf { it != Format.NO_VALUE },
+            audioCodec = audio?.codecLabel(),
+            audioChannels = audio?.channelCount?.takeIf { it != Format.NO_VALUE },
+            audioBitrate = audio?.bitrate?.takeIf { it != Format.NO_VALUE },
+        )
+    }
+
+    private fun Format.codecLabel(): String? {
+        return (sampleMimeType?.substringAfter('/') ?: codecs)?.uppercase()
     }
 
     private fun clampSeekPosition(positionMs: Long): Long {

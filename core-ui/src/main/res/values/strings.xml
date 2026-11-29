@@ -3,4 +3,12 @@
     <string name="password_show">Show password</string>
     <string name="password_hide">Hide password</string>
     <string name="login_http_warning">Unencrypted connection. Your password and data are sent in plain text.</string>
+    <string name="stats_unknown">n/a</string>
+    <string name="stats_method">Method: %1$s</string>
+    <string name="stats_method_direct_play">Direct play</string>
+    <string name="stats_method_direct_stream">Direct stream</string>
+    <string name="stats_method_transcode">Transcode</string>
+    <string name="stats_reasons">Reasons: %1$s</string>
+    <string name="stats_video">Video: %1$s %2$s %3$s %4$s</string>
+    <string name="stats_audio">Audio: %1$s %2$s %3$s</string>
 </resources>

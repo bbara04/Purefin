@@ -35,6 +35,7 @@
     <string name="tv_library_error_message">This library is empty or could not be loaded.</string>
     <string name="tv_player_skip_segment_description">Skip segment</string>
     <string name="tv_player_skip">Skip</string>
+    <string name="tv_player_stats_description">Playback stats</string>
     <string name="tv_player_skip_intro">Skip intro</string>
     <string name="tv_player_skip_credits">Skip credits</string>
     <string name="tv_player_skip_recap">Skip recap</string>

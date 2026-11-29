@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.SkipNext
@@ -76,6 +77,7 @@ internal fun TvPlayerControlsOverlay(
     qualityButtonEnabled: Boolean,
     audioButtonEnabled: Boolean,
     subtitlesButtonEnabled: Boolean,
+    onToggleStats: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -121,6 +123,7 @@ internal fun TvPlayerControlsOverlay(
             qualityButtonEnabled = qualityButtonEnabled,
             audioButtonEnabled = audioButtonEnabled,
             subtitlesButtonEnabled = subtitlesButtonEnabled,
+            onToggleStats = onToggleStats,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -183,6 +186,7 @@ private fun TvPlayerBottomSection(
     qualityButtonEnabled: Boolean,
     audioButtonEnabled: Boolean,
     subtitlesButtonEnabled: Boolean,
+    onToggleStats: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val playlistFocusRequester = remember { FocusRequester() }
@@ -287,6 +291,12 @@ private fun TvPlayerBottomSection(
                     modifier = expandPlaylistModifier
                         .focusRequester(subtitlesButtonFocusRequester)
                         .testTag(TvPlayerSubtitlesButtonTag)
+                )
+                TvIconButton(
+                    icon = Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.tv_player_stats_description),
+                    onClick = onToggleStats,
+                    modifier = expandPlaylistModifier
                 )
             }
             if (uiState.activeSkippableSegmentEndMs != null) {

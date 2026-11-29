@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Forward30
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlaylistPlay
@@ -63,6 +63,7 @@ fun PlayerControlsOverlay(
     onPrevious: () -> Unit,
     onSelectTrack: (TrackOption) -> Unit,
     onOpenQueue: () -> Unit,
+    onToggleStats: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
 
@@ -90,7 +91,7 @@ fun PlayerControlsOverlay(
                 title = uiState.title ?: stringResource(R.string.player_title_fallback),
                 subtitle = uiState.subtitle,
                 onBack = onBack,
-                onMore = { },
+                onToggleStats = onToggleStats,
                 onOpenQueue = onOpenQueue,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
@@ -117,7 +118,7 @@ private fun TopBar(
     title: String,
     subtitle: String?,
     onBack: () -> Unit,
-    onMore: () -> Unit,
+    onToggleStats: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -150,7 +151,7 @@ private fun TopBar(
                 onClick = onOpenQueue
             )
             CastButton()
-            GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = onMore, pressShapes = true)
+            GhostIconButton(icon = Icons.Outlined.Info, contentDescription = stringResource(R.string.player_stats), onClick = onToggleStats, pressShapes = true)
         }
     }
 }

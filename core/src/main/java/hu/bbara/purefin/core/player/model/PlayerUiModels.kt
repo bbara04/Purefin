@@ -15,6 +15,7 @@ data class PlayerUiState(
     val activeSkippableSegmentEndMs: Long? = null,
     val activeSkippableSegmentType: SegmentType? = null,
     val error: String? = null,
+    val showStats: Boolean = false,
     val playbackSpeed: Float = 1f,
     val chapters: List<TimedMarker> = emptyList(),
     val ads: List<TimedMarker> = emptyList(),

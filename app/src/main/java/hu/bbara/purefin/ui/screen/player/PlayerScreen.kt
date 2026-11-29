@@ -56,6 +56,7 @@ import hu.bbara.purefin.R
 import hu.bbara.purefin.core.player.model.TimedMarker
 import hu.bbara.purefin.core.player.model.SubtitleStyleSettings
 import hu.bbara.purefin.core.player.viewmodel.PlayerViewModel
+import hu.bbara.purefin.ui.screen.player.components.PlaybackStatsOverlay
 import hu.bbara.purefin.model.SegmentType
 import hu.bbara.purefin.ui.common.visual.EmptyValueTimedVisibility
 import hu.bbara.purefin.ui.common.visual.ValueChangeTimedVisibility
@@ -235,6 +236,19 @@ fun PlayerScreen(
                 .align(Alignment.Center)
         )
 
+        val playbackStats by viewModel.playbackStats.collectAsStateWithLifecycle()
+        if (uiState.showStats && !isInPictureInPictureMode) {
+            playbackStats?.let { stats ->
+                PlaybackStatsOverlay(
+                    stats = stats,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = 16.dp, top = 72.dp)
+                )
+            }
+        }
+
         // Only the video is shown in the picture-in-picture window.
         if (!isInPictureInPictureMode) {
             PlayerGesturesLayer(
@@ -341,7 +355,8 @@ fun PlayerScreen(
                     onNext = { viewModel.next() },
                     onPrevious = { viewModel.previous() },
                     onSelectTrack = { viewModel.selectTrack(it) },
-                    onOpenQueue = { showQueuePanel = true }
+                    onOpenQueue = { showQueuePanel = true },
+                    onToggleStats = { viewModel.toggleStats() }
                 )
             }
 

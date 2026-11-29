@@ -9,6 +9,7 @@ import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.core.player.manager.PlayerManager
 import hu.bbara.purefin.core.player.manager.ProgressManager
+import hu.bbara.purefin.core.player.model.PlaybackStats
 import hu.bbara.purefin.core.player.model.PlayerUiState
 import hu.bbara.purefin.core.player.model.PlaylistElementUiModel
 import hu.bbara.purefin.core.player.model.SubtitleStyleSettings
@@ -18,6 +19,7 @@ import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.model.Media
 import hu.bbara.purefin.model.PlayableMedia
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +44,7 @@ class PlayerViewModel @Inject constructor(
 ) : ViewModel() {
     companion object {
         private const val TAG = "PlayerViewModel"
+        private const val STATS_POLL_INTERVAL_MS = 1_000L
     }
 
     val player get() = playerManager.player
@@ -67,6 +70,8 @@ class PlayerViewModel @Inject constructor(
     private val seekByCollector = SeekByCollector(viewModelScope) { deltaMs ->
         playerManager.seekBy(deltaMs)
     }
+    val playbackStats: StateFlow<PlaybackStats?> = playerManager.playbackStats
+    private var statsPollJob: Job? = null
     private var autoHideJob: Job? = null
     private var dataErrorMessage: String? = null
 
@@ -210,6 +215,22 @@ class PlayerViewModel @Inject constructor(
                     mediaCatalogReader.loadEpisode(id)
                 }
             }
+        }
+    }
+
+    fun toggleStats() {
+        val show = !_uiState.value.showStats
+        _uiState.update { it.copy(showStats = show) }
+        statsPollJob?.cancel()
+        statsPollJob = if (show) {
+            viewModelScope.launch {
+                while (true) {
+                    playerManager.refreshPlaybackStats()
+                    delay(STATS_POLL_INTERVAL_MS)
+                }
+            }
+        } else {
+            null
         }
     }
 
