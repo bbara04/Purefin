@@ -13,7 +13,8 @@ import androidx.compose.ui.graphics.Color
 fun VoidSettingItem(
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    supportingText: String? = null
 ) {
     ListItem(
         headlineContent = {
@@ -22,6 +23,7 @@ fun VoidSettingItem(
                 style = MaterialTheme.typography.bodyLarge
             )
         },
+        supportingContent = supportingText?.let { { Text(text = it) } },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(onClick = onClick)
     )

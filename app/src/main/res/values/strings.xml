@@ -199,4 +199,9 @@
     <string name="cast_disconnect">Disconnect</string>
     <string name="cast_volume_down">Volume down</string>
     <string name="cast_volume_up">Volume up</string>
+    <string name="settings_quick_connect_title">Quick Connect</string>
+    <string name="settings_quick_connect_summary">Authorize another device with its code</string>
+    <string name="settings_quick_connect_code_label">Code</string>
+    <string name="settings_quick_connect_authorize">Authorize</string>
+    <string name="settings_quick_connect_success">Device connected</string>
 </resources>

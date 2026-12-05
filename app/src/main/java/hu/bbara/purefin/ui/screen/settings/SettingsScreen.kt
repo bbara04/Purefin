@@ -23,7 +23,10 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -48,6 +51,7 @@ import hu.bbara.purefin.ui.screen.settings.components.RangeSettingItem
 import hu.bbara.purefin.ui.screen.settings.components.ReadOnlySettingItem
 import hu.bbara.purefin.ui.screen.settings.components.StringSettingItem
 import hu.bbara.purefin.ui.screen.settings.components.VoidSettingItem
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +62,9 @@ fun SettingsScreen(
     val settingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val topBarScrollBehavior = rememberDefaultTopBarScrollBehavior()
+    val scope = rememberCoroutineScope()
+    var showQuickConnectDialog by remember { mutableStateOf(false) }
+    val quickConnectSuccessMessage = stringResource(R.string.settings_quick_connect_success)
 
     LaunchedEffect(viewModel) {
         viewModel.snackbarMessages.collect { message ->
@@ -85,6 +92,23 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            item(key = "quick-connect") {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    VoidSettingItem(
+                        title = stringResource(R.string.settings_quick_connect_title),
+                        supportingText = stringResource(R.string.settings_quick_connect_summary),
+                        onClick = { showQuickConnectDialog = true }
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             settingGroups.forEachIndexed { groupIndex, group ->
                 group.title?.let { title ->
                     item(key = "${groupIndex}-title") {
@@ -130,6 +154,16 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showQuickConnectDialog) {
+        QuickConnectAuthorizeDialog(
+            onDismiss = { showQuickConnectDialog = false },
+            onAuthorized = {
+                showQuickConnectDialog = false
+                scope.launch { snackbarHostState.showSnackbar(quickConnectSuccessMessage) }
+            }
+        )
     }
 }
 

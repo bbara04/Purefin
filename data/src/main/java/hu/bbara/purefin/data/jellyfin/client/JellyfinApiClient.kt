@@ -165,6 +165,15 @@ class JellyfinApiClient @Inject constructor(
         }
     }
 
+    suspend fun authorizeQuickConnect(code: String): Boolean = withContext(Dispatchers.IO) {
+        logRequest("authorizeQuickConnect") {
+            if (!ensureConfigured()) {
+                return@logRequest false
+            }
+            api.quickConnectApi.authorizeQuickConnect(code = code.trim()).content
+        }
+    }
+
     suspend fun initiateQuickConnect(url: String): QuickConnectSession? = withContext(Dispatchers.IO) {
         logRequest("initiateQuickConnect") {
             val trimmedUrl = url.trim()

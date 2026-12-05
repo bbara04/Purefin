@@ -42,6 +42,11 @@ class JellyfinAuthenticationRepository @Inject constructor(
             .onFailure { Timber.tag(TAG).e(it, "Quick Connect state check failed") }
             .getOrNull()
 
+    override suspend fun authorizeQuickConnect(code: String): Boolean =
+        runCatching { jellyfinApiClient.authorizeQuickConnect(code) }
+            .onFailure { Timber.tag(TAG).e(it, "Quick Connect authorization failed") }
+            .getOrDefault(false)
+
     override suspend fun login(url: String, username: String, password: String): Boolean {
         return try {
             val authResult = jellyfinApiClient.authenticate(url = url, username = username, password = password)
