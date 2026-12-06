@@ -39,6 +39,7 @@ data class VoidSetting(
     override val key: String,
     override val title: String,
     override val defaultValue: Unit = Unit,
+    val successMessage: String? = null,
     val onClick: suspend () -> Unit = {}
 ) : SettingOption<Unit>
 

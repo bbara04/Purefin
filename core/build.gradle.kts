@@ -44,5 +44,6 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.okhttp)
     implementation(libs.timber)
+    implementation(libs.coil.compose)
     testImplementation(libs.junit)
 }

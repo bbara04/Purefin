@@ -88,6 +88,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 option.onClick()
+                option.successMessage?.let { _snackbarMessages.emit(it) }
             } catch (e: Exception) {
                 _snackbarMessages.emit(e.message ?: "Setting action failed")
             }
