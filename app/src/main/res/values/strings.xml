@@ -204,4 +204,36 @@
     <string name="settings_quick_connect_code_label">Code</string>
     <string name="settings_quick_connect_authorize">Authorize</string>
     <string name="settings_quick_connect_success">Device connected</string>
+    <string name="seerr_title">Seerr</string>
+    <string name="seerr_settings_summary">Request movies and shows that are missing from your library</string>
+    <string name="seerr_connected_to">Connected to %1$s</string>
+    <string name="seerr_server_address_label">Server address</string>
+    <string name="seerr_server_address_placeholder">https://seerr.example.com</string>
+    <string name="seerr_sign_in_hint">You are signed in with your Jellyfin account through Quick Connect.</string>
+    <string name="seerr_connect">Connect</string>
+    <string name="seerr_disconnect">Disconnect</string>
+    <string name="seerr_close">Close</string>
+    <string name="seerr_connected_message">Connected to Seerr</string>
+    <string name="seerr_disconnected_message">Disconnected from Seerr</string>
+    <string name="seerr_section_title">Not in your library</string>
+    <string name="seerr_search_error_title">Couldn\'t search Seerr</string>
+    <string name="seerr_type_movie">Movie</string>
+    <string name="seerr_type_series">Series</string>
+    <string name="seerr_subtitle">%1$s · %2$s</string>
+    <string name="seerr_status_requested">Requested</string>
+    <string name="seerr_status_partially_available">Partly available</string>
+    <string name="seerr_status_available">Available</string>
+    <string name="seerr_all_seasons">All seasons</string>
+    <string name="seerr_request">Request</string>
+    <plurals name="seerr_request_seasons">
+        <item quantity="one">Request %1$d season</item>
+        <item quantity="other">Request %1$d seasons</item>
+    </plurals>
+    <string name="seerr_request_success">%1$s requested</string>
+    <string name="seerr_error_network">Could not reach the Seerr server.</string>
+    <string name="seerr_error_not_seerr">No Seerr server found at this address.</string>
+    <string name="seerr_error_sign_in_failed">Seerr sign-in failed. Quick Connect must be enabled on the Jellyfin server, and Seerr must allow your account.</string>
+    <string name="seerr_error_not_allowed">You are not allowed to request this, or your request quota is used up.</string>
+    <string name="seerr_error_already_requested">This was already requested.</string>
+    <string name="seerr_error_unknown">Something went wrong. Try again.</string>
 </resources>

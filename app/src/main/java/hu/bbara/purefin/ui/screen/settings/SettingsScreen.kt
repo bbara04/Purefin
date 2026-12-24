@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.bbara.purefin.R
+import hu.bbara.purefin.core.feature.settings.SeerrConnectViewModel
 import hu.bbara.purefin.core.feature.settings.SettingsViewModel
 import hu.bbara.purefin.core.settings.BooleanSetting
 import hu.bbara.purefin.core.settings.DropdownSetting
@@ -57,7 +58,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    seerrViewModel: SeerrConnectViewModel = hiltViewModel()
 ) {
     val settingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -65,6 +67,10 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var showQuickConnectDialog by remember { mutableStateOf(false) }
     val quickConnectSuccessMessage = stringResource(R.string.settings_quick_connect_success)
+    var showSeerrDialog by remember { mutableStateOf(false) }
+    val seerrServerUrl by seerrViewModel.connectedServerUrl.collectAsStateWithLifecycle()
+    val seerrConnectedMessage = stringResource(R.string.seerr_connected_message)
+    val seerrDisconnectedMessage = stringResource(R.string.seerr_disconnected_message)
 
     LaunchedEffect(viewModel) {
         viewModel.snackbarMessages.collect { message ->
@@ -104,6 +110,13 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_quick_connect_title),
                         supportingText = stringResource(R.string.settings_quick_connect_summary),
                         onClick = { showQuickConnectDialog = true }
+                    )
+                    VoidSettingItem(
+                        title = stringResource(R.string.seerr_title),
+                        supportingText = seerrServerUrl
+                            ?.let { stringResource(R.string.seerr_connected_to, it) }
+                            ?: stringResource(R.string.seerr_settings_summary),
+                        onClick = { showSeerrDialog = true }
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -163,6 +176,21 @@ fun SettingsScreen(
                 showQuickConnectDialog = false
                 scope.launch { snackbarHostState.showSnackbar(quickConnectSuccessMessage) }
             }
+        )
+    }
+
+    if (showSeerrDialog) {
+        SeerrConnectDialog(
+            onDismiss = { showSeerrDialog = false },
+            onConnected = {
+                showSeerrDialog = false
+                scope.launch { snackbarHostState.showSnackbar(seerrConnectedMessage) }
+            },
+            onDisconnected = {
+                showSeerrDialog = false
+                scope.launch { snackbarHostState.showSnackbar(seerrDisconnectedMessage) }
+            },
+            viewModel = seerrViewModel
         )
     }
 }

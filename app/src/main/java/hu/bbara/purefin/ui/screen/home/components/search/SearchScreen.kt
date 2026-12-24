@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,12 +30,16 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -53,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,13 +70,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.bbara.purefin.R
+import hu.bbara.purefin.core.data.SeerrMedia
 import hu.bbara.purefin.core.feature.search.SearchResult
 import hu.bbara.purefin.core.feature.search.SearchViewModel
+import hu.bbara.purefin.core.feature.search.SeerrSearchState
+import hu.bbara.purefin.core.feature.search.SeerrSearchViewModel
 import hu.bbara.purefin.model.Genre
 import hu.bbara.purefin.model.MediaKind
 import hu.bbara.purefin.navigation.HOME_SEARCH_SHARED_BOUNDS_KEY
 import hu.bbara.purefin.navigation.LocalNavSharedAnimatedVisibilityScope
 import hu.bbara.purefin.navigation.LocalSharedTransitionScope
+import hu.bbara.purefin.ui.common.seerr.seerrErrorMessage
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBarIconButton
 import hu.bbara.purefin.ui.screen.home.components.rememberDefaultTopBarScrollBehavior
@@ -81,7 +91,8 @@ import java.util.UUID
 @Composable
 fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    seerrViewModel: SeerrSearchViewModel = hiltViewModel()
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalNavSharedAnimatedVisibilityScope.current
@@ -89,6 +100,17 @@ fun SearchScreen(
     val genres by viewModel.genres.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var selectedGenreNames by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val seerrState by seerrViewModel.results.collectAsStateWithLifecycle()
+    val seerrRequestState by seerrViewModel.requestState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(seerrViewModel) {
+        seerrViewModel.snackbarMessages.collect { title ->
+            snackbarHostState.showSnackbar(context.getString(R.string.seerr_request_success, title))
+        }
+    }
+
     val sharedBoundsModifier = if (
         sharedTransitionScope != null &&
         animatedVisibilityScope != null
@@ -116,8 +138,12 @@ fun SearchScreen(
         onQueryChange = {
             query = it
             viewModel.search(it)
+            seerrViewModel.search(it)
         },
-        onSearch = { viewModel.search(query) },
+        onSearch = {
+            viewModel.search(query)
+            seerrViewModel.search(query)
+        },
         onResultClick = viewModel::onSearchResultSelected,
         onGenreSelected = { genre ->
             selectedGenreNames = if (genre.name in selectedGenreNames) {
@@ -132,7 +158,19 @@ fun SearchScreen(
             viewModel.setSelectedGenres(selectedGenreNames)
         },
         onBack = viewModel::onBack,
-        modifier = modifier.then(sharedBoundsModifier)
+        modifier = modifier.then(sharedBoundsModifier),
+        seerrState = seerrState,
+        onSeerrResultClick = seerrViewModel::select,
+        onSeerrRetry = seerrViewModel::retry,
+        snackbarHostState = snackbarHostState
+    )
+
+    SeerrRequestSheet(
+        state = seerrRequestState,
+        onDismiss = seerrViewModel::dismiss,
+        onToggleSeason = seerrViewModel::toggleSeason,
+        onToggleAllSeasons = seerrViewModel::toggleAllSeasons,
+        onRequest = seerrViewModel::request
     )
 }
 
@@ -149,7 +187,11 @@ private fun SearchScreenContent(
     onGenreSelected: (Genre) -> Unit,
     onClearGenres: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    seerrState: SeerrSearchState = SeerrSearchState(),
+    onSeerrResultClick: (SeerrMedia) -> Unit = {},
+    onSeerrRetry: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val scheme = MaterialTheme.colorScheme
     val topBarScrollBehavior = rememberDefaultTopBarScrollBehavior()
@@ -159,6 +201,7 @@ private fun SearchScreenContent(
             onBack = onBack,
             scrollBehavior = topBarScrollBehavior
         ) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
             .fillMaxSize()
             .testTag(SearchScreenTag)
@@ -197,12 +240,30 @@ private fun SearchScreenContent(
                     )
                 }
             } else {
-                SectionTitle(text = stringResource(R.string.search_results))
-                Spacer(modifier = Modifier.height(16.dp))
-                SearchResults(
-                    searchResults = searchResults,
-                    onResultClick = onResultClick
-                )
+                val showSeerr = seerrState.isConnected && selectedGenreNames.isEmpty()
+                val hasSeerrContent = showSeerr &&
+                    (seerrState.isLoading || seerrState.results.isNotEmpty())
+                val showLibraryResults = searchResults.isNotEmpty() || !hasSeerrContent
+                if (showLibraryResults) {
+                    SectionTitle(text = stringResource(R.string.search_results))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    SearchResults(
+                        searchResults = searchResults,
+                        onResultClick = onResultClick
+                    )
+                }
+                if (hasSeerrContent || (showSeerr && seerrState.error != null)) {
+                    if (showLibraryResults) {
+                        Spacer(modifier = Modifier.height(30.dp))
+                    }
+                    SectionTitle(text = stringResource(R.string.seerr_section_title))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    SeerrResults(
+                        state = seerrState,
+                        onResultClick = onSeerrResultClick,
+                        onRetry = onSeerrRetry
+                    )
+                }
             }
         }
     }
@@ -226,6 +287,57 @@ private fun SearchResults(
             onResultClick = onResultClick,
             modifier = modifier
         )
+    }
+}
+
+@Composable
+private fun SeerrResults(
+    state: SeerrSearchState,
+    onResultClick: (SeerrMedia) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val error = state.error
+    when {
+        state.isLoading -> CircularProgressIndicator(
+            modifier = modifier
+                .fillMaxWidth()
+                .wrapContentWidth()
+        )
+
+        error != null -> SearchMessage(
+            title = stringResource(R.string.seerr_search_error_title),
+            body = seerrErrorMessage(error),
+            modifier = modifier,
+            action = {
+                Button(onClick = onRetry) {
+                    Text(text = stringResource(R.string.common_retry))
+                }
+            }
+        )
+
+        else -> Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = modifier.fillMaxWidth()
+        ) {
+            state.results.chunked(2).forEach { rowItems ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    rowItems.forEach { item ->
+                        SeerrResultCard(
+                            item = item,
+                            onClick = { onResultClick(item) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (rowItems.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     }
 }
 

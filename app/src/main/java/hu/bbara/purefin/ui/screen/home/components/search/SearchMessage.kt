@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 internal fun SearchMessage(
     title: String,
     body: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    action: @Composable (() -> Unit)? = null
 ) {
     Box(
         modifier = modifier
@@ -48,6 +49,7 @@ internal fun SearchMessage(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    action?.invoke()
                 }
             }
         }
