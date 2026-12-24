@@ -184,7 +184,8 @@ private fun NavigationDrawerScope.TvNavigationDrawerRail(
                 leadingContent = {
                     Icon(
                         imageVector = destination.icon,
-                        contentDescription = destination.label
+                        // The label is only visible while the drawer is open.
+                        contentDescription = if (expanded) null else destination.label
                     )
                 }
             ) {

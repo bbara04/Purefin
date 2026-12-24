@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.bbara.purefin.core.Offline
 import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
+import hu.bbara.purefin.core.data.NextEpisodeResolver
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.download.MediaDownloadController
 import hu.bbara.purefin.core.navigation.EpisodeDto
@@ -16,6 +17,8 @@ import hu.bbara.purefin.core.settings.SettingsOptions
 import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Series
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -24,14 +27,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
 import timber.log.Timber
-import javax.inject.Inject
 
 @HiltViewModel
 class SeriesViewModel @Inject constructor(
@@ -41,6 +46,7 @@ class SeriesViewModel @Inject constructor(
     private val mediaDownloadManager: MediaDownloadController,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
     settingsRepository: SettingsRepository,
+    private val nextEpisodeResolver: NextEpisodeResolver,
 ) : ViewModel() {
 
     private val _series = MutableStateFlow<SeriesDto?>(null)
@@ -75,11 +81,32 @@ class SeriesViewModel @Inject constructor(
             SettingsOptions.smartDownloadDefaultCount.defaultValue
         )
 
+    private val nextEpisodeRequests = MutableStateFlow(0)
+
+    /** The episode "Play" starts, or null while unresolved (and for offline series). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val nextEpisode: StateFlow<Episode?> = combine(
+        _series,
+        series.map { it?.unwatchedEpisodeCount }.distinctUntilChanged(),
+        nextEpisodeRequests,
+    ) { series, _, _ -> series }
+        .mapLatest { series ->
+            if (series == null || series.offline) null else nextEpisodeResolver.resolve(series.id)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun resolveNextEpisode() {
+        nextEpisodeRequests.update { it + 1 }
+    }
+
     private val _smartDownloadEstimate = MutableStateFlow<Long?>(null)
     val smartDownloadEstimate: StateFlow<Long?> = _smartDownloadEstimate.asStateFlow()
 
     private val _loadFailed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+
+    private val _refreshFailed = MutableStateFlow(false)
+    val refreshFailed: StateFlow<Boolean> = _refreshFailed.asStateFlow()
 
     private val _seriesDownloadState = MutableStateFlow<DownloadState>(DownloadState.NotDownloaded)
     val seriesDownloadState: StateFlow<DownloadState> = _seriesDownloadState
@@ -241,6 +268,25 @@ class SeriesViewModel @Inject constructor(
     fun retry() {
         val series = _series.value ?: return
         loadSeries(series)
+    }
+
+    fun refresh() {
+        val series = _series.value ?: return
+        viewModelScope.launch {
+            try {
+                mediaCatalogReader(series.offline).refreshSeries(series.id)
+                resolveNextEpisode()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "Failed to refresh ${series.id}")
+                _refreshFailed.value = true
+            }
+        }
+    }
+
+    fun onRefreshFailureShown() {
+        _refreshFailed.value = false
     }
 
     private fun loadSeries(series: SeriesDto) {

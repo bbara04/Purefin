@@ -1,18 +1,19 @@
 package hu.bbara.purefin.ui.common.media
 
+import hu.bbara.purefin.core.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MediaPlayButtonLabelTest {
     @Test
     fun `returns Resume when playback started and item not watched`() {
-        assertEquals("Resume", mediaPlayButtonText(progressPercent = 37.5, watched = false))
+        assertEquals(R.string.details_resume, mediaPlayButtonText(progressPercent = 37.5, watched = false))
     }
 
     @Test
     fun `returns Play when playback missing or item watched`() {
-        assertEquals("Play", mediaPlayButtonText(progressPercent = null, watched = false))
-        assertEquals("Play", mediaPlayButtonText(progressPercent = 37.5, watched = true))
+        assertEquals(R.string.details_play, mediaPlayButtonText(progressPercent = null, watched = false))
+        assertEquals(R.string.details_play, mediaPlayButtonText(progressPercent = 37.5, watched = true))
     }
 
     @Test

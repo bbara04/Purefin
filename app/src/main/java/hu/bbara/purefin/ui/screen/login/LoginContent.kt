@@ -131,7 +131,7 @@ private fun ServerSearchContent(
                 imeAction = ImeAction.Go
             ),
             keyboardActions = KeyboardActions(
-                onGo = { if (!state.isSearching) callbacks.onFindServer() }
+                onGo = { if (!state.isSearching && state.serverUrl.isNotBlank()) callbacks.onFindServer() }
             ),
             isError = state.errorMessage != null,
             supportingText = state.errorMessage?.let { { ErrorText(it) } }
@@ -146,7 +146,7 @@ private fun ServerSearchContent(
     PurefinTextButton(
         content = { Text(if (state.isSearching) stringResource(R.string.login_searching_server_button) else stringResource(R.string.login_find_server_button)) },
         onClick = callbacks.onFindServer,
-        enabled = !state.isSearching,
+        enabled = !state.isSearching && state.serverUrl.isNotBlank(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(LoginFindServerButtonTag)
@@ -297,7 +297,7 @@ private fun LoginPhaseContent(
                 imeAction = ImeAction.Done
             ),
             keyboardActions = KeyboardActions(
-                onDone = { if (!state.isQuickConnecting) callbacks.onConnect() }
+                onDone = { if (!state.isQuickConnecting && state.username.isNotBlank()) callbacks.onConnect() }
             ),
             isError = state.errorMessage != null,
             supportingText = state.errorMessage?.let { { ErrorText(it) } }
@@ -309,7 +309,7 @@ private fun LoginPhaseContent(
     PurefinTextButton(
         content = { Text(stringResource(R.string.login_connect_button)) },
         onClick = callbacks.onConnect,
-        enabled = !state.isQuickConnecting,
+        enabled = !state.isQuickConnecting && state.username.isNotBlank(),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(LoginConnectButtonTag)

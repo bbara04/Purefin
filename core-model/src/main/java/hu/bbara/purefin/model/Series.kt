@@ -29,6 +29,9 @@ data class Series(
     val favorite: Boolean = false,
     val dateAdded: Instant? = null,
     val communityRating: Float? = null,
+    val genres: List<String> = emptyList(),
+    /** Directors, writers and creators; the role is the job. */
+    val crew: List<CastMember> = emptyList(),
 ) {
 
     /**

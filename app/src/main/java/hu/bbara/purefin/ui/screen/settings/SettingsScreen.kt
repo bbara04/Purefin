@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen.settings
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,8 +44,11 @@ import hu.bbara.purefin.core.settings.DropdownSetting
 import hu.bbara.purefin.core.settings.RangeSetting
 import hu.bbara.purefin.core.settings.ReadOnlySetting
 import hu.bbara.purefin.core.settings.SettingOption
+import hu.bbara.purefin.core.settings.SettingSection
 import hu.bbara.purefin.core.settings.StringSetting
 import hu.bbara.purefin.core.settings.VoidSetting
+import hu.bbara.purefin.core.text.resolve
+import hu.bbara.purefin.ui.common.text.asString
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBarIconButton
 import hu.bbara.purefin.ui.screen.home.components.rememberDefaultTopBarScrollBehavior
@@ -51,8 +57,11 @@ import hu.bbara.purefin.ui.screen.settings.components.DropdownSettingItem
 import hu.bbara.purefin.ui.screen.settings.components.RangeSettingItem
 import hu.bbara.purefin.ui.screen.settings.components.ReadOnlySettingItem
 import hu.bbara.purefin.ui.screen.settings.components.StringSettingItem
+import hu.bbara.purefin.ui.screen.settings.components.SubtitlePreview
 import hu.bbara.purefin.ui.screen.settings.components.VoidSettingItem
 import kotlinx.coroutines.launch
+
+private const val LOGOUT_KEY = "logout"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +71,7 @@ fun SettingsScreen(
     seerrViewModel: SeerrConnectViewModel = hiltViewModel()
 ) {
     val settingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val topBarScrollBehavior = rememberDefaultTopBarScrollBehavior()
     val scope = rememberCoroutineScope()
@@ -74,7 +84,7 @@ fun SettingsScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.snackbarMessages.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(message.resolve(context))
         }
     }
 
@@ -98,35 +108,15 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            item(key = "quick-connect") {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    VoidSettingItem(
-                        title = stringResource(R.string.settings_quick_connect_title),
-                        supportingText = stringResource(R.string.settings_quick_connect_summary),
-                        onClick = { showQuickConnectDialog = true }
-                    )
-                    VoidSettingItem(
-                        title = stringResource(R.string.seerr_title),
-                        supportingText = seerrServerUrl
-                            ?.let { stringResource(R.string.seerr_connected_to, it) }
-                            ?: stringResource(R.string.seerr_settings_summary),
-                        onClick = { showSeerrDialog = true }
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
             settingGroups.forEachIndexed { groupIndex, group ->
-                group.title?.let { title ->
-                    item(key = "${groupIndex}-title") {
+                val isAccount = group.section == SettingSection.ACCOUNT
+                // Quick Connect and Seerr are phone only rows at the end of the account group.
+                val itemCount = group.options.size + if (isAccount) 2 else 0
+
+                group.section.titleRes?.let { titleRes ->
+                    item(key = "${group.section}-title") {
                         Text(
-                            text = title,
+                            text = stringResource(titleRes),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(
@@ -139,29 +129,52 @@ fun SettingsScreen(
                     }
                 }
 
+                if (group.section == SettingSection.SUBTITLES) {
+                    item(key = "subtitle-preview") {
+                        SubtitlePreview(viewModel = viewModel)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
                 itemsIndexed(
                     items = group.options,
                     key = { _, option -> option.key }
                 ) { index, option ->
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        shape = groupedSettingItemShape(
-                            index = index,
-                            itemCount = group.options.size
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    SettingCard(index = index, itemCount = itemCount) {
                         SettingOptionItem(
                             option = option,
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < group.options.lastIndex
                         )
                     }
                 }
 
+                if (isAccount) {
+                    item(key = "quick-connect") {
+                        SettingCard(index = itemCount - 2, itemCount = itemCount) {
+                            VoidSettingItem(
+                                title = stringResource(R.string.settings_quick_connect_title),
+                                supportingText = stringResource(R.string.settings_quick_connect_summary),
+                                onClick = { showQuickConnectDialog = true }
+                            )
+                        }
+                    }
+                    item(key = "seerr") {
+                        SettingCard(index = itemCount - 1, itemCount = itemCount) {
+                            VoidSettingItem(
+                                title = stringResource(R.string.seerr_title),
+                                supportingText = seerrServerUrl
+                                    ?.let { stringResource(R.string.seerr_connected_to, it) }
+                                    ?: stringResource(R.string.seerr_settings_summary),
+                                onClick = { showSeerrDialog = true }
+                            )
+                        }
+                    }
+                }
+
                 if (groupIndex < settingGroups.lastIndex) {
-                    item(key = "${groupIndex}-spacer") {
+                    item(key = "${group.section}-spacer") {
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
@@ -195,6 +208,22 @@ fun SettingsScreen(
     }
 }
 
+@Composable
+private fun SettingCard(
+    index: Int,
+    itemCount: Int,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        shape = groupedSettingItemShape(index = index, itemCount = itemCount),
+        modifier = Modifier.fillMaxWidth(),
+        content = content
+    )
+}
+
 private fun groupedSettingItemShape(
     index: Int,
     itemCount: Int
@@ -223,14 +252,16 @@ private fun groupedSettingItemShape(
 @Composable
 private fun SettingOptionItem(
     option: SettingOption<*>,
-    viewModel: SettingsViewModel
+    viewModel: SettingsViewModel,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean
 ) {
     when (option) {
         is RangeSetting -> {
             val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
             value?.let {
                 RangeSettingItem(
-                    title = option.title,
+                    title = option.title.asString(),
                     value = it,
                     valueRange = option.valueRange,
                     onValueChange = { value -> viewModel.set(option, value) }
@@ -242,9 +273,12 @@ private fun SettingOptionItem(
             val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
             value?.let {
                 BooleanSettingItem(
-                    title = option.title,
+                    title = option.title.asString(),
                     value = it,
-                    onValueChange = { value -> viewModel.set(option, value) }
+                    onValueChange = { value -> viewModel.set(option, value) },
+                    onMove = option.onMove?.let { { offset -> viewModel.move(option, offset) } },
+                    canMoveUp = canMoveUp,
+                    canMoveDown = canMoveDown
                 )
             }
         }
@@ -253,7 +287,7 @@ private fun SettingOptionItem(
             val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
             value?.let {
                 StringSettingItem(
-                    title = option.title,
+                    title = option.title.asString(),
                     value = it,
                     onValueChange = { value -> viewModel.set(option, value) }
                 )
@@ -262,15 +296,20 @@ private fun SettingOptionItem(
 
         is ReadOnlySetting -> {
             ReadOnlySettingItem(
-                title = option.title,
+                title = option.title.asString(),
                 value = option.value
             )
         }
 
         is VoidSetting -> {
             VoidSettingItem(
-                title = option.title,
-                onClick = { viewModel.onClick(option) }
+                title = option.title.asString(),
+                onClick = { viewModel.onClick(option) },
+                color = if (option.key == LOGOUT_KEY) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    Color.Unspecified
+                }
             )
         }
 
@@ -291,10 +330,10 @@ private fun <T> DropdownSettingOptionItem(
     val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
     value?.let {
         DropdownSettingItem(
-            title = option.title,
+            title = option.title.asString(),
             value = it,
             options = option.options,
-            label = option.label,
+            label = { option.label(it).asString() },
             onValueChange = { value -> viewModel.set(option, value) }
         )
     }
@@ -308,6 +347,8 @@ private fun SettingsTopBar(
 ) {
     DefaultTopBar(
         scrollBehavior = scrollBehavior,
+        title = stringResource(R.string.settings_screen_title),
+        withIcon = false,
         leftActions = {
             DefaultTopBarIconButton(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,

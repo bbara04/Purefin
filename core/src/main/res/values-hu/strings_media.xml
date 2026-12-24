@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="media_season_count">
+        <item quantity="one">%1$d évad</item>
+        <item quantity="other">%1$d évad</item>
+    </plurals>
+    <string name="media_unknown_name">Ismeretlen</string>
+    <string name="media_unknown_title">Ismeretlen cím</string>
+    <string name="media_season_number">%1$d. évad</string>
+    <string name="season_uncategorized">Kategorizálatlan</string>
+</resources>

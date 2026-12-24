@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.core.data.JellyfinServerCandidate
 import hu.bbara.purefin.core.feature.login.LoginViewModel
+import hu.bbara.purefin.ui.common.text.asString
 import kotlinx.coroutines.launch
 
 @Composable
@@ -29,6 +30,7 @@ fun TvLoginScreen(
     val isQuickConnecting by viewModel.isQuickConnecting.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
+    val errorText = errorMessage?.asString()
 
     val state = remember(
         phase,
@@ -42,7 +44,7 @@ fun TvLoginScreen(
         quickConnectAvailable,
         quickConnectCode,
         isQuickConnecting,
-        errorMessage
+        errorText
     ) {
         LoginContentState(
             phase = if (phase == LoginViewModel.Phase.LOGIN) {
@@ -63,7 +65,7 @@ fun TvLoginScreen(
             quickConnectAvailable = quickConnectAvailable,
             quickConnectCode = quickConnectCode,
             isQuickConnecting = isQuickConnecting,
-            errorMessage = errorMessage
+            errorMessage = errorText
         )
     }
     val callbacks = remember(viewModel, coroutineScope) {

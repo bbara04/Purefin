@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_channel_name">Letöltések</string>
+    <string name="download_channel_description">Purefin offline letöltések</string>
+    <string name="download_notification_title_fallback">Letöltés</string>
+    <plurals name="download_notification_title_more">
+        <item quantity="one">%1$s + még %2$d</item>
+        <item quantity="other">%1$s + még %2$d</item>
+    </plurals>
+    <string name="download_notification_pause">Szünet</string>
+    <string name="download_notification_resume">Folytatás</string>
+</resources>

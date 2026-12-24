@@ -270,7 +270,7 @@ class JellyfinApiClient @Inject constructor(
                 userId = getUserId(),
                 enableImages = true,
                 parentId = libraryId,
-                fields = defaultItemFields + ItemFields.OVERVIEW + ItemFields.DATE_CREATED,
+                fields = defaultItemFields + ItemFields.OVERVIEW + ItemFields.DATE_CREATED + ItemFields.GENRES,
                 enableUserData = true,
                 includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
                 recursive = true,
@@ -327,6 +327,58 @@ class JellyfinApiClient @Inject constructor(
             )
             val result = api.tvShowsApi.getNextUp(getNextUpRequest)
             result.content.items
+        }
+    }
+
+    suspend fun getSeriesResumeEpisode(seriesId: UUID): BaseItemDto? = withContext(Dispatchers.IO) {
+        logRequest("getSeriesResumeEpisode") {
+            if (!ensureConfigured()) {
+                return@logRequest null
+            }
+            val userId = getUserId() ?: return@logRequest null
+            val getResumeItemsRequest = GetResumeItemsRequest(
+                userId = userId,
+                parentId = seriesId,
+                fields = defaultItemFields + ItemFields.OVERVIEW,
+                includeItemTypes = listOf(BaseItemKind.EPISODE),
+                enableUserData = true,
+                limit = 1,
+            )
+            api.itemsApi.getResumeItems(getResumeItemsRequest).content.items.firstOrNull()
+        }
+    }
+
+    suspend fun getSeriesNextUpEpisode(seriesId: UUID): BaseItemDto? = withContext(Dispatchers.IO) {
+        logRequest("getSeriesNextUpEpisode") {
+            if (!ensureConfigured()) {
+                return@logRequest null
+            }
+            val getNextUpRequest = GetNextUpRequest(
+                userId = getUserId(),
+                seriesId = seriesId,
+                fields = defaultItemFields + ItemFields.OVERVIEW,
+                enableResumable = false,
+                limit = 1,
+            )
+            api.tvShowsApi.getNextUp(getNextUpRequest).content.items.firstOrNull()
+        }
+    }
+
+    suspend fun getItemsByPerson(personId: UUID): List<BaseItemDto> = withContext(Dispatchers.IO) {
+        logRequest("getItemsByPerson") {
+            if (!ensureConfigured()) {
+                throw IllegalStateException("Not configured")
+            }
+            val getItemsRequest = GetItemsRequest(
+                userId = getUserId(),
+                enableImages = true,
+                personIds = listOf(personId),
+                fields = defaultItemFields + ItemFields.OVERVIEW + ItemFields.DATE_CREATED + ItemFields.GENRES,
+                enableUserData = true,
+                includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+                recursive = true,
+            )
+            api.itemsApi.getItems(getItemsRequest).content.items
         }
     }
 

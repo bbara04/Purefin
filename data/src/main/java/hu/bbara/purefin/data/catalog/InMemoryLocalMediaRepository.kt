@@ -1,5 +1,7 @@
 package hu.bbara.purefin.data.catalog
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.concurrency.SingleFlight
 import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.data.UserSessionRepository
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
 import java.util.UUID
@@ -33,6 +36,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
     private val userSessionRepository: UserSessionRepository,
     private val jellyfinApiClient: JellyfinApiClient,
     private val singleFlight: SingleFlight,
+    @ApplicationContext private val context: Context,
 ) : LocalMediaRepository {
 
     private val serverUrl = userSessionRepository.serverUrl
@@ -62,7 +66,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     Timber.tag(TAG).d("Item is not an movie: ${item.type}")
                     return@run
                 }
-                val movie = item.toMovie(serverUrl.first()) ?: return@run
+                val movie = item.toMovie(context, serverUrl.first()) ?: return@run
                 moviesState.update { current -> current + (movie.id to movie) }
             }
         } catch (error: CancellationException) {
@@ -80,7 +84,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     Timber.tag(TAG).d("Item is not an series: ${item.type}")
                     return@run
                 }
-                val series = item.toSeries(serverUrl.first()) ?: return@run
+                val series = item.toSeries(context, serverUrl.first()) ?: return@run
                 seriesState.update { current ->
                     val existing = current[series.id]
                     val merged = if (existing != null && existing.seasons.isNotEmpty() && series.seasons.isEmpty()) {
@@ -109,7 +113,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     Timber.tag(TAG).d("Item is not an episode: ${item.type}")
                     return@run
                 }
-                val episode = item.toEpisode(serverUrl.first())
+                val episode = item.toEpisode(context, serverUrl.first())
                 episodesState.update { current -> current + (episode.id to episode) }
             }
         } catch (error: CancellationException) {
@@ -120,17 +124,91 @@ class InMemoryLocalMediaRepository @Inject constructor(
         }
     }
 
+    override suspend fun refreshMovie(id: UUID) = singleFlight.run("LocalMedia:refreshMovie:$id") {
+        val movie = requireNotNull(jellyfinApiClient.getItemInfo(id)?.toMovie(context, serverUrl.first())) {
+            "Movie $id could not be refreshed"
+        }
+        moviesState.update { current -> current + (movie.id to movie) }
+    }
+
+    override suspend fun refreshEpisode(seriesId: UUID, episodeId: UUID) =
+        singleFlight.run("LocalMedia:refreshEpisode:$episodeId") {
+            val item = requireNotNull(jellyfinApiClient.getItemInfo(episodeId)) {
+                "Episode $episodeId could not be refreshed"
+            }
+            val episode = item.toEpisode(context, serverUrl.first(), fallbackSeriesId = seriesId)
+            if (seriesId in seriesState.value) {
+                refreshSeries(seriesId)
+            }
+            episodesState.update { current -> current + (episode.id to episode) }
+            updateLoadedSeriesEpisode(episode)
+        }
+
+    // Everything is fetched before the state is touched, so a failure keeps the existing data.
+    override suspend fun refreshSeries(id: UUID) = singleFlight.run("LocalMedia:refreshSeries:$id") {
+        val serverUrl = serverUrl.first()
+        val series = requireNotNull(jellyfinApiClient.getItemInfo(id)?.toSeries(context, serverUrl)) {
+            "Series $id could not be refreshed"
+        }
+        val loadedSeasons = seriesState.value[id]?.seasons.orEmpty()
+        val seasons = if (loadedSeasons.isEmpty()) {
+            emptyList()
+        } else {
+            jellyfinApiClient.getSeasons(id).mapNotNull { it.toSeason(context) }
+        }
+        val loadedSeasonIds = loadedSeasons.filter { it.episodes.isNotEmpty() }.map { it.id }.toSet()
+        val items = seasons
+            .filter { it.id in loadedSeasonIds }
+            .associate { it.id to jellyfinApiClient.getEpisodesInSeason(id, it.id) }
+        val toEpisodes = { dtos: List<BaseItemDto> ->
+            dtos.map { it.toEpisode(context, serverUrl, fallbackSeriesId = id, fallbackSeriesName = series.name) }
+        }
+        val categorized = items.mapValues { (_, dtos) ->
+            toEpisodes(dtos.filterNot { it.isUncategorizedEpisode() })
+        }
+        val uncategorized = toEpisodes(items.values.flatten().filter { it.isUncategorizedEpisode() })
+            .distinctBy { it.id }
+
+        seriesState.update { current ->
+            val existing = current[id]
+            val existingSeasonsById = existing?.seasons.orEmpty().associateBy { it.id }
+            val updated = series.copy(
+                seasons = seasons.map { season ->
+                    season.copy(
+                        episodes = categorized[season.id] ?: existingSeasonsById[season.id]?.episodes.orEmpty()
+                    )
+                },
+                uncategorizedEpisodes = if (items.isEmpty()) {
+                    existing?.uncategorizedEpisodes.orEmpty()
+                } else {
+                    uncategorized
+                },
+            )
+            current + (id to updated)
+        }
+        episodesState.update { current ->
+            current + withExistingDetails(current, categorized.values.flatten() + uncategorized)
+        }
+    }
+
     fun clear() {
         moviesState.value = emptyMap()
         seriesState.value = emptyMap()
         episodesState.value = emptyMap()
     }
 
+    // List endpoints return no people or stream info (some no genres either),
+    // so keep what a detail screen or a library request already loaded.
     fun upsertMovies(movies: List<Movie>) {
         moviesState.update { current ->
             current + movies.associateBy { it.id }.mapValues { (id, movie) ->
-                val existingCast = current[id]?.cast.orEmpty()
-                if (movie.cast.isEmpty() && existingCast.isNotEmpty()) movie.copy(cast = existingCast) else movie
+                val existing = current[id] ?: return@mapValues movie
+                movie.copy(
+                    cast = movie.cast.ifEmpty { existing.cast },
+                    crew = movie.crew.ifEmpty { existing.crew },
+                    genres = movie.genres.ifEmpty { existing.genres },
+                    videoInfo = movie.videoInfo ?: existing.videoInfo,
+                )
             }
         }
     }
@@ -139,32 +217,39 @@ class InMemoryLocalMediaRepository @Inject constructor(
         seriesState.update { current ->
             current + series.associateBy { it.id }.mapValues { (id, newSeries) ->
                 val existing = current[id]
-                val withCast = if (existing != null && newSeries.cast.isEmpty()) {
-                    newSeries.copy(cast = existing.cast)
+                val withDetails = if (existing != null) {
+                    newSeries.copy(
+                        cast = newSeries.cast.ifEmpty { existing.cast },
+                        crew = newSeries.crew.ifEmpty { existing.crew },
+                        genres = newSeries.genres.ifEmpty { existing.genres },
+                    )
                 } else {
                     newSeries
                 }
-                if (existing != null && existing.seasons.isNotEmpty() && withCast.seasons.isEmpty()) {
-                    withCast.copy(
+                if (existing != null && existing.seasons.isNotEmpty() && withDetails.seasons.isEmpty()) {
+                    withDetails.copy(
                         seasons = existing.seasons,
                         uncategorizedEpisodes = existing.uncategorizedEpisodes,
                     )
                 } else {
-                    withCast
+                    withDetails
                 }
             }
         }
     }
 
     fun upsertEpisodes(episodes: List<Episode>) {
-        episodesState.update { current -> current + withExistingCast(current, episodes) }
+        episodesState.update { current -> current + withExistingDetails(current, episodes) }
     }
 
-    // List endpoints do not return the cast, so keep what a detail screen already loaded.
-    private fun withExistingCast(current: Map<UUID, Episode>, episodes: List<Episode>): Map<UUID, Episode> =
+    // List endpoints do not return the cast or stream info, so keep what a detail screen already loaded.
+    private fun withExistingDetails(current: Map<UUID, Episode>, episodes: List<Episode>): Map<UUID, Episode> =
         episodes.associateBy { it.id }.mapValues { (id, episode) ->
-            val existingCast = current[id]?.cast.orEmpty()
-            if (episode.cast.isEmpty() && existingCast.isNotEmpty()) episode.copy(cast = existingCast) else episode
+            val existing = current[id] ?: return@mapValues episode
+            episode.copy(
+                cast = episode.cast.ifEmpty { existing.cast },
+                videoInfo = episode.videoInfo ?: existing.videoInfo,
+            )
         }
 
     override suspend fun loadSeasons(seriesId: UUID) = singleFlight.run("LocalMedia:loadSeasons:$seriesId") {
@@ -178,7 +263,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
 
             val existingSeasonsById = series.seasons.associateBy { it.id }
             val updatedSeries = series.copy(
-                seasons = jellyfinApiClient.getSeasons(seriesId).mapNotNull { it.toSeason() }.map { fresh ->
+                seasons = jellyfinApiClient.getSeasons(seriesId).mapNotNull { it.toSeason(context) }.map { fresh ->
                     val existing = existingSeasonsById[fresh.id]
                     if (existing != null && existing.episodes.isNotEmpty()) {
                         fresh.copy(episodes = existing.episodes)
@@ -228,10 +313,10 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     .getEpisodesInSeason(seriesId, seasonId)
                     .partition { !it.isUncategorizedEpisode() }
                 val categorizedEpisodes = categorized.map {
-                    it.toEpisode(serverUrl, fallbackSeriesId = seriesId, fallbackSeriesName = seriesName)
+                    it.toEpisode(context, serverUrl, fallbackSeriesId = seriesId, fallbackSeriesName = seriesName)
                 }
                 val uncategorizedEpisodes = uncategorized.map {
-                    it.toEpisode(serverUrl, fallbackSeriesId = seriesId, fallbackSeriesName = seriesName)
+                    it.toEpisode(context, serverUrl, fallbackSeriesId = seriesId, fallbackSeriesName = seriesName)
                 }
                 seriesState.update { current ->
                     val currentSeries = current[seriesId] ?: return@update current
@@ -250,7 +335,7 @@ class InMemoryLocalMediaRepository @Inject constructor(
                     current + (updatedSeries.id to updatedSeries)
                 }
                 episodesState.update { current ->
-                    current + withExistingCast(current, categorizedEpisodes + uncategorizedEpisodes)
+                    current + withExistingDetails(current, categorizedEpisodes + uncategorizedEpisodes)
                 }
             } catch (error: CancellationException) {
                 throw error

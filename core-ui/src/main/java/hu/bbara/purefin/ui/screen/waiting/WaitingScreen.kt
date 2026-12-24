@@ -32,9 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.core.ui.R
 
 @Composable
 fun PurefinWaitingScreen(
@@ -123,13 +125,13 @@ fun PurefinWaitingScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Just a moment",
+                text = stringResource(R.string.login_waiting_title),
                 color = textPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "I am doing all I can...",
+                text = stringResource(R.string.login_waiting_message),
                 color = textSecondary,
                 fontSize = 14.sp
             )

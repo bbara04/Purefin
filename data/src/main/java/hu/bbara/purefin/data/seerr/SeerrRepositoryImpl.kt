@@ -1,6 +1,8 @@
 package hu.bbara.purefin.data.seerr
 
+import android.content.Context
 import androidx.datastore.core.DataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.AuthenticationRepository
 import hu.bbara.purefin.core.data.SeerrError
 import hu.bbara.purefin.core.data.SeerrException
@@ -9,6 +11,7 @@ import hu.bbara.purefin.core.data.SeerrRepository
 import hu.bbara.purefin.core.data.SeerrSeason
 import hu.bbara.purefin.core.data.SeerrStatus
 import hu.bbara.purefin.core.data.UserSessionRepository
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.model.MediaKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -33,6 +36,7 @@ class SeerrRepositoryImpl @Inject constructor(
     private val seerrSessionsDataStore: DataStore<SeerrSessions>,
     private val userSessionRepository: UserSessionRepository,
     private val authenticationRepository: AuthenticationRepository,
+    @ApplicationContext private val context: Context,
 ) : SeerrRepository {
     private val api = SeerrApi()
     private val renewMutex = Mutex()
@@ -243,7 +247,7 @@ class SeerrRepositoryImpl @Inject constructor(
                 }
                 SeerrSeason(
                     number = season.seasonNumber,
-                    name = season.name?.takeIf { it.isNotBlank() } ?: "Season ${season.seasonNumber}",
+                    name = season.name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.media_season_number, season.seasonNumber),
                     episodeCount = season.episodeCount,
                     status = status,
                 )

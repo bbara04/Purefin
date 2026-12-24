@@ -1,6 +1,21 @@
 package hu.bbara.purefin.ui.screen
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -52,11 +67,13 @@ fun AppScreen(
     modifier: Modifier = Modifier
 ) {
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
+    val homeLibraries by viewModel.homeLibraries.collectAsStateWithLifecycle()
     val libraryContent by viewModel.latestLibraryContent.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val continueWatching by viewModel.continueWatching.collectAsStateWithLifecycle()
     val nextUp by viewModel.nextUp.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val loadState by viewModel.loadState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val isCheckingConnection by viewModel.isCheckingConnection.collectAsStateWithLifecycle()
     val isCheckingForUpdates by updateViewModel.isCheckingForUpdates.collectAsStateWithLifecycle()
@@ -108,7 +125,9 @@ fun AppScreen(
     val tabEntryProvider = entryProvider {
         entry<AppTabRoute.Home>(metadata = appTabMetadata(AppTabRoute.Home)) {
             HomeScreen(
-                libraries = libraries,
+                loadState = loadState,
+                resolvePlayableId = viewModel::resolvePlayableId,
+                libraries = homeLibraries,
                 libraryContent = libraryContent,
                 suggestions = suggestions,
                 continueWatching = continueWatching,
@@ -141,6 +160,15 @@ fun AppScreen(
                 items = libraries,
                 onLibrarySelected = { item -> viewModel.onLibrarySelected(item.id, item.name) },
                 onSearchClick = viewModel::openSearch,
+                loadState = loadState,
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::onRefresh,
+                onCheckForUpdates = { updateViewModel.checkForUpdates() },
+                isCheckingForUpdates = isCheckingForUpdates,
+                onSettingsClick = viewModel::openSettings,
+                onLogoutClick = { showLogoutDialog = true },
+                onSwitchAccountClick = { showAccountSheet = true },
+                snackbarHostState = snackbarHostState,
                 selectedTab = selectedTab,
                 isOnline = isOnline,
                 onTabSelected = onTabSelected,
@@ -151,8 +179,6 @@ fun AppScreen(
             DownloadsScreen(
                 selectedTab = selectedTab,
                 isOnline = isOnline,
-                isCheckingConnection = isCheckingConnection,
-                onCheckConnection = viewModel::checkConnection,
                 onTabSelected = onTabSelected,
                 modifier = Modifier.fillMaxSize()
             )
@@ -163,24 +189,35 @@ fun AppScreen(
         navigationManager.pop()
     }
 
-    NavDisplay(
-        backStack = backStack,
-        onBack = {
-            if (backStack.size > 1) {
-                backStack.removeLastOrNull()
-            } else {
-                navigationManager.pop()
-            }
-        },
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator()
-        ),
-        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
-        popTransitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
-        predictivePopTransitionSpec = { _ -> fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
-        entryProvider = tabEntryProvider,
-        modifier = modifier.fillMaxSize()
-    )
+    Column(modifier = modifier.fillMaxSize()) {
+        if (!isOnline) {
+            OfflineBanner(
+                isChecking = isCheckingConnection,
+                onRetry = viewModel::checkConnection
+            )
+        }
+        NavDisplay(
+            backStack = backStack,
+            onBack = {
+                if (backStack.size > 1) {
+                    backStack.removeLastOrNull()
+                } else {
+                    navigationManager.pop()
+                }
+            },
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator()
+            ),
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+            popTransitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+            predictivePopTransitionSpec = { _ -> fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+            entryProvider = tabEntryProvider,
+            // The banner already covers the status bar, so the screens below must not pad for it again.
+            modifier = Modifier
+                .weight(1f)
+                .then(if (isOnline) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars))
+        )
+    }
 
     availableUpdate?.let { update ->
         UpdateAvailableDialog(
@@ -313,4 +350,40 @@ private fun LogoutDialog(
 }
 
 private const val APP_TAB_INDEX_METADATA = "app_tab_index"
+
+@Composable
+private fun OfflineBanner(
+    isChecking: Boolean,
+    onRetry: () -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp)
+        ) {
+            Icon(Icons.Outlined.CloudOff, contentDescription = null)
+            Text(
+                text = stringResource(R.string.browse_offline),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            if (isChecking) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                TextButton(onClick = onRetry) {
+                    Text(stringResource(R.string.browse_retry))
+                }
+            }
+        }
+    }
+}
+
 private const val OFFLINE_REDIRECT_DELAY_MS = 3_000L

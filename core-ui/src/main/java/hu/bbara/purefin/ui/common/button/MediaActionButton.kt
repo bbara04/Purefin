@@ -12,6 +12,7 @@ fun MediaActionButton(
     backgroundColor: Color,
     iconColor: Color,
     icon: ImageVector,
+    contentDescription: String,
     modifier: Modifier = Modifier,
     height: Dp,
     onClick: () -> Unit = {},
@@ -23,7 +24,7 @@ fun MediaActionButton(
 ) {
     CircularIconButton(
         icon = icon,
-        contentDescription = null,
+        contentDescription = contentDescription,
         containerColor = backgroundColor,
         focusedBackgroundColor = focusedBackgroundColor ?: backgroundColor,
         iconColor = iconColor,

@@ -1,5 +1,14 @@
 package hu.bbara.purefin.ui.screen.home.components
 
+import hu.bbara.purefin.ui.common.ErrorState
+import hu.bbara.purefin.core.data.HomeLoadState
+import hu.bbara.purefin.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,9 +39,11 @@ import hu.bbara.purefin.ui.screen.home.components.library.LibraryPosterSection
 import hu.bbara.purefin.ui.screen.home.components.nextup.NextUpSection
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeContent(
+    loadState: HomeLoadState,
+    resolvePlayableId: suspend (MediaUiModel) -> UUID?,
     libraries: List<LibraryUiModel>,
     libraryContent: Map<UUID, List<MediaUiModel>>,
     suggestions: List<MediaUiModel>,
@@ -44,13 +55,13 @@ fun HomeContent(
     onLibrarySelected: (LibraryUiModel) -> Unit,
     onBrowseLibrariesClick: () -> Unit,
     onMarkAsWatched: (MediaUiModel, Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val scheme = MaterialTheme.colorScheme
     val visibleLibraries = remember(libraries, libraryContent) {
         libraries.filter { libraryContent[it.id].orEmpty().isNotEmpty() }
     }
-    val listState = rememberLazyListState()
     var pendingInitialSuggestionsReveal by rememberSaveable { mutableStateOf(suggestions.isEmpty()) }
     var userInteractedBeforeSuggestionsLoaded by rememberSaveable { mutableStateOf(false) }
 
@@ -103,6 +114,7 @@ fun HomeContent(
                         SuggestionsSection(
                             items = suggestions,
                             onItemOpen = { item -> onMediaSelected(item) },
+                            resolvePlayableId = resolvePlayableId,
                             modifier = Modifier.testTag(HomeFeaturedSectionTag)
                         )
                     }
@@ -146,11 +158,25 @@ fun HomeContent(
 
                 if (!hasContent) {
                     item(key = "empty-state") {
-                        HomeEmptyState(
-                            onRefresh = onRefresh,
-                            onBrowseLibrariesClick = onBrowseLibrariesClick,
-                            modifier = Modifier.testTag(HomeEmptyStateTag)
-                        )
+                        when (loadState) {
+                            HomeLoadState.LOADING -> Column(
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillParentMaxSize()
+                            ) {
+                                LoadingIndicator()
+                            }
+                            HomeLoadState.FAILED -> ErrorState(
+                                message = stringResource(R.string.browse_home_failed),
+                                onRetry = onRefresh,
+                                modifier = Modifier.fillParentMaxSize()
+                            )
+                            HomeLoadState.LOADED -> HomeEmptyState(
+                                onRefresh = onRefresh,
+                                onBrowseLibrariesClick = onBrowseLibrariesClick,
+                                modifier = Modifier.testTag(HomeEmptyStateTag)
+                            )
+                        }
                     }
                 }
             }

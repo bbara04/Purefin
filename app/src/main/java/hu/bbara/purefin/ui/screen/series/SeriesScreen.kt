@@ -2,8 +2,11 @@ package hu.bbara.purefin.ui.screen.series
 
 import android.content.Intent
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Done
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DownloadDone
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -15,18 +18,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.bbara.purefin.R
 import hu.bbara.purefin.core.download.DownloadState
@@ -36,11 +40,15 @@ import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.core.navigation.SeriesDto
+import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Season
 import hu.bbara.purefin.model.Series
+import hu.bbara.purefin.model.episodeLabel
 import hu.bbara.purefin.navigation.LocalNavigationManager
 import hu.bbara.purefin.player.PlayerActivity
+import hu.bbara.purefin.ui.common.ErrorState
+import hu.bbara.purefin.ui.common.TurnOffSmartDownloadsDialog
 import hu.bbara.purefin.ui.common.media.MediaDetailActionsUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailCastUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailPrimaryActionUiModel
@@ -48,22 +56,25 @@ import hu.bbara.purefin.ui.common.media.MediaDetailScaffold
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffoldUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailSecondaryActionUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailSynopsisUiModel
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenuItem
+import hu.bbara.purefin.ui.common.media.RefreshFailureSnackbar
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
 import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
+import hu.bbara.purefin.ui.common.media.rememberPersonSheet
 import hu.bbara.purefin.ui.common.permission.rememberNotificationPermissionGate
+import hu.bbara.purefin.ui.common.rememberCastAwarePlay
+import hu.bbara.purefin.core.text.displayName
+import hu.bbara.purefin.ui.common.text.asString
 import hu.bbara.purefin.ui.screen.series.components.DownloadOptionsBottomSheet
 import hu.bbara.purefin.ui.screen.series.components.EpisodeCarousel
 import hu.bbara.purefin.ui.screen.series.components.SeasonTabs
 import hu.bbara.purefin.ui.screen.series.components.SeriesDownloadButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesDownloadOption
+import hu.bbara.purefin.ui.screen.series.components.SeriesFavoriteButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesPlayButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesTopBar
-import hu.bbara.purefin.ui.screen.series.components.SeriesFavoriteButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SeriesWatchedButtonTag
 import hu.bbara.purefin.ui.screen.series.components.SmartDownloadCountSheet
-import hu.bbara.purefin.ui.common.TurnOffSmartDownloadsDialog
-import hu.bbara.purefin.ui.common.ErrorState
-import hu.bbara.purefin.ui.common.rememberCastAwarePlay
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -83,6 +94,15 @@ fun SeriesScreen(
     val requestNotificationPermission = rememberNotificationPermissionGate()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+
+    val refreshFailed by viewModel.refreshFailed.collectAsStateWithLifecycle()
+    RefreshFailureSnackbar(refreshFailed, snackbarHostState, viewModel::onRefreshFailureShown)
+    val nextEpisode by viewModel.nextEpisode.collectAsStateWithLifecycle()
+    // Resolved again after returning from the player or another page.
+    LifecycleResumeEffect(series) {
+        viewModel.resolveNextEpisode()
+        onPauseOrDispose {}
+    }
 
     val seriesData = seriesState.value
     if (seriesData != null) {
@@ -152,6 +172,9 @@ fun SeriesScreen(
             onSetFavorite = viewModel::setFavorite,
             offline = series.offline,
             snackbarHostState = snackbarHostState,
+            resolvedEpisode = nextEpisode?.takeIf { it.seriesId == seriesData.id },
+            onRefresh = viewModel::refresh,
+            onPersonClick = rememberPersonSheet(offline = series.offline),
             modifier = modifier
         )
 
@@ -201,7 +224,7 @@ fun SeriesScreen(
             )
         }
     } else if (loadFailed.value) {
-        ErrorState(message = "Could not load this series.", onRetry = viewModel::retry)
+        ErrorState(message = stringResource(R.string.details_load_series_failed), onRetry = viewModel::retry)
     } else {
         PurefinWaitingScreen()
     }
@@ -222,6 +245,9 @@ private fun SeriesScreenInternal(
     onSetFavorite: (Boolean) -> Unit = {},
     offline: Boolean,
     snackbarHostState: SnackbarHostState,
+    resolvedEpisode: Episode? = null,
+    onRefresh: () -> Unit = {},
+    onPersonClick: ((CastMember) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -234,10 +260,14 @@ private fun SeriesScreenInternal(
         return series.allSeasons.firstOrNull { it.unwatchedEpisodeCount > 0 } ?: series.allSeasons.firstOrNull()
     }
 
-    var selectedSeasonId by remember(series.id) { mutableStateOf(getDefaultSeason()?.id) }
-    val selectedSeason =
-        series.allSeasons.firstOrNull { it.id == selectedSeasonId } ?: getDefaultSeason()
-    val nextUpEpisode = selectedSeason?.episodes?.firstOrNull { !it.watched }
+    // Null until the user picks a tab; the season of the episode to play is shown until then.
+    var selectedSeasonId by remember(series.id) { mutableStateOf<UUID?>(null) }
+    val selectedSeason = series.allSeasons.firstOrNull { it.id == selectedSeasonId }
+        ?: series.allSeasons.firstOrNull { it.id == resolvedEpisode?.seasonId }
+        ?: getDefaultSeason()
+    // The local rule stands in while the episode is being resolved, and for offline series.
+    val nextUpEpisode = resolvedEpisode
+        ?: selectedSeason?.episodes?.firstOrNull { !it.watched }
         ?: selectedSeason?.episodes?.firstOrNull()
     val playAction = rememberCastAwarePlay(
         mediaId = nextUpEpisode?.id,
@@ -266,7 +296,30 @@ private fun SeriesScreenInternal(
         selectedSeason?.let { onObserveSeasonDownloadState(it.episodes) }
     }
 
+    val seriesWatched = series.unwatchedEpisodeCount == 0
+    val menuItems = listOf(
+        MediaOverflowMenuItem(
+            text = stringResource(
+                if (seriesWatched) {
+                    R.string.details_mark_series_unwatched
+                } else {
+                    R.string.details_mark_series_watched
+                }
+            ),
+            icon = if (seriesWatched) Icons.Outlined.RemoveDone else Icons.Outlined.Done,
+            onClick = {
+                if (seriesWatched) onMarkAsWatched(false) else showMarkAsWatchedDialog = true
+            }
+        ),
+        MediaOverflowMenuItem(
+            text = stringResource(R.string.common_refresh),
+            icon = Icons.Outlined.Refresh,
+            onClick = onRefresh
+        ),
+    )
+
     MediaDetailScaffold(
+        onPersonClick = onPersonClick,
         uiModel = series.toMediaDetailScaffoldUiModel(
             selectedSeason = selectedSeason,
             nextUpEpisode = nextUpEpisode,
@@ -291,6 +344,7 @@ private fun SeriesScreenInternal(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { scrollBehavior ->
             SeriesTopBar(
+                menuItems = menuItems,
                 onBack = onBack,
                 scrollBehavior = scrollBehavior
             )
@@ -319,7 +373,7 @@ private fun SeriesScreenInternal(
 
     if (showDownloadDialog && selectedSeason != null) {
         DownloadOptionsBottomSheet(
-            selectedSeasonName = selectedSeason.name,
+            selectedSeasonName = selectedSeason.displayName().asString(),
             seasonEpisodeCount = selectedSeason.episodeCount,
             seriesEpisodeCount = series.allSeasons.sumOf { it.episodeCount },
             seriesDownloadState = seriesDownloadState,
@@ -359,20 +413,34 @@ private fun Series.toMediaDetailScaffoldUiModel(
     title = name,
     titleFontSize = 30.sp,
     titleLineHeight = 36.sp,
+    genres = genres,
+    communityRating = communityRating,
+    crew = MediaDetailCastUiModel(
+        members = crew,
+        titleRes = R.string.details_crew,
+        isCrew = true,
+        cardWidth = 84.dp,
+        nameFontSize = 11.sp,
+        roleFontSize = 10.sp
+    ),
     metadataItems = listOf(
         year,
         pluralStringResource(R.plurals.series_season_count, seasonCount, seasonCount)
     ),
     actions = selectedSeason?.let {
         val seriesWatched = unwatchedEpisodeCount == 0
-        val playButtonText = mediaPlayButtonText(nextUpEpisode?.progress, nextUpEpisode?.watched)
+        val playButtonText = if (nextUpEpisode != null) {
+            val resume = (nextUpEpisode.progress ?: 0.0) > 0.0 && !nextUpEpisode.watched
+            stringResource(
+                if (resume) R.string.details_resume_episode else R.string.details_play_episode,
+                episodeLabel(nextUpEpisode.seasonIndex, nextUpEpisode.index)
+            )
+        } else {
+            stringResource(mediaPlayButtonText(null, null))
+        }
         MediaDetailActionsUiModel(
             primaryAction = MediaDetailPrimaryActionUiModel(
-                text = if (nextUpEpisode != null) {
-                    "$playButtonText S${it.index} • E${nextUpEpisode.index}"
-                } else {
-                    playButtonText
-                },
+                text = playButtonText,
                 progress = mediaPlaybackProgress(nextUpEpisode?.progress),
                 onClick = onPlayClick,
                 testTag = SeriesPlayButtonTag
@@ -390,6 +458,7 @@ private fun Series.toMediaDetailScaffoldUiModel(
                 ),
                 MediaDetailSecondaryActionUiModel.Icon(
                     icon = downloadIcon,
+                    contentDescription = stringResource(R.string.details_download_options),
                     onClick = onDownloadClick,
                     testTag = SeriesDownloadButtonTag
                 )

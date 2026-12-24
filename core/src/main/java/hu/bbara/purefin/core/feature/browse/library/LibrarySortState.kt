@@ -8,4 +8,10 @@ data class LibrarySortState(
     val sort: LibrarySortOption = LibrarySortOption.NAME,
     val descending: Boolean = false,
     val filter: LibraryFilter = LibraryFilter.ALL,
-)
+    val genres: Set<String> = emptySet(),
+    val query: String = "",
+) {
+    /** True when something other than the sort order hides items. */
+    val isFiltering: Boolean
+        get() = filter != LibraryFilter.ALL || genres.isNotEmpty() || query.isNotBlank()
+}

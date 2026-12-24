@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_offline">Nincs internetkapcsolat</string>
+    <string name="browse_retry">Újra</string>
+    <string name="browse_refresh_failed">Nem sikerült frissíteni</string>
+    <string name="browse_home_failed">Nem sikerült betölteni a kezdőlapot</string>
+    <string name="browse_page_position">%1$d. elem, összesen %2$d</string>
+    <string name="browse_play">Lejátszás</string>
+    <string name="browse_details">Részletek</string>
+    <string name="browse_details_of">Részletek: %1$s</string>
+    <string name="browse_mark_watched">Megjelölés megnézettként</string>
+    <string name="browse_mark_unwatched">Megjelölés nem megnézettként</string>
+    <string name="browse_see_all">Összes</string>
+    <string name="browse_more_actions">További műveletek</string>
+    <string name="browse_type_movie">Film</string>
+    <string name="browse_type_series">Sorozat</string>
+    <string name="browse_type_title">Cím</string>
+    <string name="browse_search_library">Keresés ebben a könyvtárban</string>
+    <string name="browse_close_search">Keresés bezárása</string>
+    <string name="browse_genres">Műfajok</string>
+    <string name="browse_no_results">Nincs találat</string>
+    <string name="browse_clear_filters">Szűrők törlése</string>
+    <string name="browse_library_empty">Ez a könyvtár üres</string>
+    <string name="browse_library_failed">Nem sikerült betölteni ezt a könyvtárat</string>
+    <string name="browse_refresh">Frissítés</string>
+    <string name="browse_jump_to">Ugrás ide: %1$s</string>
+    <plurals name="browse_item_count">
+        <item quantity="one">%d elem</item>
+        <item quantity="other">%d elem</item>
+    </plurals>
+    <string name="browse_log_out">Kijelentkezés</string>
+    <string name="browse_libraries_failed">Nem sikerült betölteni a könyvtáraidat</string>
+    <string name="browse_no_libraries">Még nincsenek könyvtárak</string>
+    <plurals name="browse_movie_count">
+        <item quantity="one">%1$d film</item>
+        <item quantity="other">%1$d film</item>
+    </plurals>
+    <plurals name="browse_series_count">
+        <item quantity="one">%1$d sorozat</item>
+        <item quantity="other">%1$d sorozat</item>
+    </plurals>
+    <string name="browse_remove_download">Letöltés eltávolítása</string>
+    <string name="browse_download_percent">%1$d%%</string>
+    <string name="browse_cancel_download_of">Letöltés megszakítása: %1$s</string>
+    <string name="browse_turn_off_smart_of">Intelligens letöltés kikapcsolása: %1$s</string>
+    <string name="browse_cast_subtitle_fallback">%1$d. felirat</string>
+</resources>

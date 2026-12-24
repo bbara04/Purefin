@@ -1,5 +1,10 @@
 package hu.bbara.purefin.ui.common.card
 
+import hu.bbara.purefin.R
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +69,9 @@ fun MediaImageCard(
     titleStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     textPadding: PaddingValues = PaddingValues(8.dp),
+    titleMaxLines: Int = 1,
+    showActionsButton: Boolean = true,
+    fallbackIcon: ImageVector? = Icons.Outlined.BrokenImage,
     imageOverlay: @Composable BoxScope.() -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -74,6 +84,14 @@ fun MediaImageCard(
         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
         modifier = modifier
             .fillMaxWidth()
+            .semantics {
+                customActions = popupActions.map { action ->
+                    CustomAccessibilityAction(action.name) {
+                        action.onClick()
+                        true
+                    }
+                }
+            }
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = if (popupActions.isNotEmpty()) {
@@ -93,7 +111,8 @@ fun MediaImageCard(
                     model = imageUrl,
                     contentDescription = title,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    fallbackIcon = fallbackIcon
                 )
                 imageOverlay()
             }
@@ -111,7 +130,7 @@ fun MediaImageCard(
                         text = title,
                         style = titleStyle,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = titleMaxLines,
                         overflow = TextOverflow.Ellipsis
                     )
                     subtitle
@@ -127,13 +146,13 @@ fun MediaImageCard(
                             )
                         }
                 }
-                if (popupActions.isNotEmpty()) {
+                if (showActionsButton && popupActions.isNotEmpty()) {
                     IconButton(
                         onClick = { showBottomSheet = true },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = "More actions"
+                            contentDescription = stringResource(R.string.browse_more_actions)
                         )
                     }
                 }

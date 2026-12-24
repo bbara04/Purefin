@@ -4,15 +4,31 @@ import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Done
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RemoveDone
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.bbara.purefin.R
+import hu.bbara.purefin.core.data.AudioTrackChoice
+import hu.bbara.purefin.core.data.MediaTrackChoices
+import hu.bbara.purefin.core.data.MediaTrackSelection
+import hu.bbara.purefin.core.data.SubtitleTrackChoice
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.feature.content.episode.EpisodeScreenViewModel
 import hu.bbara.purefin.core.image.ArtworkKind
@@ -21,37 +37,35 @@ import hu.bbara.purefin.core.navigation.EpisodeDto
 import hu.bbara.purefin.core.navigation.Route
 import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Episode
+import hu.bbara.purefin.model.episodeLabel
 import hu.bbara.purefin.navigation.LocalNavigationBackStack
 import hu.bbara.purefin.player.PlayerActivity
+import hu.bbara.purefin.ui.common.ErrorState
 import hu.bbara.purefin.ui.common.media.MediaDetailActionsUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailCastUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailPlaybackSettingsUiModel
-import hu.bbara.purefin.ui.common.media.MediaTrackPickerSheet
-import hu.bbara.purefin.ui.common.media.MediaTrackPickerType
-import hu.bbara.purefin.ui.common.media.rememberMediaDetailPlaybackSettings
-import hu.bbara.purefin.core.data.AudioTrackChoice
-import hu.bbara.purefin.core.data.MediaTrackChoices
-import hu.bbara.purefin.core.data.MediaTrackSelection
-import hu.bbara.purefin.core.data.SubtitleTrackChoice
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import hu.bbara.purefin.ui.common.media.MediaDetailPrimaryActionUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffold
 import hu.bbara.purefin.ui.common.media.MediaDetailScaffoldUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailSecondaryActionUiModel
 import hu.bbara.purefin.ui.common.media.MediaDetailSynopsisUiModel
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenuItem
+import hu.bbara.purefin.ui.common.media.MediaTrackPickerSheet
+import hu.bbara.purefin.ui.common.media.MediaTrackPickerType
+import hu.bbara.purefin.ui.common.media.RefreshFailureSnackbar
+import hu.bbara.purefin.ui.common.media.downloadOverflowMenuItem
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
 import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
+import hu.bbara.purefin.ui.common.media.rememberMediaDetailPlaybackSettings
+import hu.bbara.purefin.ui.common.media.rememberPersonSheet
 import hu.bbara.purefin.ui.common.permission.rememberNotificationPermissionGate
+import hu.bbara.purefin.ui.common.rememberCastAwarePlay
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeDownloadButtonTag
-import hu.bbara.purefin.ui.screen.episode.components.EpisodePlayButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeFavoriteButtonTag
-import hu.bbara.purefin.ui.screen.episode.components.EpisodeWatchedButtonTag
+import hu.bbara.purefin.ui.screen.episode.components.EpisodePlayButtonTag
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBar
 import hu.bbara.purefin.ui.screen.episode.components.EpisodeTopBarShortcut
-import hu.bbara.purefin.ui.common.ErrorState
-import hu.bbara.purefin.ui.common.rememberCastAwarePlay
+import hu.bbara.purefin.ui.screen.episode.components.EpisodeWatchedButtonTag
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import hu.bbara.purefin.ui.theme.AppTheme
 import java.util.UUID
@@ -64,6 +78,8 @@ fun EpisodeScreen(
 ) {
     val backStack = LocalNavigationBackStack.current
     val previousRoute = remember(backStack) { backStack.getOrNull(backStack.lastIndex - 1) }
+
+    val offline = episode.offline
 
     LaunchedEffect(episode) {
         viewModel.selectEpisode(episode)
@@ -95,9 +111,13 @@ fun EpisodeScreen(
         }
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val refreshFailed by viewModel.refreshFailed.collectAsStateWithLifecycle()
+    RefreshFailureSnackbar(refreshFailed, snackbarHostState, viewModel::onRefreshFailureShown)
+
     if (episode.value == null) {
         if (loadFailed.value) {
-            ErrorState(message = "Could not load this episode.", onRetry = viewModel::retry)
+            ErrorState(message = stringResource(R.string.details_load_episode_failed), onRetry = viewModel::retry)
         } else {
             PurefinWaitingScreen()
         }
@@ -126,6 +146,10 @@ fun EpisodeScreen(
         onDownloadClick = onDownloadClick,
         onMarkAsWatched = viewModel::markAsWatched,
         onSetFavorite = viewModel::setFavorite,
+        onGoToSeries = viewModel::onSeriesClick,
+        onRefresh = viewModel::refresh,
+        snackbarHostState = snackbarHostState,
+        onPersonClick = rememberPersonSheet(offline = offline),
         modifier = modifier
     )
 }
@@ -145,6 +169,10 @@ private fun EpisodeScreenInternal(
     onSelectSubtitle: (SubtitleTrackChoice?) -> Unit = {},
     onMarkAsWatched: (Boolean) -> Unit = {},
     onSetFavorite: (Boolean) -> Unit = {},
+    onGoToSeries: () -> Unit = {},
+    onRefresh: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onPersonClick: ((CastMember) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var pickerType by remember { mutableStateOf<MediaTrackPickerType?>(null) }
@@ -154,8 +182,32 @@ private fun EpisodeScreenInternal(
         onOpenPicker = { pickerType = it },
     )
 
+    val menuItems = listOf(
+        MediaOverflowMenuItem(
+            text = stringResource(
+                if (episode.watched) R.string.details_mark_unwatched else R.string.details_mark_watched
+            ),
+            icon = if (episode.watched) Icons.Outlined.RemoveDone else Icons.Outlined.Done,
+            onClick = { onMarkAsWatched(!episode.watched) }
+        ),
+        downloadOverflowMenuItem(downloadState, onDownloadClick),
+        MediaOverflowMenuItem(
+            text = stringResource(R.string.details_go_to_series),
+            icon = Icons.Outlined.Tv,
+            onClick = onGoToSeries
+        ),
+        MediaOverflowMenuItem(
+            text = stringResource(R.string.common_refresh),
+            icon = Icons.Outlined.Refresh,
+            onClick = onRefresh
+        ),
+    )
+
     MediaDetailScaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        onPersonClick = onPersonClick,
         uiModel = episode.toMediaDetailScaffoldUiModel(
+            playButtonText = stringResource(mediaPlayButtonText(episode.progress, episode.watched)),
             onPlayClick = onPlayClick,
             downloadState = downloadState,
             playbackSettings = playbackSettings,
@@ -166,6 +218,7 @@ private fun EpisodeScreenInternal(
         modifier = modifier,
         topBar = { scrollBehavior ->
             EpisodeTopBar(
+                menuItems = menuItems,
                 shortcut = topBarShortcut,
                 onBack = onBack,
                 scrollBehavior = scrollBehavior
@@ -188,6 +241,7 @@ private fun EpisodeScreenInternal(
 }
 
 private fun Episode.toMediaDetailScaffoldUiModel(
+    playButtonText: String,
     onPlayClick: () -> Unit,
     downloadState: DownloadState,
     playbackSettings: MediaDetailPlaybackSettingsUiModel,
@@ -195,14 +249,16 @@ private fun Episode.toMediaDetailScaffoldUiModel(
     onMarkAsWatched: (Boolean) -> Unit,
     onSetFavorite: (Boolean) -> Unit,
 ): MediaDetailScaffoldUiModel = MediaDetailScaffoldUiModel(
+    communityRating = communityRating,
+    progressBar = mediaPlaybackProgress(progress).takeIf { it > 0f && !watched },
     imageUrl = ImageUrlBuilder.finishImageUrl(imageUrlPrefix, ArtworkKind.PRIMARY),
     title = title,
-    subtitle = "S$seasonIndex · E$index",
-    metadataItems = listOf(releaseDate, rating, runtime, format),
+    subtitle = episodeLabel(seasonIndex, index),
+    metadataItems = listOfNotNull(releaseDate, rating, runtime, videoInfo, format),
     highlightedMetadataItem = format,
     actions = MediaDetailActionsUiModel(
         primaryAction = MediaDetailPrimaryActionUiModel(
-            text = mediaPlayButtonText(progress, watched),
+            text = playButtonText,
             progress = mediaPlaybackProgress(progress),
             onClick = onPlayClick,
             testTag = EpisodePlayButtonTag

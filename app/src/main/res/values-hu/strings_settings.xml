@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_screen_title">Beállítások</string>
+    <string name="settings_move_up">%1$s mozgatása felfelé</string>
+    <string name="settings_move_down">%1$s mozgatása lefelé</string>
+    <string name="settings_subtitle_preview_sample">Így fognak kinézni a feliratok.</string>
+    <string name="player_seek_seconds">%1$02d mp</string>
+</resources>

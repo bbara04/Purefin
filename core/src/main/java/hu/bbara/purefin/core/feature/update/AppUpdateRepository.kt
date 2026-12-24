@@ -1,5 +1,8 @@
 package hu.bbara.purefin.core.feature.update
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import hu.bbara.purefin.core.download.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -9,7 +12,8 @@ import okhttp3.Request
 import javax.inject.Inject
 
 class AppUpdateRepository @Inject constructor(
-    private val appVersionProvider: AppVersionProvider
+    private val appVersionProvider: AppVersionProvider,
+    @ApplicationContext private val context: Context
 ) {
     private val client = OkHttpClient()
     private val json = Json { ignoreUnknownKeys = true }
@@ -17,7 +21,7 @@ class AppUpdateRepository @Inject constructor(
     suspend fun checkForUpdate(): AppUpdateInfo? {
         val manifestUrl = appVersionProvider.updateManifestUrl
         if (manifestUrl.isBlank()) {
-            throw IllegalStateException("Update manifest URL not configured")
+            throw IllegalStateException(context.getString(R.string.app_update_manifest_not_configured))
         }
 
         val manifest = withContext(Dispatchers.IO) { fetchManifest(manifestUrl) }
@@ -43,9 +47,9 @@ class AppUpdateRepository @Inject constructor(
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw IllegalStateException("Update check failed: HTTP ${response.code}")
+                throw IllegalStateException(context.getString(R.string.app_update_check_failed_http, response.code))
             }
-            val body = response.body?.string() ?: throw IllegalStateException("Update manifest empty")
+            val body = response.body?.string() ?: throw IllegalStateException(context.getString(R.string.app_update_manifest_empty))
             return json.decodeFromString<AppUpdateManifest>(body)
         }
     }

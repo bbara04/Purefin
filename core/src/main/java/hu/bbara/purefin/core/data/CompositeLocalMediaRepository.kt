@@ -102,6 +102,27 @@ class CompositeLocalMediaRepository @Inject constructor(
         )
     }
 
+    override suspend fun refreshMovie(id: UUID) {
+        runOnlineOrOfflineNoOp(
+            onlineAction = { onlineRepository.refreshMovie(id) },
+            offlineAction = { offlineRepository.refreshMovie(id) },
+        )
+    }
+
+    override suspend fun refreshEpisode(seriesId: UUID, episodeId: UUID) {
+        runOnlineOrOfflineNoOp(
+            onlineAction = { onlineRepository.refreshEpisode(seriesId, episodeId) },
+            offlineAction = { offlineRepository.refreshEpisode(seriesId, episodeId) },
+        )
+    }
+
+    override suspend fun refreshSeries(id: UUID) {
+        runOnlineOrOfflineNoOp(
+            onlineAction = { onlineRepository.refreshSeries(id) },
+            offlineAction = { offlineRepository.refreshSeries(id) },
+        )
+    }
+
     override suspend fun updateWatchProgress(mediaId: UUID, positionMs: Long, durationMs: Long) {
         if (networkMonitor.isOnline.first()) {
             runOnlineAction { onlineRepository.updateWatchProgress(mediaId, positionMs, durationMs) }

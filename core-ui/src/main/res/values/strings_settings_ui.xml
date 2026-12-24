@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_waiting_title">Just a moment</string>
+    <string name="login_waiting_message">I am doing all I can…</string>
+    <string name="settings_exit_title">Close app?</string>
+    <string name="settings_exit_message">Are you sure?</string>
+    <string name="settings_exit_confirm">Close</string>
+    <string name="settings_exit_cancel">Cancel</string>
+    <string name="player_card_error">Playback error</string>
+    <string name="player_card_retry">Retry</string>
+    <string name="player_card_dismiss">Dismiss</string>
+    <string name="player_card_up_next">Up next</string>
+    <string name="player_card_play_next">Play next</string>
+    <string name="player_card_finished">Playback finished</string>
+    <string name="player_card_replay">Replay</string>
+</resources>

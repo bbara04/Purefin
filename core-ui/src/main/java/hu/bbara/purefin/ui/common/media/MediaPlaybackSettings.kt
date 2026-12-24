@@ -29,9 +29,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.core.ui.R
 
 @Composable
 fun MediaPlaybackSettings(
@@ -52,7 +54,7 @@ fun MediaPlaybackSettings(
         MediaSettingDropdown(
             backgroundColor = backgroundColor,
             foregroundColor = foregroundColor,
-            label = "Audio Track",
+            label = stringResource(R.string.details_audio_track),
             value = audioTrack,
             icon = audioIcon,
             onClick = onAudioClick
@@ -60,7 +62,7 @@ fun MediaPlaybackSettings(
         MediaSettingDropdown(
             backgroundColor = backgroundColor,
             foregroundColor = foregroundColor,
-            label = "Subtitles",
+            label = stringResource(R.string.details_subtitles),
             value = subtitles,
             icon = subtitleIcon,
             onClick = onSubtitlesClick

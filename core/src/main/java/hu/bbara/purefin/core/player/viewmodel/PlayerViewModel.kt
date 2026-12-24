@@ -1,10 +1,13 @@
 package hu.bbara.purefin.core.player.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.LocalMediaRepository
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.core.player.manager.PlayerManager
@@ -41,6 +44,7 @@ class PlayerViewModel @Inject constructor(
     private val mediaCatalogReader: LocalMediaRepository,
     private val progressManager: ProgressManager,
     settingsRepository: SettingsRepository,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
     companion object {
         private const val TAG = "PlayerViewModel"
@@ -190,7 +194,7 @@ class PlayerViewModel @Inject constructor(
     private suspend fun loadMediaById(id: String, startFromBeginning: Boolean = false, startPositionMs: Long? = null) {
         val uuid = id.toUuidOrNull()
         if (uuid == null) {
-            dataErrorMessage = "Invalid media id"
+            dataErrorMessage = context.getString(R.string.player_error_invalid_media_id)
             _uiState.update { it.copy(error = dataErrorMessage) }
             return
         }

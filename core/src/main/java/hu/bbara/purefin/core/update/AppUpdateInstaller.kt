@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.feature.update.AppUpdateInfo
 import hu.bbara.purefin.core.feature.update.AppUpdateInstaller
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,7 @@ class AndroidAppUpdateInstaller @Inject constructor(
     override suspend fun installUpdate(update: AppUpdateInfo): String {
         if (!appContext.packageManager.canRequestPackageInstalls()) {
             openInstallPermissionSettings()
-            return "Allow app installs, then check again"
+            return appContext.getString(R.string.app_update_allow_installs)
         }
 
         val apkFile = withContext(Dispatchers.IO) {
@@ -45,14 +46,14 @@ class AndroidAppUpdateInstaller @Inject constructor(
         }
 
         val versionLabel = update.versionName?.takeIf { it.isNotBlank() } ?: update.versionCode.toString()
-        return "Downloaded ${appLabel()} $versionLabel"
+        return appContext.getString(R.string.app_update_downloaded, appLabel(), versionLabel)
     }
 
     private fun downloadApk(update: AppUpdateInfo): File {
         val apkUrl = update.manifestUrl.toHttpUrl().resolve(update.apkUrl)
-            ?: throw IllegalStateException("APK URL invalid")
+            ?: throw IllegalStateException(appContext.getString(R.string.app_update_apk_url_invalid))
         if (!apkUrl.isHttps) {
-            throw IllegalStateException("Update URL must use HTTPS")
+            throw IllegalStateException(appContext.getString(R.string.app_update_https_required))
         }
         val request = Request.Builder()
             .url(apkUrl)
@@ -64,12 +65,12 @@ class AndroidAppUpdateInstaller @Inject constructor(
 
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw IllegalStateException("APK download failed: HTTP ${response.code}")
+                throw IllegalStateException(appContext.getString(R.string.app_update_download_failed_http, response.code))
             }
             if (!response.request.url.isHttps) {
-                throw IllegalStateException("Update URL must use HTTPS")
+                throw IllegalStateException(appContext.getString(R.string.app_update_https_required))
             }
-            val body = response.body ?: throw IllegalStateException("APK download empty")
+            val body = response.body ?: throw IllegalStateException(appContext.getString(R.string.app_update_download_empty))
             body.byteStream().use { input ->
                 apkFile.outputStream().use { output ->
                     input.copyTo(output)
@@ -83,9 +84,9 @@ class AndroidAppUpdateInstaller @Inject constructor(
     private fun validateApk(apkFile: File, update: AppUpdateInfo) {
         try {
             val packageInfo = appContext.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
-                ?: throw IllegalStateException("Downloaded file is not a valid APK")
+                ?: throw IllegalStateException(appContext.getString(R.string.app_update_invalid_apk))
             if (packageInfo.packageName != appContext.packageName) {
-                throw IllegalStateException("Update APK is for a different app")
+                throw IllegalStateException(appContext.getString(R.string.app_update_different_app))
             }
             val apkVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 packageInfo.longVersionCode
@@ -94,17 +95,17 @@ class AndroidAppUpdateInstaller @Inject constructor(
                 packageInfo.versionCode.toLong()
             }
             if (apkVersionCode != update.versionCode) {
-                throw IllegalStateException("Update APK version does not match the update feed")
+                throw IllegalStateException(appContext.getString(R.string.app_update_version_mismatch))
             }
             if (apkVersionCode <= update.currentVersionCode) {
-                throw IllegalStateException("Update APK is not newer than the installed version")
+                throw IllegalStateException(appContext.getString(R.string.app_update_not_newer))
             }
 
             val expectedSha256 = update.sha256?.trim()?.takeIf { it.isNotEmpty() }
             if (expectedSha256 == null) {
                 Timber.w("Update feed has no sha256, skipping checksum verification")
             } else if (!sha256(apkFile).equals(expectedSha256, ignoreCase = true)) {
-                throw IllegalStateException("Update APK checksum mismatch")
+                throw IllegalStateException(appContext.getString(R.string.app_update_checksum_mismatch))
             }
         } catch (e: Exception) {
             apkFile.delete()

@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.bbara.purefin.core.data.AuthenticationRepository
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.data.JellyfinServerCandidate
+import hu.bbara.purefin.core.data.LoginResult
 import hu.bbara.purefin.core.data.UserSessionRepository
+import hu.bbara.purefin.core.text.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,8 +51,8 @@ class LoginViewModel @Inject constructor(
     val quickConnectCode: StateFlow<String?> = _quickConnectCode.asStateFlow()
     private val _isQuickConnecting = MutableStateFlow(false)
     val isQuickConnecting: StateFlow<Boolean> = _isQuickConnecting.asStateFlow()
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    private val _errorMessage = MutableStateFlow<UiText?>(null)
+    val errorMessage: StateFlow<UiText?> = _errorMessage.asStateFlow()
 
     private var quickConnectJob: Job? = null
 
@@ -94,13 +97,16 @@ class LoginViewModel @Inject constructor(
         _errorMessage.value = null
         _isLoggingIn.value = true
         return try {
-            val serverUrl = selectedServer.value?.address ?: url.value
+            val serverUrl = withScheme(selectedServer.value?.address ?: url.value)
             userSessionRepository.setServerUrl(serverUrl)
-            val success = authenticationRepository.login(serverUrl, username.value, password.value)
-            if (!success) {
-                _errorMessage.value = "Login failed. Check your server URL, username, and password."
+            val result = authenticationRepository.login(serverUrl, username.value, password.value)
+            _errorMessage.value = when (result) {
+                LoginResult.SUCCESS -> null
+                LoginResult.INVALID_CREDENTIALS -> UiText.Resource(R.string.login_error_invalid_credentials)
+                LoginResult.SERVER_UNREACHABLE -> UiText.Resource(R.string.login_error_server_unreachable)
+                LoginResult.FAILED -> UiText.Resource(R.string.login_error_failed)
             }
-            success
+            result == LoginResult.SUCCESS
         } finally {
             _isLoggingIn.value = false
         }
@@ -110,7 +116,7 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             val input = url.value.trim()
             if (input.isBlank()) {
-                _errorMessage.value = "Enter a Jellyfin server address."
+                _errorMessage.value = UiText.Resource(R.string.login_error_address_required)
                 return@launch
             }
 
@@ -120,7 +126,7 @@ class LoginViewModel @Inject constructor(
             val server = authenticationRepository.findServer(input)
             _isSearching.value = false
             if (server == null) {
-                _errorMessage.value = "No Jellyfin server found for that address."
+                _errorMessage.value = UiText.Resource(R.string.login_error_server_not_found)
                 return@launch
             }
             selectServer(server)
@@ -144,11 +150,12 @@ class LoginViewModel @Inject constructor(
     }
 
     fun startQuickConnect() {
-        val serverUrl = selectedServer.value?.address ?: url.value
-        if (serverUrl.isBlank()) {
-            _errorMessage.value = "Select a Jellyfin server first."
+        val input = selectedServer.value?.address ?: url.value
+        if (input.isBlank()) {
+            _errorMessage.value = UiText.Resource(R.string.login_error_server_required)
             return
         }
+        val serverUrl = withScheme(input)
 
         quickConnectJob?.cancel()
         quickConnectJob = viewModelScope.launch {
@@ -157,7 +164,7 @@ class LoginViewModel @Inject constructor(
             _quickConnectCode.value = null
             try {
                 var session = authenticationRepository.initiateQuickConnect(serverUrl) ?: run {
-                    _errorMessage.value = "Quick Connect is not available on this server."
+                    _errorMessage.value = UiText.Resource(R.string.login_error_quick_connect_unavailable)
                     return@launch
                 }
 
@@ -166,7 +173,7 @@ class LoginViewModel @Inject constructor(
                     delay(2_000L)
                     val updatedSession = authenticationRepository.getQuickConnectState(serverUrl, session.secret)
                     if (updatedSession == null) {
-                        _errorMessage.value = "Quick Connect failed. Try again or use manual login."
+                        _errorMessage.value = UiText.Resource(R.string.login_error_quick_connect_failed)
                         return@launch
                     }
                     session = updatedSession
@@ -174,9 +181,11 @@ class LoginViewModel @Inject constructor(
                 }
 
                 userSessionRepository.setServerUrl(serverUrl)
-                val success = authenticationRepository.loginWithQuickConnect(serverUrl, session.secret)
-                if (!success) {
-                    _errorMessage.value = "Quick Connect login failed. Try again or use manual login."
+                _errorMessage.value = when (authenticationRepository.loginWithQuickConnect(serverUrl, session.secret)) {
+                    LoginResult.SUCCESS -> null
+                    LoginResult.SERVER_UNREACHABLE -> UiText.Resource(R.string.login_error_server_unreachable)
+                    LoginResult.INVALID_CREDENTIALS,
+                    LoginResult.FAILED -> UiText.Resource(R.string.login_error_quick_connect_failed)
                 }
             } catch (_: CancellationException) {
             } finally {
@@ -210,6 +219,12 @@ class LoginViewModel @Inject constructor(
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** Adds `https://` to an address typed without a scheme. */
+    private fun withScheme(input: String): String {
+        val address = input.trim()
+        return if ("://" in address) address else "https://$address"
     }
 
     private suspend fun selectServer(server: JellyfinServerCandidate) {

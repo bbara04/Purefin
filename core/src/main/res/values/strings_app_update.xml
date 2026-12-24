@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_update_up_to_date">Purefin is up to date</string>
+    <string name="app_update_check_failed">Update check failed</string>
+    <string name="app_update_check_failed_http">Update check failed: HTTP %1$d</string>
+    <string name="app_update_install_failed">Update install failed</string>
+    <string name="app_update_manifest_not_configured">Update manifest URL not configured</string>
+    <string name="app_update_manifest_empty">Update manifest empty</string>
+    <string name="app_update_allow_installs">Allow app installs, then check again</string>
+    <string name="app_update_downloaded">Downloaded %1$s %2$s</string>
+    <string name="app_update_apk_url_invalid">APK URL invalid</string>
+    <string name="app_update_https_required">Update URL must use HTTPS</string>
+    <string name="app_update_download_failed_http">APK download failed: HTTP %1$d</string>
+    <string name="app_update_download_empty">APK download empty</string>
+    <string name="app_update_invalid_apk">Downloaded file is not a valid APK</string>
+    <string name="app_update_different_app">Update APK is for a different app</string>
+    <string name="app_update_version_mismatch">Update APK version does not match the update feed</string>
+    <string name="app_update_not_newer">Update APK is not newer than the installed version</string>
+    <string name="app_update_checksum_mismatch">Update APK checksum mismatch</string>
+</resources>

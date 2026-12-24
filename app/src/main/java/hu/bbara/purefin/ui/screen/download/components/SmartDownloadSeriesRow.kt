@@ -30,6 +30,8 @@ internal fun SmartDownloadSeriesRow(
     count: Int,
     modifier: Modifier = Modifier
 ) {
+    val title = info.seriesName ?: stringResource(R.string.downloads_section_smart)
+
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
@@ -53,13 +55,13 @@ internal fun SmartDownloadSeriesRow(
             IconButton(onClick = onTurnOff) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.downloads_smart_series_turn_off)
+                    contentDescription = stringResource(R.string.browse_turn_off_smart_of, title)
                 )
             }
         }
     ) {
         Text(
-            text = info.seriesName ?: stringResource(R.string.downloads_section_smart),
+            text = title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

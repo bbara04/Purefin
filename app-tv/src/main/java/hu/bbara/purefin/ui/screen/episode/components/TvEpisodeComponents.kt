@@ -18,12 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.tv.R
 import hu.bbara.purefin.ui.common.button.MediaResumeButton
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
-import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
 import hu.bbara.purefin.ui.common.media.mediaPlayButtonText
-import hu.bbara.purefin.model.Episode
+import hu.bbara.purefin.ui.common.media.mediaPlaybackProgress
 
 internal const val EpisodePlayButtonTag = "episode-play-button"
 
@@ -77,7 +77,7 @@ internal fun TvEpisodeHeroSection(
         )
         Spacer(modifier = Modifier.height(6.dp))
         MediaResumeButton(
-            text = mediaPlayButtonText(episode.progress, episode.watched),
+            text = stringResource(mediaPlayButtonText(episode.progress, episode.watched)),
             progress = mediaPlaybackProgress(episode.progress),
             onClick = onPlay,
             modifier = Modifier

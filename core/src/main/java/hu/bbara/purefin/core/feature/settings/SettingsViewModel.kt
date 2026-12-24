@@ -7,7 +7,9 @@ import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.settings.BooleanSetting
 import hu.bbara.purefin.core.settings.DropdownSetting
 import hu.bbara.purefin.core.settings.RangeSetting
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.settings.SettingGroup
+import hu.bbara.purefin.core.text.UiText
 import hu.bbara.purefin.core.settings.SettingsGroupProvider
 import hu.bbara.purefin.core.settings.SettingsOptions
 import hu.bbara.purefin.core.settings.SettingsRepository
@@ -31,8 +33,8 @@ class SettingsViewModel @Inject constructor(
     settingsGroupProviders: Set<@JvmSuppressWildcards SettingsGroupProvider>,
 ) : ViewModel() {
 
-    private val _snackbarMessages = MutableSharedFlow<String>()
-    val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
+    private val _snackbarMessages = MutableSharedFlow<UiText>()
+    val snackbarMessages: SharedFlow<UiText> = _snackbarMessages.asSharedFlow()
 
     private val dynamicSettingGroups = settingsGroupProviders
         .map { it.settingGroups }
@@ -44,13 +46,19 @@ class SettingsViewModel @Inject constructor(
 
     val settingGroups: StateFlow<List<SettingGroup>> = dynamicSettingGroups
         .combine(flowOf(SettingsOptions.groups)) { dynamicGroups, staticGroups ->
-            staticGroups + dynamicGroups
+            bySection(staticGroups + dynamicGroups)
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SettingsOptions.groups
+            initialValue = bySection(SettingsOptions.groups)
         )
+
+    private fun bySection(groups: List<SettingGroup>): List<SettingGroup> =
+        groups.groupBy { it.section }
+            .toSortedMap()
+            .map { (section, sectionGroups) -> SettingGroup(section, sectionGroups.flatMap { it.options }) }
+            .filter { it.options.isNotEmpty() }
 
     fun value(option: RangeSetting) = settingsRepository.value(option)
 
@@ -84,13 +92,21 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun move(option: BooleanSetting, offset: Int) {
+        viewModelScope.launch {
+            option.onMove?.invoke(offset)
+        }
+    }
+
     fun onClick(option: VoidSetting) {
         viewModelScope.launch {
             try {
                 option.onClick()
                 option.successMessage?.let { _snackbarMessages.emit(it) }
             } catch (e: Exception) {
-                _snackbarMessages.emit(e.message ?: "Setting action failed")
+                _snackbarMessages.emit(
+                    e.message?.let(UiText::Raw) ?: UiText.Resource(R.string.settings_action_failed)
+                )
             }
         }
     }

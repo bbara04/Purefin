@@ -1,5 +1,7 @@
 package hu.bbara.purefin.ui.screen.library.components
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -34,17 +36,20 @@ fun LibrarySortFilterSheet(
     onSortSelected: (LibrarySortOption) -> Unit,
     onFilterSelected: (LibraryFilter) -> Unit,
     onDismiss: () -> Unit,
+    genres: List<String> = emptyList(),
+    onGenreToggled: (String) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp)
         ) {
             Text(
                 text = stringResource(R.string.library_sort_by),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             LibrarySortOption.entries.forEach { option ->
                 val selected = state.sort == option
@@ -67,11 +72,11 @@ fun LibrarySortFilterSheet(
             Text(
                 text = stringResource(R.string.library_show),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 24.dp)
+                modifier = Modifier.padding(horizontal = 16.dp)
             ) {
                 LibraryFilter.entries.forEach { filter ->
                     FilterChip(
@@ -79,6 +84,25 @@ fun LibrarySortFilterSheet(
                         onClick = { onFilterSelected(filter) },
                         label = { Text(stringResource(filter.labelRes())) },
                     )
+                }
+            }
+            if (genres.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.browse_genres),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    genres.forEach { genre ->
+                        FilterChip(
+                            selected = genre in state.genres,
+                            onClick = { onGenreToggled(genre) },
+                            label = { Text(genre) },
+                        )
+                    }
                 }
             }
         }

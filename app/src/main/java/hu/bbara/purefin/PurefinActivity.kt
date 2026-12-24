@@ -17,8 +17,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -68,11 +70,13 @@ import hu.bbara.purefin.navigation.LocalSharedTransitionScope
 import hu.bbara.purefin.core.navigation.NavigationCommand
 import hu.bbara.purefin.core.navigation.NavigationManager
 import hu.bbara.purefin.core.navigation.Route
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
+import hu.bbara.purefin.core.settings.ThemeMode
 import hu.bbara.purefin.ui.common.dialog.ExitAppDialog
 import hu.bbara.purefin.ui.screen.waiting.PurefinWaitingScreen
 import hu.bbara.purefin.ui.screen.login.LoginScreen
 import hu.bbara.purefin.ui.theme.AppTheme
-import hu.bbara.purefin.ui.theme.backgroundDark
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toPath
@@ -98,6 +102,9 @@ class PurefinActivity : ComponentActivity() {
     @Inject
     lateinit var authInterceptor: JellyfinAuthInterceptor
 
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
     private companion object {
         const val VOLUME_STEP = 0.05
     }
@@ -112,12 +119,17 @@ class PurefinActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch { init() }
         configureImageLoader()
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
-        )
+        applySystemBarStyle(darkTheme = true)
         setContent {
-            AppTheme() {
+            val themeMode by remember { settingsRepository.value(SettingsOptions.theme) }
+                .collectAsStateWithLifecycle(initialValue = SettingsOptions.theme.defaultValue)
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            LaunchedEffect(darkTheme) { applySystemBarStyle(darkTheme) }
+            AppTheme(darkTheme = darkTheme) {
                 MainApp(
                     userSessionRepository = userSessionRepository,
                     entryBuilders = entryBuilders,
@@ -125,6 +137,16 @@ class PurefinActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun applySystemBarStyle(darkTheme: Boolean) {
+        // Dark bar styles draw light icons, light styles dark ones.
+        val style = if (darkTheme) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -282,7 +304,7 @@ class PurefinActivity : ComponentActivity() {
                         },
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(backgroundDark)
+                            .background(MaterialTheme.colorScheme.background)
                             .semantics { testTagsAsResourceId = true },
                         transitionSpec = {
                             fadeIn(

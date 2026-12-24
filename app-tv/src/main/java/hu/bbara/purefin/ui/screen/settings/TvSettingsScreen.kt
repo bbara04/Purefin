@@ -55,10 +55,16 @@ import hu.bbara.purefin.core.settings.DropdownSetting
 import hu.bbara.purefin.core.settings.RangeSetting
 import hu.bbara.purefin.core.settings.ReadOnlySetting
 import hu.bbara.purefin.core.settings.SettingOption
+import hu.bbara.purefin.core.settings.SettingSection
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.text.resolve
+import hu.bbara.purefin.ui.common.text.asString
 import hu.bbara.purefin.core.settings.StringSetting
 import hu.bbara.purefin.core.settings.VoidSetting
 import hu.bbara.purefin.tv.R
 import java.util.Locale
+
+private const val LOGOUT_KEY = "logout"
 
 @Composable
 fun TvSettingsScreen(
@@ -68,7 +74,11 @@ fun TvSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var showAccountDialog by remember { mutableStateOf(false) }
-    val settingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
+    val allSettingGroups by viewModel.settingGroups.collectAsStateWithLifecycle()
+    // TV has its own theme, so the theme setting is phone only.
+    val settingGroups = allSettingGroups
+        .map { group -> group.copy(options = group.options.filterNot { it.key == SettingsOptions.theme.key }) }
+        .filter { it.options.isNotEmpty() }
     val context = LocalContext.current
     val initialFocusKey = settingGroups
         .flatMap { it.options }
@@ -77,7 +87,7 @@ fun TvSettingsScreen(
 
     LaunchedEffect(viewModel, context) {
         viewModel.snackbarMessages.collect { message ->
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, message.resolve(context), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -111,10 +121,10 @@ fun TvSettingsScreen(
             }
 
             settingGroups.forEach { group ->
-                group.title?.let { title ->
+                group.section.titleRes?.let { titleRes ->
                     item {
                         Text(
-                            text = title,
+                            text = stringResource(titleRes),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
@@ -132,17 +142,19 @@ fun TvSettingsScreen(
                         HorizontalDivider()
                     }
                 }
-            }
 
-            item(key = "switch_account") {
-                TvVoidSettingItem(
-                    title = stringResource(R.string.tv_settings_switch_account),
-                    onClick = {
-                        accountViewModel.seedCurrentAccount()
-                        showAccountDialog = true
+                if (group.section == SettingSection.ACCOUNT) {
+                    item(key = "switch_account") {
+                        TvVoidSettingItem(
+                            title = stringResource(R.string.tv_settings_switch_account),
+                            onClick = {
+                                accountViewModel.seedCurrentAccount()
+                                showAccountDialog = true
+                            }
+                        )
+                        HorizontalDivider()
                     }
-                )
-                HorizontalDivider()
+                }
             }
         }
     }
@@ -213,7 +225,7 @@ private fun TvSettingOptionItem(
             val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
             value?.let {
                 TvNumberSettingItem(
-                    title = option.title,
+                    title = option.title.asString(),
                     value = it,
                     valueRange = option.valueRange,
                     onValueChange = { value -> viewModel.set(option, value) }
@@ -225,7 +237,7 @@ private fun TvSettingOptionItem(
             val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
             value?.let {
                 TvBooleanSettingItem(
-                    title = option.title,
+                    title = option.title.asString(),
                     value = it,
                     onValueChange = { value -> viewModel.set(option, value) },
                     modifier = Modifier.initialFocus(requestInitialFocus)
@@ -237,7 +249,7 @@ private fun TvSettingOptionItem(
             val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
             value?.let {
                 TvStringSettingItem(
-                    title = option.title,
+                    title = option.title.asString(),
                     value = it,
                     onValueChange = { value -> viewModel.set(option, value) }
                 )
@@ -246,15 +258,20 @@ private fun TvSettingOptionItem(
 
         is ReadOnlySetting -> {
             TvReadOnlySettingItem(
-                title = option.title,
+                title = option.title.asString(),
                 value = option.value
             )
         }
 
         is VoidSetting -> {
             TvVoidSettingItem(
-                title = option.title,
+                title = option.title.asString(),
                 onClick = { viewModel.onClick(option) },
+                titleColor = if (option.key == LOGOUT_KEY) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    Color.Unspecified
+                },
                 modifier = Modifier.initialFocus(requestInitialFocus)
             )
         }
@@ -278,10 +295,10 @@ private fun <T> TvDropdownSettingOptionItem(
     val value by viewModel.value(option).collectAsStateWithLifecycle(initialValue = null)
     value?.let {
         TvDropdownSettingItem(
-            title = option.title,
+            title = option.title.asString(),
             value = it,
             options = option.options,
-            label = option.label,
+            label = { option.label(it).asString() },
             onValueChange = { value -> viewModel.set(option, value) },
             modifier = modifier
         )
@@ -336,9 +353,10 @@ private fun TvReadOnlySettingItem(
 private fun TvVoidSettingItem(
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    titleColor: Color = Color.Unspecified
 ) {
-    TvSettingRow(title = title, onClick = onClick, modifier = modifier)
+    TvSettingRow(title = title, onClick = onClick, modifier = modifier, titleColor = titleColor)
 }
 
 @Composable
@@ -347,7 +365,7 @@ private fun <T> TvDropdownSettingItem(
     value: T,
     options: List<T>,
     onValueChange: (T) -> Unit,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -462,7 +480,8 @@ private fun TvSettingRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    trailingContent: (@Composable () -> Unit)? = null
+    trailingContent: (@Composable () -> Unit)? = null,
+    titleColor: Color = Color.Unspecified
 ) {
     val scheme = MaterialTheme.colorScheme
     ListItem(
@@ -471,7 +490,8 @@ private fun TvSettingRow(
         headlineContent = {
             TvText(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyLarge,
+                color = titleColor
             )
         },
         trailingContent = trailingContent,

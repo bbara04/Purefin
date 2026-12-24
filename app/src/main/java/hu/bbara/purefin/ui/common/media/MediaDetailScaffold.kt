@@ -1,6 +1,8 @@
 package hu.bbara.purefin.ui.common.media
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -30,25 +33,25 @@ import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +63,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -72,7 +78,6 @@ import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.ui.common.button.DownloadActionButton
 import hu.bbara.purefin.ui.common.button.MediaActionButton
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
-import androidx.compose.foundation.layout.size
 
 data class MediaDetailScaffoldUiModel(
     val imageUrl: String,
@@ -88,6 +93,11 @@ data class MediaDetailScaffoldUiModel(
     val actions: MediaDetailActionsUiModel? = null,
     val synopsis: MediaDetailSynopsisUiModel? = null,
     val playbackSettings: MediaDetailPlaybackSettingsUiModel? = null,
+    val crew: MediaDetailCastUiModel? = null,
+    val genres: List<String> = emptyList(),
+    val communityRating: Float? = null,
+    /** Fraction watched, shown as a bar below the actions when set. */
+    val progressBar: Float? = null,
     val cast: MediaDetailCastUiModel? = null,
 )
 
@@ -115,6 +125,7 @@ sealed interface MediaDetailSecondaryActionUiModel {
 
     data class Icon(
         val icon: ImageVector,
+        val contentDescription: String,
         val onClick: () -> Unit = {},
         override val testTag: String? = null,
     ) : MediaDetailSecondaryActionUiModel
@@ -149,7 +160,8 @@ data class MediaDetailPlaybackSettingsUiModel(
 
 data class MediaDetailCastUiModel(
     val members: List<CastMember>,
-    val title: String = "Cast",
+    @param:StringRes val titleRes: Int = R.string.details_cast,
+    val isCrew: Boolean = false,
     val topSpacing: Dp = 0.dp,
     val cardWidth: Dp = 96.dp,
     val nameFontSize: TextUnit = 12.sp,
@@ -166,6 +178,7 @@ fun MediaDetailScaffold(
     contentSpacing: Dp = 16.dp,
     topBar: @Composable (scrollBehavior: TopAppBarScrollBehavior) -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
+    onPersonClick: ((CastMember) -> Unit)? = null,
     content: @Composable ColumnScope.(Modifier) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -208,12 +221,11 @@ fun MediaDetailScaffold(
                         .matchParentSize()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    scheme.background.copy(alpha = 0.5f),
-                                    scheme.background
-                                )
+                                // The top stop is the scrim keeping the top bar icons readable.
+                                0f to scheme.surface.copy(alpha = 0.7f),
+                                0.35f to Color.Transparent,
+                                0.66f to scheme.background.copy(alpha = 0.5f),
+                                1f to scheme.background
                             )
                         )
                 )
@@ -222,6 +234,7 @@ fun MediaDetailScaffold(
                 val contentModifier = Modifier.padding(horizontal = 16.dp)
                 MediaDetailScaffoldContent(
                     uiModel = uiModel,
+                    onPersonClick = onPersonClick,
                     modifier = contentModifier
                 )
                 content(contentModifier)
@@ -233,6 +246,7 @@ fun MediaDetailScaffold(
 @Composable
 private fun ColumnScope.MediaDetailScaffoldContent(
     uiModel: MediaDetailScaffoldUiModel,
+    onPersonClick: ((CastMember) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -256,10 +270,19 @@ private fun ColumnScope.MediaDetailScaffoldContent(
             modifier = modifier
         )
     }
-    if (uiModel.metadataItems.any { it.isNotBlank() }) {
+    if (uiModel.metadataItems.any { it.isNotBlank() } || uiModel.communityRating != null) {
         MediaMetadataFlowRow(
             items = uiModel.metadataItems,
             highlightedItem = uiModel.highlightedMetadataItem,
+            communityRating = uiModel.communityRating,
+            modifier = modifier
+        )
+    }
+    if (uiModel.genres.isNotEmpty()) {
+        Text(
+            text = uiModel.genres.joinToString(" · "),
+            color = scheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = modifier
         )
     }
@@ -267,6 +290,12 @@ private fun ColumnScope.MediaDetailScaffoldContent(
         MediaDetailActions(
             uiModel = actions,
             modifier = modifier
+        )
+    }
+    uiModel.progressBar?.let { progress ->
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = modifier.fillMaxWidth()
         )
     }
     uiModel.synopsis?.takeIf { it.text.isNotBlank() }?.let { synopsis ->
@@ -285,28 +314,39 @@ private fun ColumnScope.MediaDetailScaffoldContent(
             modifier = modifier
         )
     }
-    uiModel.cast?.takeIf { it.members.isNotEmpty() }?.let { cast ->
-        if (cast.topSpacing > 0.dp) {
-            Spacer(modifier = Modifier.height(cast.topSpacing))
-        }
-        Text(
-            text = cast.title,
-            color = scheme.onBackground,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = modifier
-        )
-        Spacer(modifier = modifier.height(12.dp))
-        MediaDetailCastRow(
-            cast = cast,
-            modifier = modifier
-        )
+    uiModel.cast?.let { cast ->
+        MediaDetailCastSection(cast = cast, onPersonClick = onPersonClick, modifier = modifier)
     }
+    uiModel.crew?.let { crew ->
+        MediaDetailCastSection(cast = crew, onPersonClick = onPersonClick, modifier = modifier)
+    }
+}
+
+@Composable
+private fun ColumnScope.MediaDetailCastSection(
+    cast: MediaDetailCastUiModel,
+    onPersonClick: ((CastMember) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    if (cast.members.isEmpty()) return
+    if (cast.topSpacing > 0.dp) {
+        Spacer(modifier = Modifier.height(cast.topSpacing))
+    }
+    Text(
+        text = stringResource(cast.titleRes),
+        color = MaterialTheme.colorScheme.onBackground,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier.semantics { heading() }
+    )
+    // The row scrolls edge to edge, so it does not take the horizontal padding.
+    MediaDetailCastRow(cast = cast, onPersonClick = onPersonClick)
 }
 
 @Composable
 private fun MediaDetailCastRow(
     cast: MediaDetailCastUiModel,
+    onPersonClick: ((CastMember) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -314,11 +354,23 @@ private fun MediaDetailCastRow(
 
     LazyRow(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 4.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         items(cast.members) { member ->
-            Column(modifier = Modifier.width(cast.cardWidth)) {
+            val role = if (cast.isCrew) crewRoleLabel(member.role) else member.role
+            val clickModifier = if (onPersonClick != null && member.id != null) {
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { onPersonClick(member.copy(role = role)) }
+            } else {
+                Modifier
+            }
+            Column(
+                modifier = Modifier
+                    .width(cast.cardWidth)
+                    .then(clickModifier)
+            ) {
                 PurefinAsyncImage(
                     model = member.imageUrl,
                     contentDescription = null,
@@ -339,7 +391,7 @@ private fun MediaDetailCastRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = member.role,
+                    text = role,
                     color = mutedStrong,
                     fontSize = cast.roleFontSize,
                     maxLines = 1,
@@ -414,6 +466,7 @@ private fun MediaDetailActions(
                             backgroundColor = MaterialTheme.colorScheme.surface,
                             iconColor = MaterialTheme.colorScheme.onSurface,
                             icon = action.icon,
+                            contentDescription = action.contentDescription,
                             height = 48.dp,
                             onClick = action.onClick,
                             pressShapes = true,

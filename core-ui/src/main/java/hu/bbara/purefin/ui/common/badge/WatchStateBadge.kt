@@ -1,5 +1,7 @@
 package hu.bbara.purefin.ui.common.badge
 
+import androidx.compose.ui.res.stringResource
+import hu.bbara.purefin.core.ui.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -41,7 +43,7 @@ fun WatchStateBadge(
     ) {
         Icon(
             imageVector = Icons.Outlined.Check,
-            contentDescription = "Check",
+            contentDescription = stringResource(R.string.browse_watched),
             tint = watchedColor,
             modifier = Modifier
                 .padding(1.dp)

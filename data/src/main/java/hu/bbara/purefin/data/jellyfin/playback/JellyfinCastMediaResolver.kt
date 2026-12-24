@@ -1,5 +1,9 @@
 package hu.bbara.purefin.data.jellyfin.playback
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import hu.bbara.purefin.core.download.R
+import hu.bbara.purefin.model.episodeLabel
 import hu.bbara.purefin.core.data.CastMedia
 import hu.bbara.purefin.core.data.CastMediaRepository
 import hu.bbara.purefin.core.data.CastSubtitle
@@ -7,7 +11,10 @@ import hu.bbara.purefin.core.data.NetworkMonitor
 import hu.bbara.purefin.core.data.PlaybackMethod
 import hu.bbara.purefin.core.data.PlaybackReportContext
 import hu.bbara.purefin.core.data.UserSessionRepository
+import hu.bbara.purefin.core.player.isSameLanguage
 import hu.bbara.purefin.core.player.preference.TrackPreferencesRepository
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.data.jellyfin.client.JellyfinApiClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +36,9 @@ class JellyfinCastMediaResolver @Inject constructor(
     private val userSessionRepository: UserSessionRepository,
     private val trackPreferencesRepository: TrackPreferencesRepository,
     private val networkMonitor: NetworkMonitor,
+    private val settingsRepository: SettingsRepository,
+    private val streamingQualityProvider: StreamingQualityProvider,
+    @ApplicationContext private val context: Context,
 ) : CastMediaRepository {
 
     override suspend fun getCastMedia(mediaId: UUID): CastMedia? = withContext(Dispatchers.IO) {
@@ -50,9 +60,12 @@ class JellyfinCastMediaResolver @Inject constructor(
         if (serverUrl.isBlank() || accessToken.isBlank()) return null
 
         val baseItem = jellyfinApiClient.getItemInfo(mediaId) ?: return null
+        val deviceProfile = JellyfinChromecastDeviceProfile.create()
+        val maxBitrate = listOfNotNull(deviceProfile.maxStreamingBitrate, streamingQualityProvider.maxBitrate())
+            .minOrNull()
         val playbackInfo = jellyfinApiClient.getPlaybackInfo(
             mediaId = mediaId,
-            deviceProfile = JellyfinChromecastDeviceProfile.create(),
+            deviceProfile = deviceProfile.copy(maxStreamingBitrate = maxBitrate),
         ) ?: return null
         if (playbackInfo.errorCode != null) {
             Timber.tag(TAG).w("Cast playback info failed for $mediaId with ${playbackInfo.errorCode}")
@@ -83,7 +96,7 @@ class JellyfinCastMediaResolver @Inject constructor(
             mediaId = mediaId,
             url = url,
             mimeType = mimeType,
-            title = baseItem.seriesName ?: baseItem.name ?: "Unknown",
+            title = baseItem.seriesName ?: baseItem.name ?: context.getString(R.string.media_unknown_name),
             subtitle = subtitleLabel(baseItem),
             imageUrl = "$serverUrl/Items/$mediaId/Images/Primary?api_key=$accessToken",
             runtimeMs = runtimeTicks / TICKS_PER_MS,
@@ -140,6 +153,13 @@ class JellyfinCastMediaResolver @Inject constructor(
                 it.language == preference.language && it.forced == preference.forced
             } ?: subtitles.firstOrNull { it.language == preference.language }
             if (preferred != null) return preferred.index
+        } else {
+            val language = settingsRepository.value(SettingsOptions.preferredSubtitleLanguage).first()
+            if (language == SettingsOptions.SUBTITLES_OFF) return null
+            val preferred = subtitles
+                .filter { isSameLanguage(it.language, language) }
+                .minByOrNull { it.forced }
+            if (preferred != null) return preferred.index
         }
         return mediaSource.defaultSubtitleStreamIndex?.takeIf { index -> subtitles.any { it.index == index } }
     }
@@ -148,7 +168,7 @@ class JellyfinCastMediaResolver @Inject constructor(
         if (baseItem.type != BaseItemKind.EPISODE) return null
         val seasonNumber = baseItem.parentIndexNumber ?: return baseItem.name
         val episodeNumber = baseItem.indexNumber ?: return baseItem.name
-        return "S$seasonNumber:E$episodeNumber - ${baseItem.name}"
+        return "${episodeLabel(seasonNumber, episodeNumber)} · ${baseItem.name}"
     }
 
     private fun withApiKey(url: String, accessToken: String): String {

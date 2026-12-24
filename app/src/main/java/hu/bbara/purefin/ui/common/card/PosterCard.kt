@@ -1,155 +1,101 @@
 package hu.bbara.purefin.ui.common.card
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import hu.bbara.purefin.core.model.EpisodeUiModel
-import hu.bbara.purefin.core.model.MediaUiModel
-import hu.bbara.purefin.core.model.MovieUiModel
-import hu.bbara.purefin.core.model.SeriesUiModel
+import hu.bbara.purefin.ui.common.badge.UnwatchedEpisodeBadge
 import hu.bbara.purefin.ui.common.badge.WatchStateBadge
-import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
-import java.util.UUID
+import hu.bbara.purefin.ui.common.bar.MediaProgressBar
+import hu.bbara.purefin.ui.model.MediaAction
 
+/** Smallest column width of poster grids: three columns on a phone, more on wider windows. */
+val PosterGridMinCellWidth = 96.dp
+
+/** A non-lazy grid with the same column width rule as the lazy poster grids, for use inside a scrolling column. */
 @Composable
-fun PosterCard(
-    item: MediaUiModel,
+fun <T> PosterRows(
+    items: List<T>,
     modifier: Modifier = Modifier,
-    onMovieSelected: (UUID) -> Unit,
-    onSeriesSelected: (UUID) -> Unit,
-    onEpisodeSelected: (UUID, UUID, UUID) -> Unit,
+    itemContent: @Composable (index: Int, item: T, modifier: Modifier) -> Unit
 ) {
-    PosterCardContent(
-        model = item,
-        onClick = {
-            //TODO same throw this shit out when to composite onSelect is finished
-            when (item) {
-                is MovieUiModel -> onMovieSelected(item.id)
-                is SeriesUiModel -> onSeriesSelected(item.id)
-                is EpisodeUiModel -> onEpisodeSelected(item.seriesId, item.seasonId, item.id)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val spacing = 8.dp
+        val columns = ((maxWidth + spacing) / (PosterGridMinCellWidth + spacing)).toInt().coerceAtLeast(1)
+        Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+            items.chunked(columns).forEachIndexed { rowIndex, rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                    rowItems.forEachIndexed { columnIndex, item ->
+                        itemContent(rowIndex * columns + columnIndex, item, Modifier.weight(1f))
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
-        },
-        modifier = modifier
-    )
+        }
+    }
 }
 
+/** The 2:3 poster card of the library and search grids. */
 @Composable
-fun PosterCardContent(
-    model: MediaUiModel,
+fun PosterGridCard(
+    imageUrl: String?,
+    title: String,
+    subtitle: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    imageModifier: Modifier = Modifier,
-    posterWidth: Dp = 144.dp,
-    showSecondaryText: Boolean = false,
-    indicatorSize: Int = 28,
-    indicatorPadding: Dp = 8.dp,
-    onFocused: () -> Unit = {},
+    watched: Boolean = false,
+    unwatchedCount: Int = 0,
+    progress: Float? = null,
+    popupActions: List<MediaAction> = emptyList(),
+    imageOverlay: @Composable BoxScope.() -> Unit = {}
 ) {
-    val scheme = MaterialTheme.colorScheme
-    var isFocused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.07f else 1f,
-        label = "scale"
-    )
-
-    Column(
-        modifier = modifier
-            .width(posterWidth)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                transformOrigin = TransformOrigin(0.5f, 0f)
-            }
+    MediaImageCard(
+        imageUrl = imageUrl,
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        modifier = modifier,
+        popupActions = popupActions,
+        showActionsButton = false,
+        imageAspectRatio = 2f / 3f,
+        titleStyle = MaterialTheme.typography.labelLarge,
+        titleMaxLines = 2,
+        textPadding = PaddingValues(8.dp)
     ) {
-        Box {
-            PurefinAsyncImage(
-                model = model.primaryImageUrl,
-                contentDescription = null,
-                modifier = imageModifier
-                    .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(
-                        width = if (isFocused) 2.dp else 1.dp,
-                        color = if (isFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.3f),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .background(scheme.surfaceVariant)
-                    .onFocusChanged {
-                        isFocused = it.isFocused
-                        if (it.isFocused) {
-                            onFocused()
-                        }
-                    }
-                    .clickable(onClick = onClick),
-                contentScale = ContentScale.Crop
+        val badgeModifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(6.dp)
+        if (watched) {
+            WatchStateBadge(watched = true, modifier = badgeModifier)
+        } else if (unwatchedCount > 0) {
+            UnwatchedEpisodeBadge(
+                unwatchedCount = unwatchedCount,
+                foregroundColor = MaterialTheme.colorScheme.onPrimary,
+                backgroundColor = MaterialTheme.colorScheme.primary,
+                modifier = badgeModifier
             )
-            when (model) {
-                is MovieUiModel, is EpisodeUiModel -> {
-                    WatchStateBadge(
-                        size = indicatorSize,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(indicatorPadding),
-                        watched = model.watched,
-                    )
-                }
-                else -> Unit
-            }
         }
-        Column(
-            modifier = Modifier.padding(
-                top = 8.dp,
-                start = 4.dp,
-                end = 4.dp,
-                bottom = 8.dp
+        if (progress != null && progress > 0f && !watched) {
+            MediaProgressBar(
+                progress = progress.coerceAtMost(1f),
+                foregroundColor = MaterialTheme.colorScheme.primary,
+                backgroundColor = Color.White.copy(alpha = 0.24f),
+                modifier = Modifier.align(Alignment.BottomStart)
             )
-        ) {
-            Text(
-                text = model.primaryText,
-                color = scheme.onBackground,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            model.secondaryText
-                .takeIf { showSecondaryText }
-                ?.takeIf { it.isNotBlank() }
-                ?.let { text ->
-                    Text(
-                        text = text,
-                        color = scheme.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
         }
+        imageOverlay()
     }
 }

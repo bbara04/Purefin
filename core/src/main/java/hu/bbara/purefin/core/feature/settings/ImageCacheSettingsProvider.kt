@@ -4,7 +4,10 @@ import android.content.Context
 import android.text.format.Formatter
 import coil3.SingletonImageLoader
 import dagger.hilt.android.qualifiers.ApplicationContext
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.settings.SettingGroup
+import hu.bbara.purefin.core.settings.SettingSection
+import hu.bbara.purefin.core.text.UiText
 import hu.bbara.purefin.core.settings.SettingsGroupProvider
 import hu.bbara.purefin.core.settings.VoidSetting
 import kotlinx.coroutines.Dispatchers
@@ -31,15 +34,20 @@ class ImageCacheSettingsProvider @Inject constructor(
             flow { emit(currentSizeBytes()) }
         }
         .map { size ->
-            val summary = size?.let { " (${Formatter.formatFileSize(context, it)})" }.orEmpty()
+            val title = size?.let {
+                UiText.Resource(
+                    R.string.settings_clear_image_cache_size_title,
+                    listOf(Formatter.formatFileSize(context, it))
+                )
+            } ?: UiText.Resource(R.string.settings_clear_image_cache_title)
             listOf(
                 SettingGroup(
-                    title = "Storage",
+                    section = SettingSection.STORAGE,
                     options = listOf(
                         VoidSetting(
                             key = CLEAR_IMAGE_CACHE_KEY,
-                            title = "Clear image cache$summary",
-                            successMessage = "Image cache cleared",
+                            title = title,
+                            successMessage = UiText.Resource(R.string.settings_image_cache_cleared),
                             onClick = { clearCache() }
                         )
                     )

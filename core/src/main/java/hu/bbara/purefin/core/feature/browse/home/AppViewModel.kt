@@ -1,8 +1,11 @@
 package hu.bbara.purefin.core.feature.browse.home
 
+import hu.bbara.purefin.core.data.NextEpisodeResolver
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.HomeRepository
 import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.data.NetworkMonitor
@@ -11,6 +14,7 @@ import hu.bbara.purefin.core.feature.browse.home.refresh.HomeRefreshCoordinator
 import hu.bbara.purefin.core.feature.logout.LogoutUseCase
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
 import hu.bbara.purefin.core.settings.SettingsRepository
+import hu.bbara.purefin.core.settings.sortByHomeLibraryOrder
 import hu.bbara.purefin.core.model.EpisodeUiModel
 import hu.bbara.purefin.core.model.LibraryUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
@@ -47,10 +51,20 @@ class AppViewModel @Inject constructor(
     private val homeRefreshCoordinator: HomeRefreshCoordinator,
     private val settingsRepository: SettingsRepository,
     private val networkMonitor: NetworkMonitor,
+    private val nextEpisodeResolver: NextEpisodeResolver,
     private val logoutUseCase: LogoutUseCase,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _isRefreshing = MutableStateFlow(false)
+    val loadState = homeRepository.loadState
+
+    /** The id the player can start for [media]; a series resolves to its next episode. */
+    suspend fun resolvePlayableId(media: MediaUiModel): UUID? = when (media) {
+        is SeriesUiModel -> runCatching { nextEpisodeResolver.resolve(media.id)?.id }.getOrNull()
+        else -> media.id
+    }
+
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private val _isCheckingConnection = MutableStateFlow(false)
@@ -86,6 +100,11 @@ class AppViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** [libraries] in the order the user arranged the home screen. */
+    val homeLibraries = combine(libraries, settingsRepository.settings) { libraries, settings ->
+        settings.sortByHomeLibraryOrder(libraries) { it.id.toString() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val suggestions = combine(
         homeRepository.suggestions,
         localMediaRepository.movies,
@@ -98,7 +117,7 @@ class AppViewModel @Inject constructor(
                     MovieUiModel(movie = it)
                 }
                 is Media.SeriesMedia -> seriesMap[media.seriesId]?.let {
-                    SeriesUiModel(series = it)
+                    SeriesUiModel(series = it, resources = context.resources)
                 }
                 is Media.EpisodeMedia -> episodesMap[media.episodeId]?.let {
                     EpisodeUiModel(episode = it)
@@ -173,10 +192,10 @@ class AppViewModel @Inject constructor(
                             EpisodeUiModel(episode = it)
                         }
                         is Media.SeriesMedia -> seriesMap[media.seriesId]?.let {
-                            SeriesUiModel(series = it)
+                            SeriesUiModel(series = it, resources = context.resources)
                         }
                         is Media.SeasonMedia -> seriesMap[media.seriesId]?.let {
-                            SeriesUiModel(series = it)
+                            SeriesUiModel(series = it, resources = context.resources)
                         }
                     }
                 }.distinctBy { it.id }

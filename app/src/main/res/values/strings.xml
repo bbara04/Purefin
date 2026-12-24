@@ -33,8 +33,6 @@
     <string name="account_switcher_title">Switch account</string>
     <string name="account_switcher_add">Add account</string>
     <string name="account_switcher_current">Current account</string>
-    <string name="home_menu_logout">Logout</string>
-    <string name="common_cast">Cast</string>
     <string name="common_more">More</string>
     <string name="series_download_options_title">Download options</string>
     <string name="series_download_options_message">Choose how to download this series.</string>
@@ -60,7 +58,6 @@
     <string name="series_enable_smart_downloads">Enable Smart Downloads</string>
     <string name="series_select_season">Select Season</string>
     <string name="series_select_season_content_description">Select season</string>
-    <string name="series_episode_subtitle">Episode %1$s • %2$s</string>
     <plurals name="series_episode_count">
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
@@ -81,18 +78,14 @@
     <string name="downloads_remove_title">Remove download?</string>
     <string name="downloads_remove_message">\"%1$s\" will be deleted from this device.</string>
     <string name="downloads_remove_confirm">Remove</string>
-    <string name="downloads_cancel_download">Cancel download</string>
     <string name="downloads_smart_label">Smart</string>
     <string name="downloads_section_smart">Smart Downloads</string>
-    <string name="downloads_smart_series_turn_off">Turn off Smart Downloads</string>
     <plurals name="downloads_smart_series_summary">
         <item quantity="one">%1$d episode · %2$d on device · %3$s</item>
         <item quantity="other">%1$d episodes · %2$d on device · %3$s</item>
     </plurals>
     <string name="downloads_storage_usage">Used %1$s · %2$s free</string>
     <string name="downloads_title">Downloads</string>
-    <string name="downloads_checking_connection">Checking…</string>
-    <string name="downloads_check_connection">Check connection</string>
     <string name="player_brightness">Brightness</string>
     <string name="player_volume">Volume</string>
     <string name="player_auto">Auto</string>
@@ -176,7 +169,6 @@
     <string name="library_filter_unwatched">Unwatched</string>
     <string name="library_filter_favorites">Favorites</string>
     <string name="library_filter_title">Sort and filter</string>
-    <string name="library_filter_empty">No items match this filter</string>
     <string name="cast_failed">Couldn\'t cast this item</string>
     <string name="cast_casting_to">Casting to %1$s</string>
     <string name="cast_casting_to_device">Casting to your device</string>
@@ -188,8 +180,6 @@
     <string name="cast_forward">Forward 30 seconds</string>
     <string name="cast_play">Play</string>
     <string name="cast_pause">Pause</string>
-    <string name="cast_seek">Seek</string>
-    <string name="cast_open_controls">Open cast controls</string>
     <string name="cast_button">Cast</string>
     <string name="cast_button_connected">Cast, connected to %1$s</string>
     <string name="cast_picker_title">Cast to device</string>

@@ -1,11 +1,13 @@
 package hu.bbara.purefin.data.jellyfin
 
+import android.content.Context
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.Offline
 import hu.bbara.purefin.core.data.LocalMediaRepository
 import hu.bbara.purefin.core.data.NetworkMonitor
@@ -16,17 +18,21 @@ import hu.bbara.purefin.core.data.PlaybackMethod
 import hu.bbara.purefin.core.data.PlaybackReportContext
 import hu.bbara.purefin.core.data.UserSessionRepository
 import hu.bbara.purefin.core.download.MediaDownloadController
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.core.player.preference.TrackPreferencesRepository
+import hu.bbara.purefin.core.settings.SettingsOptions
+import hu.bbara.purefin.core.settings.SettingsRepository
 import hu.bbara.purefin.data.jellyfin.client.JellyfinApiClient
 import hu.bbara.purefin.data.jellyfin.playback.JellyfinPlaybackResolver
 import hu.bbara.purefin.data.jellyfin.playback.PlaybackSource
+import hu.bbara.purefin.data.jellyfin.playback.StreamingQualityProvider
 import hu.bbara.purefin.data.jellyfin.playback.SubtitleConfigurationMapper
-import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.MediaSegment
 import hu.bbara.purefin.model.PlayableMedia
 import hu.bbara.purefin.model.SegmentType
+import hu.bbara.purefin.model.episodeLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -57,6 +63,9 @@ class DefaultPlayableMediaRepository @Inject constructor(
     private val subtitleConfigurationMapper: SubtitleConfigurationMapper,
     @param:Offline private val offlineMediaRepository: LocalMediaRepository,
     private val offlineMediaManager: OfflineMediaManager,
+    private val settingsRepository: SettingsRepository,
+    private val streamingQualityProvider: StreamingQualityProvider,
+    @ApplicationContext private val context: Context,
 ) : PlayableMediaRepository {
 
     override suspend fun getPlayableMedia(mediaId: UUID): PlayableMedia? = withContext(Dispatchers.IO) {
@@ -107,7 +116,19 @@ class DefaultPlayableMediaRepository @Inject constructor(
         downloadedMediaItem: MediaItem?,
     ): PlayableMedia? {
         val baseItem = jellyfinApiClient.getItemInfo(mediaId) ?: return null
-        val playbackSource = jellyfinPlaybackResolver.getPlaybackSource(mediaId) ?: return null
+        val preferenceMediaId = when (baseItem.type) {
+            BaseItemKind.EPISODE -> baseItem.seriesId ?: mediaId
+            else -> mediaId
+        }
+        val mediaTrackPreferences = trackPreferencesRepository.getMediaPreferences(preferenceMediaId.toString()).first()
+        val playbackSource = jellyfinPlaybackResolver.getPlaybackSource(
+            mediaId = mediaId,
+            // A downloaded file is already there, so the streaming limit does not apply to it.
+            maxBitrate = if (downloadedMediaItem == null) streamingQualityProvider.maxBitrate() else null,
+            audioLanguage = mediaTrackPreferences.audioPreference?.language
+                ?: settingsRepository.value(SettingsOptions.preferredAudioLanguage).first()
+                    .takeIf { it != SettingsOptions.NO_PREFERRED_LANGUAGE },
+        ) ?: return null
 
         val mediaItem = if (downloadedMediaItem == null) {
             getMediaItem(baseItem, playbackSource)
@@ -115,11 +136,6 @@ class DefaultPlayableMediaRepository @Inject constructor(
             getDownloadedMediaItem(baseItem, downloadedMediaItem, playbackSource)
         }
         val resumePositionMs = calculateResumePosition(baseItem, playbackSource.mediaSource)
-        val preferenceMediaId = when (baseItem.type) {
-            BaseItemKind.EPISODE -> baseItem.seriesId ?: mediaId
-            else -> mediaId
-        }
-        val mediaTrackPreferences = trackPreferencesRepository.getMediaPreferences(preferenceMediaId.toString()).first()
         val mediaSegments = getMediaSegments(mediaId)
         return when (baseItem.type) {
             BaseItemKind.MOVIE -> PlayableMedia.Movie(
@@ -183,7 +199,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
                 mediaItem = downloadedMediaItem.withMetadata(
                     mediaId = mediaId.toString(),
                     title = episode.title,
-                    subtitle = episode.seasonEpisodeLabel(),
+                    subtitle = episodeLabel(episode.seasonIndex, episode.index),
                     artworkUrl = ImageUrlBuilder.finishImageUrl(episode.imageUrlPrefix, ArtworkKind.PRIMARY),
                     playbackReportContext = offlinePlaybackReportContext(mediaId),
                     subtitleConfigurations = subtitleConfigurations,
@@ -214,8 +230,9 @@ class DefaultPlayableMediaRepository @Inject constructor(
 
         val mediaItem = createMediaItem(
             mediaId = mediaId.toString(),
-            url = playbackSource.directPlayUrl,
-            title = baseItem?.name ?: "Unknown",
+            url = playbackSource.transcodingUrl?.takeIf { playbackSource.requiresTranscoding }
+                ?: playbackSource.directPlayUrl,
+            title = baseItem?.name ?: context.getString(R.string.media_unknown_name),
             subtitle = seasonEpisodeLabel(baseItem),
             artworkUrl = artworkUrl,
             playbackTag = playbackSource.toPlaybackMediaItemTag(),
@@ -239,7 +256,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
 
         return@withContext downloadedMediaItem.withMetadata(
             mediaId = mediaId.toString(),
-            title = baseItem?.name ?: "Unknown",
+            title = baseItem?.name ?: context.getString(R.string.media_unknown_name),
             subtitle = seasonEpisodeLabel(baseItem),
             artworkUrl = artworkUrl,
             playbackReportContext = playbackSource.playbackReportContext,
@@ -355,7 +372,7 @@ class DefaultPlayableMediaRepository @Inject constructor(
     private fun PlaybackSource.toPlaybackMediaItemTag(): PlaybackMediaItemTag {
         return PlaybackMediaItemTag(
             playbackReportContext = playbackReportContext,
-            transcodingFallbackUrl = transcodingUrl,
+            transcodingFallbackUrl = transcodingUrl.takeUnless { requiresTranscoding },
         )
     }
 
@@ -378,10 +395,8 @@ class DefaultPlayableMediaRepository @Inject constructor(
     private fun seasonEpisodeLabel(item: BaseItemDto?): String? {
         val seasonNumber = item?.parentIndexNumber ?: return null
         val episodeNumber = item.indexNumber ?: return null
-        return "S$seasonNumber:E$episodeNumber"
+        return episodeLabel(seasonNumber, episodeNumber)
     }
-
-    private fun Episode.seasonEpisodeLabel(): String = "S$seasonIndex:E$index"
 
     private fun MediaItem.withMetadata(
         mediaId: String,

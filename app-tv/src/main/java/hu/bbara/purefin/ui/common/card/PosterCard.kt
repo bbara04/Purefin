@@ -108,7 +108,7 @@ fun PosterCardContent(
         Box {
             PurefinAsyncImage(
                 model = model.primaryImageUrl,
-                contentDescription = null,
+                contentDescription = model.primaryText,
                 modifier = imageModifier
                     .aspectRatio(2f / 3f)
                     .clip(RoundedCornerShape(14.dp))

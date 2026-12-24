@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen.library.components
 
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.FilterAlt
@@ -18,11 +19,17 @@ import hu.bbara.purefin.ui.screen.home.components.DefaultTopBarIconButton
 fun LibraryTopBar(
     onBack: () -> Unit,
     onFilterClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    title: String,
+    subtitle: String?,
     filterActive: Boolean = false,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     DefaultTopBar(
         scrollBehavior = scrollBehavior,
+        withIcon = false,
+        title = title,
+        subtitle = subtitle,
         leftActions = {
             DefaultTopBarIconButton(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
@@ -31,6 +38,11 @@ fun LibraryTopBar(
             )
         },
         rightActions = {
+            DefaultTopBarIconButton(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = stringResource(R.string.browse_search_library),
+                onClick = onSearchClick,
+            )
             BadgedBox(
                 badge = { if (filterActive) Badge() }
             ) {

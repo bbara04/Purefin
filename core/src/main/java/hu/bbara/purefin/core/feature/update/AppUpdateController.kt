@@ -1,7 +1,12 @@
 package hu.bbara.purefin.core.feature.update
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.settings.ReadOnlySetting
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.settings.SettingGroup
+import hu.bbara.purefin.core.settings.SettingSection
+import hu.bbara.purefin.core.text.UiText
 import hu.bbara.purefin.core.settings.SettingOption
 import hu.bbara.purefin.core.settings.SettingsGroupProvider
 import hu.bbara.purefin.core.settings.VoidSetting
@@ -22,7 +27,8 @@ import javax.inject.Singleton
 class AppUpdateController @Inject constructor(
     private val appUpdateRepository: AppUpdateRepository,
     private val appUpdateInstaller: AppUpdateInstaller,
-    private val appVersionProvider: AppVersionProvider
+    private val appVersionProvider: AppVersionProvider,
+    @ApplicationContext private val context: Context
 ) : SettingsGroupProvider {
     private val _isCheckingForUpdates = MutableStateFlow(false)
     val isCheckingForUpdates: StateFlow<Boolean> = _isCheckingForUpdates.asStateFlow()
@@ -43,6 +49,7 @@ class AppUpdateController @Inject constructor(
     override val settingGroups: Flow<List<SettingGroup>> = availableUpdate
         .map { update ->
             val options = listOfNotNull<SettingOption<*>>(
+                versionNameSetting(),
                 buildNumberSetting(),
                 checkForUpdatesSetting(),
                 update?.let { installUpdateSetting(it) }
@@ -50,7 +57,7 @@ class AppUpdateController @Inject constructor(
 
             listOf(
                 SettingGroup(
-                    title = "App",
+                    section = SettingSection.ABOUT,
                     options = options
                 )
             )
@@ -69,11 +76,11 @@ class AppUpdateController @Inject constructor(
             val update = appUpdateRepository.checkForUpdate()
             _availableUpdate.value = update
             if (update == null && showUpToDateMessage) {
-                _snackbarMessages.emit("Purefin is up to date")
+                _snackbarMessages.emit(context.getString(R.string.app_update_up_to_date))
             }
         } catch (e: Exception) {
             if (showFailureMessage) {
-                _snackbarMessages.emit(e.message ?: "Update check failed")
+                _snackbarMessages.emit(e.message ?: context.getString(R.string.app_update_check_failed))
             }
         } finally {
             _isCheckingForUpdates.value = false
@@ -108,7 +115,7 @@ class AppUpdateController @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _updateError.value = e.message ?: "Update install failed"
+            _updateError.value = e.message ?: context.getString(R.string.app_update_install_failed)
         } finally {
             installMutex.unlock()
         }
@@ -123,24 +130,33 @@ class AppUpdateController @Inject constructor(
         val versionLabel = update.versionName?.takeIf { it.isNotBlank() } ?: update.versionCode.toString()
         return VoidSetting(
             key = INSTALL_APP_UPDATE_KEY,
-            title = "Install Purefin $versionLabel",
+            title = UiText.Resource(R.string.settings_install_update_title, listOf(versionLabel)),
             onClick = { installAvailableUpdate() }
+        )
+    }
+
+    private fun versionNameSetting() = appVersionProvider.versionName?.let {
+        ReadOnlySetting(
+            key = VERSION_NAME_KEY,
+            title = UiText.Resource(R.string.settings_version_title),
+            value = it
         )
     }
 
     private fun buildNumberSetting() = ReadOnlySetting(
         key = BUILD_NUMBER_KEY,
-        title = "Build number",
+        title = UiText.Resource(R.string.settings_build_number_title),
         value = appVersionProvider.versionCode.toString()
     )
 
     private fun checkForUpdatesSetting() = VoidSetting(
         key = CHECK_FOR_UPDATES_KEY,
-        title = "Check for updates",
+        title = UiText.Resource(R.string.settings_check_updates_title),
         onClick = { checkForUpdates() }
     )
 
     private companion object {
+        const val VERSION_NAME_KEY = "version_name"
         const val BUILD_NUMBER_KEY = "build_number"
         const val CHECK_FOR_UPDATES_KEY = "check_for_updates"
         const val INSTALL_APP_UPDATE_KEY = "install_app_update"

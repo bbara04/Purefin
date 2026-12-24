@@ -1,5 +1,7 @@
 package hu.bbara.purefin.ui.screen.home.components.library
 
+import hu.bbara.purefin.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -30,11 +32,13 @@ internal fun HomeBrowseCard(
         onMediaSelected(uiModel)
     }
 
-    val popupActions = remember(uiModel, onMarkAsWatched) {
+    val markWatched = stringResource(R.string.browse_mark_watched)
+    val markUnwatched = stringResource(R.string.browse_mark_unwatched)
+    val popupActions = remember(uiModel, onMarkAsWatched, markWatched, markUnwatched) {
         buildList {
             if (uiModel is MovieUiModel || uiModel is EpisodeUiModel || uiModel is SeriesUiModel) {
-                add(MediaAction(name = "Mark as watched") { onMarkAsWatched(uiModel, true) })
-                add(MediaAction(name = "Mark as unwatched") { onMarkAsWatched(uiModel, false) })
+                add(MediaAction(name = markWatched) { onMarkAsWatched(uiModel, true) })
+                add(MediaAction(name = markUnwatched) { onMarkAsWatched(uiModel, false) })
             }
         }
     }

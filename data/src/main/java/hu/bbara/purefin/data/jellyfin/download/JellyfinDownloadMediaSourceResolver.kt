@@ -1,5 +1,7 @@
 package hu.bbara.purefin.data.jellyfin.download
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.DownloadMediaSourceResolver
 import hu.bbara.purefin.core.data.EpisodeDownloadSource
 import hu.bbara.purefin.core.data.MovieDownloadSource
@@ -28,6 +30,7 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
     private val userSessionRepository: UserSessionRepository,
     private val jellyfinPlaybackResolver: JellyfinPlaybackResolver,
     private val subtitleConfigurationMapper: SubtitleConfigurationMapper,
+    @ApplicationContext private val context: Context,
 ) : DownloadMediaSourceResolver {
     override suspend fun resolveMovieDownload(movieId: UUID): MovieDownloadSource? = withContext(Dispatchers.IO) {
         val serverUrl = userSessionRepository.serverUrl.first().trim()
@@ -38,7 +41,7 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
         val playbackSource = jellyfinPlaybackResolver.getPlaybackSource(movieId) ?: return@withContext null
         val itemInfo = jellyfinApiClient.getItemInfo(movieId) ?: return@withContext null
 
-        val movie = itemInfo.toMovie(serverUrl) ?: return@withContext null
+        val movie = itemInfo.toMovie(context, serverUrl) ?: return@withContext null
 
         val subtitles = subtitleConfigurationMapper.extractExternalSubtitles(
             mediaSource = playbackSource.mediaSource,
@@ -61,9 +64,9 @@ class JellyfinDownloadMediaSourceResolver @Inject constructor(
 
         val playbackSource = jellyfinPlaybackResolver.getPlaybackSource(episodeId) ?: return@withContext null
         val episodeDto = jellyfinApiClient.getItemInfo(episodeId) ?: return@withContext null
-        val episode = episodeDto.toEpisode(serverUrl)
-        val series = jellyfinApiClient.getItemInfo(episode.seriesId)?.toSeries(serverUrl) ?: return@withContext null
-        val season = jellyfinApiClient.getItemInfo(episode.seasonId)?.toSeason() ?: return@withContext null
+        val episode = episodeDto.toEpisode(context, serverUrl)
+        val series = jellyfinApiClient.getItemInfo(episode.seriesId)?.toSeries(context, serverUrl) ?: return@withContext null
+        val season = jellyfinApiClient.getItemInfo(episode.seasonId)?.toSeason(context) ?: return@withContext null
 
         val subtitles = subtitleConfigurationMapper.extractExternalSubtitles(
             mediaSource = playbackSource.mediaSource,

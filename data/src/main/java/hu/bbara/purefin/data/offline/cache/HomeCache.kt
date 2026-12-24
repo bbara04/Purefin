@@ -1,5 +1,6 @@
 package hu.bbara.purefin.data.offline.cache
 
+import hu.bbara.purefin.data.offline.withoutPlaceholder
 import hu.bbara.purefin.model.CastMember
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Library
@@ -15,7 +16,8 @@ import java.util.UUID
 data class CachedCastMember(
     val name: String,
     val role: String,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val id: String? = null,
 )
 
 @Serializable
@@ -35,6 +37,7 @@ data class CachedMovie(
     val favorite: Boolean = false,
     val dateAddedEpochMillis: Long? = null,
     val communityRating: Float? = null,
+    val genres: List<String> = emptyList(),
 )
 
 @Serializable
@@ -51,6 +54,7 @@ data class CachedSeries(
     val favorite: Boolean = false,
     val dateAddedEpochMillis: Long? = null,
     val communityRating: Float? = null,
+    val genres: List<String> = emptyList(),
 )
 
 @Serializable
@@ -70,7 +74,8 @@ data class CachedEpisode(
     val watched: Boolean,
     val format: String,
     val imageUrlPrefix: String,
-    val cast: List<CachedCastMember> = emptyList()
+    val cast: List<CachedCastMember> = emptyList(),
+    val communityRating: Float? = null,
 )
 
 @Serializable
@@ -171,6 +176,7 @@ fun Movie.toCachedMovie() = CachedMovie(
     favorite = favorite,
     dateAddedEpochMillis = dateAdded?.toEpochMilli(),
     communityRating = communityRating,
+    genres = genres,
 )
 
 fun CachedMovie.toMovie(): Movie? {
@@ -183,15 +189,16 @@ fun CachedMovie.toMovie(): Movie? {
         progress = progress,
         watched = watched,
         year = year,
-        rating = rating,
+        rating = rating.withoutPlaceholder(),
         runtime = runtime,
         format = format,
-        synopsis = synopsis,
+        synopsis = synopsis.withoutPlaceholder(),
         imageUrlPrefix = imageUrlPrefix,
         cast = cast.map { it.toCastMember() },
         favorite = favorite,
         dateAdded = dateAddedEpochMillis?.let { Instant.ofEpochMilli(it) },
         communityRating = communityRating,
+        genres = genres,
     )
 }
 
@@ -208,6 +215,7 @@ fun Series.toCachedSeries() = CachedSeries(
     favorite = favorite,
     dateAddedEpochMillis = dateAdded?.toEpochMilli(),
     communityRating = communityRating,
+    genres = genres,
 )
 
 fun CachedSeries.toSeries(): Series? {
@@ -217,7 +225,7 @@ fun CachedSeries.toSeries(): Series? {
         id = seriesId,
         libraryId = libraryUuid,
         name = name,
-        synopsis = synopsis,
+        synopsis = synopsis.withoutPlaceholder(),
         year = year,
         imageUrlPrefix = imageUrlPrefix,
         unwatchedEpisodeCount = unwatchedEpisodeCount,
@@ -227,6 +235,7 @@ fun CachedSeries.toSeries(): Series? {
         favorite = favorite,
         dateAdded = dateAddedEpochMillis?.let { Instant.ofEpochMilli(it) },
         communityRating = communityRating,
+        genres = genres,
     )
 }
 
@@ -247,6 +256,7 @@ fun Episode.toCachedEpisode() = CachedEpisode(
     format = format,
     imageUrlPrefix = imageUrlPrefix,
     cast = cast.map { it.toCachedCastMember() },
+    communityRating = communityRating,
 )
 
 fun CachedEpisode.toEpisode(): Episode? {
@@ -261,15 +271,16 @@ fun CachedEpisode.toEpisode(): Episode? {
         seasonIndex = seasonIndex,
         index = index,
         title = title,
-        synopsis = synopsis,
+        synopsis = synopsis.withoutPlaceholder(),
         releaseDate = releaseDate,
-        rating = rating,
+        rating = rating.withoutPlaceholder(),
         runtime = runtime,
         progress = progress,
         watched = watched,
         format = format,
         imageUrlPrefix = imageUrlPrefix,
         cast = cast.map { it.toCastMember() },
+        communityRating = communityRating,
     )
 }
 
@@ -277,12 +288,14 @@ private fun CastMember.toCachedCastMember() = CachedCastMember(
     name = name,
     role = role,
     imageUrl = imageUrl,
+    id = id?.toString(),
 )
 
 private fun CachedCastMember.toCastMember() = CastMember(
     name = name,
     role = role,
     imageUrl = imageUrl,
+    id = id?.toUuidOrNull(),
 )
 
 private fun String.toUuidOrNull(): UUID? = runCatching { UUID.fromString(this) }.getOrNull()

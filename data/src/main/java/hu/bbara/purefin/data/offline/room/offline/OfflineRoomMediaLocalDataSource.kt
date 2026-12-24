@@ -1,6 +1,7 @@
 package hu.bbara.purefin.data.offline.room.offline
 
 import androidx.room.withTransaction
+import hu.bbara.purefin.data.offline.withoutPlaceholder
 import hu.bbara.purefin.data.offline.room.dao.EpisodeDao
 import hu.bbara.purefin.data.offline.room.dao.MovieDao
 import hu.bbara.purefin.data.offline.room.dao.SeasonDao
@@ -322,10 +323,10 @@ class OfflineRoomMediaLocalDataSource(
         progress = progress,
         watched = watched,
         year = year,
-        rating = rating,
+        rating = rating.withoutPlaceholder(),
         runtime = runtime,
         format = format,
-        synopsis = synopsis,
+        synopsis = synopsis.withoutPlaceholder(),
         imageUrlPrefix = imageUrlPrefix,
         cast = emptyList()
     )
@@ -337,7 +338,7 @@ class OfflineRoomMediaLocalDataSource(
             id = id,
             libraryId = libraryId,
             name = name,
-            synopsis = synopsis,
+            synopsis = synopsis.withoutPlaceholder(),
             year = year,
             imageUrlPrefix = imageUrlPrefix,
             unwatchedEpisodeCount = unwatchedEpisodeCount,
@@ -366,9 +367,9 @@ class OfflineRoomMediaLocalDataSource(
         seasonIndex = seasonIndex,
         index = index,
         title = title,
-        synopsis = synopsis,
+        synopsis = synopsis.withoutPlaceholder(),
         releaseDate = releaseDate,
-        rating = rating,
+        rating = rating.withoutPlaceholder(),
         runtime = runtime,
         progress = progress,
         watched = watched,

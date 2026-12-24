@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.R
-import hu.bbara.purefin.core.feature.downloads.DownloadedContent
 import hu.bbara.purefin.core.feature.downloads.DownloadsViewModel
 import hu.bbara.purefin.core.model.EpisodeUiModel
 import hu.bbara.purefin.core.model.MediaUiModel
@@ -49,22 +51,37 @@ import hu.bbara.purefin.ui.common.card.MediaImageCard
 import hu.bbara.purefin.ui.model.MediaAction
 import java.util.UUID
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DownloadsContent(
+    gridState: LazyGridState,
     onBrowse: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
-    val downloads = viewModel.downloads.collectAsStateWithLifecycle(initialValue = DownloadedContent())
+    val loadedDownloads by viewModel.downloads.collectAsStateWithLifecycle(initialValue = null)
     val activeDownloads = viewModel.activeDownloads.collectAsStateWithLifecycle()
 
     val smartSeries = viewModel.smartDownloadSeries.collectAsStateWithLifecycle()
     val storageUsage = viewModel.storageUsage.collectAsStateWithLifecycle()
 
+    val removeLabel = stringResource(R.string.browse_remove_download)
     var pendingRemoval by remember { mutableStateOf<MediaUiModel?>(null) }
     var pendingTurnOff by remember { mutableStateOf<UUID?>(null) }
 
-    val isEmpty = downloads.value.isEmpty && activeDownloads.value.isEmpty() && smartSeries.value.isEmpty()
+    val downloads = loadedDownloads
+    if (downloads == null) {
+        Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LoadingIndicator()
+        }
+        return
+    }
+
+    val isEmpty = downloads.isEmpty && activeDownloads.value.isEmpty() && smartSeries.value.isEmpty()
 
     if (isEmpty) {
         Column(
@@ -105,6 +122,7 @@ fun DownloadsContent(
     }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Adaptive(minSize = 120.dp),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -178,7 +196,7 @@ fun DownloadsContent(
                     }
                 }
             }
-            if (!downloads.value.isEmpty) {
+            if (!downloads.isEmpty) {
                 item(key = "downloaded-header", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         text = stringResource(R.string.downloads_section_downloaded),
@@ -190,9 +208,9 @@ fun DownloadsContent(
                 }
             }
         }
-        items(downloads.value.movies, key = { item -> item.media.id }) { item ->
+        items(downloads.movies, key = { item -> item.media.id }) { item ->
             val popupActions = remember(item.media) {
-                listOf(MediaAction(name = "Remove download") { pendingRemoval = item.media })
+                listOf(MediaAction(name = removeLabel) { pendingRemoval = item.media })
             }
 
             MediaImageCard(
@@ -204,7 +222,7 @@ fun DownloadsContent(
                 modifier = Modifier.testTag("$DownloadsItemTagPrefix${item.media.id}")
             )
         }
-        downloads.value.series.forEach { series ->
+        downloads.series.forEach { series ->
             item(key = "series-header-${series.seriesId}", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = series.name,

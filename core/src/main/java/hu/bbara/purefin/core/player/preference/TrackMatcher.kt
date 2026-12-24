@@ -87,6 +87,11 @@ class TrackMatcher @Inject constructor() {
             score += 3
         }
 
+        // Without any language the channel count has to be enough, as saved labels may be outdated
+        if (track.language == null && preference.language == null) {
+            score += 1
+        }
+
         // Channel count match: 2 points
         if (track.channelCount != null && track.channelCount == preference.channelCount) {
             score += 2
@@ -109,6 +114,11 @@ class TrackMatcher @Inject constructor() {
         // Language match: 3 points
         if (track.language != null && track.language == preference.language) {
             score += 3
+        }
+
+        // Without any language the forced flag has to be enough, as saved labels may be outdated
+        if (track.language == null && preference.language == null) {
+            score += 1
         }
 
         // Forced flag match: 2 points

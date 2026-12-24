@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="password_show">Jelszó megjelenítése</string>
+    <string name="password_hide">Jelszó elrejtése</string>
+    <string name="login_http_warning">Titkosítatlan kapcsolat. A jelszavad és az adataid nyílt szövegként kerülnek elküldésre.</string>
+    <string name="stats_unknown">n/a</string>
+    <string name="stats_method">Módszer: %1$s</string>
+    <string name="stats_method_direct_play">Közvetlen lejátszás</string>
+    <string name="stats_method_direct_stream">Közvetlen streamelés</string>
+    <string name="stats_method_transcode">Átkódolás</string>
+    <string name="stats_reasons">Okok: %1$s</string>
+    <string name="stats_video">Videó: %1$s %2$s %3$s %4$s</string>
+    <string name="stats_audio">Hang: %1$s %2$s %3$s</string>
+</resources>

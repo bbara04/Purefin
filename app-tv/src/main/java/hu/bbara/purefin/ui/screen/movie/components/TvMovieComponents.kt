@@ -78,22 +78,24 @@ internal fun TvMovieHeroSection(
             highlightedItem = movie.format
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.tv_media_overview_title),
-            color = scheme.onBackground,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = movie.synopsis,
-            color = mutedStrong,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(0.4f)
-        )
+        if (movie.synopsis.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.tv_media_overview_title),
+                color = scheme.onBackground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = movie.synopsis,
+                color = mutedStrong,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(0.4f)
+            )
+        }
         Spacer(modifier = Modifier.height(10.dp))
         MediaPlaybackSettings(
             backgroundColor = scheme.surfaceContainerHigh,
@@ -109,7 +111,7 @@ internal fun TvMovieHeroSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             MediaResumeButton(
-                text = mediaPlayButtonText(movie.progress, movie.watched),
+                text = stringResource(mediaPlayButtonText(movie.progress, movie.watched)),
                 progress = mediaPlaybackProgress(movie.progress),
                 onClick = onPlay,
                 modifier = Modifier

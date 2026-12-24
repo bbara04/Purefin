@@ -10,6 +10,10 @@ data class SearchResult(
     val title: String,
     val posterUrl: String,
     val type: MediaKind,
+    val year: String = "",
+    val watched: Boolean = false,
+    val unwatchedCount: Int = 0,
+    val progress: Float? = null,
 ) {
     companion object {
         fun create(movie: Movie, imageUrl: String): SearchResult {
@@ -18,6 +22,9 @@ data class SearchResult(
                 title = movie.title,
                 posterUrl = imageUrl,
                 type = MediaKind.MOVIE,
+                year = movie.year,
+                watched = movie.watched,
+                progress = movie.progress?.let { it.toFloat() / 100f },
             )
         }
 
@@ -27,6 +34,9 @@ data class SearchResult(
                 title = series.name,
                 posterUrl = imageUrl,
                 type = MediaKind.SERIES,
+                year = series.year,
+                watched = series.unwatchedEpisodeCount == 0,
+                unwatchedCount = series.unwatchedEpisodeCount,
             )
         }
     }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login_waiting_title">Egy pillanat</string>
+    <string name="login_waiting_message">Mindent megteszek, amit tudok…</string>
+    <string name="settings_exit_title">Bezárod az alkalmazást?</string>
+    <string name="settings_exit_message">Biztos vagy benne?</string>
+    <string name="settings_exit_confirm">Bezárás</string>
+    <string name="settings_exit_cancel">Mégse</string>
+    <string name="player_card_error">Lejátszási hiba</string>
+    <string name="player_card_retry">Újra</string>
+    <string name="player_card_dismiss">Elvetés</string>
+    <string name="player_card_up_next">Következik</string>
+    <string name="player_card_play_next">Következő lejátszása</string>
+    <string name="player_card_finished">A lejátszás véget ért</string>
+    <string name="player_card_replay">Újrajátszás</string>
+</resources>

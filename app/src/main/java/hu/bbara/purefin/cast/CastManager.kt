@@ -17,6 +17,7 @@ import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.images.WebImage
 import dagger.hilt.android.qualifiers.ApplicationContext
+import hu.bbara.purefin.R
 import hu.bbara.purefin.core.data.CastMedia
 import hu.bbara.purefin.core.data.CastMediaRepository
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
@@ -391,7 +392,7 @@ class CastManager @Inject constructor(
                 .setContentId(subtitle.url)
                 .setContentType(SUBTITLE_MIME_TYPE)
                 .setLanguage(subtitle.language)
-                .setName(subtitle.label ?: subtitle.language ?: "Subtitle ${subtitle.index}")
+                .setName(subtitle.label ?: subtitle.language ?: context.getString(R.string.browse_cast_subtitle_fallback, subtitle.index))
                 .build()
         }
         return MediaInfo.Builder(media.url)

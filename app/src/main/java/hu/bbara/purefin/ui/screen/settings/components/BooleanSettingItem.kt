@@ -1,5 +1,14 @@
 package hu.bbara.purefin.ui.screen.settings.components
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import hu.bbara.purefin.R
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -16,7 +25,10 @@ fun BooleanSettingItem(
     title: String,
     value: Boolean,
     onValueChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMove: ((offset: Int) -> Unit)? = null,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false
 ) {
     ListItem(
         headlineContent = {
@@ -26,10 +38,26 @@ fun BooleanSettingItem(
             )
         },
         trailingContent = {
-            Switch(
-                checked = value,
-                onCheckedChange = null
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onMove != null) {
+                    IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.settings_move_up, title)
+                        )
+                    }
+                    IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.settings_move_down, title)
+                        )
+                    }
+                }
+                Switch(
+                    checked = value,
+                    onCheckedChange = null
+                )
+            }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.toggleable(

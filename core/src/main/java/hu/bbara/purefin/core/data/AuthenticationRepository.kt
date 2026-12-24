@@ -13,6 +13,13 @@ data class QuickConnectSession(
     val authenticated: Boolean
 )
 
+enum class LoginResult {
+    SUCCESS,
+    INVALID_CREDENTIALS,
+    SERVER_UNREACHABLE,
+    FAILED
+}
+
 interface AuthenticationRepository {
     fun discoverServers(): Flow<JellyfinServerCandidate>
     suspend fun findServer(input: String): JellyfinServerCandidate?
@@ -20,8 +27,8 @@ interface AuthenticationRepository {
     suspend fun initiateQuickConnect(url: String): QuickConnectSession?
     suspend fun getQuickConnectState(url: String, secret: String): QuickConnectSession?
     suspend fun authorizeQuickConnect(code: String): Boolean
-    suspend fun login(url: String, username: String, password: String): Boolean
-    suspend fun loginWithQuickConnect(url: String, secret: String): Boolean
+    suspend fun login(url: String, username: String, password: String): LoginResult
+    suspend fun loginWithQuickConnect(url: String, secret: String): LoginResult
     suspend fun getServerName(): String?
     suspend fun getCurrentUserName(): String?
 }

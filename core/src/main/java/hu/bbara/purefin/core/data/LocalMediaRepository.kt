@@ -28,4 +28,9 @@ interface LocalMediaRepository : MediaMetadataUpdater {
     suspend fun loadEpisode(id: UUID)
     suspend fun loadSeasons(seriesId: UUID)
     suspend fun loadSeasonEpisodes(seriesId: UUID, seasonId: UUID)
+
+    // Reload from the server even if already loaded. Failures throw and keep the existing data.
+    suspend fun refreshMovie(id: UUID)
+    suspend fun refreshEpisode(seriesId: UUID, episodeId: UUID)
+    suspend fun refreshSeries(id: UUID)
 }

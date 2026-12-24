@@ -1,10 +1,10 @@
 package hu.bbara.purefin.ui.screen.episode.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -23,20 +23,24 @@ import androidx.compose.ui.unit.sp
 import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.common.CastButton
 import hu.bbara.purefin.ui.common.button.GhostIconButton
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenu
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenuItem
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 
 internal sealed interface EpisodeTopBarShortcut {
-    val label: String
+    @get:StringRes
+    val labelRes: Int
     val onClick: () -> Unit
 
     data class Series(override val onClick: () -> Unit) : EpisodeTopBarShortcut {
-        override val label: String = "Series"
+        override val labelRes: Int = R.string.details_series
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EpisodeTopBar(
+    menuItems: List<MediaOverflowMenuItem>,
     shortcut: EpisodeTopBarShortcut?,
     onBack: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior? = null,
@@ -62,7 +66,7 @@ internal fun EpisodeTopBar(
                             .clip(CircleShape)
                     ) {
                         Text(
-                            text = shortcut.label,
+                            text = stringResource(shortcut.labelRes),
                             color = MaterialTheme.colorScheme.onBackground,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -77,10 +81,7 @@ internal fun EpisodeTopBar(
         },
         rightActions = {
             CastButton()
-            GhostIconButton(
-                icon = Icons.Outlined.MoreVert,
-                contentDescription = stringResource(R.string.common_more),
-                onClick = { })
+            MediaOverflowMenu(items = menuItems)
         },
         withIcon = false,
         scrollBehavior = scrollBehavior,

@@ -1,9 +1,13 @@
 package hu.bbara.purefin.core.feature.browse.library
 
+import kotlinx.coroutines.flow.map
+import java.text.Normalizer
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.data.HomeRepository
 import hu.bbara.purefin.core.data.MediaMetadataUpdater
 import hu.bbara.purefin.core.model.MediaUiModel
@@ -33,12 +37,31 @@ class LibraryViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
     private val navigationManager: NavigationManager,
     private val mediaMetadataUpdater: MediaMetadataUpdater,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val selectedLibrary = MutableStateFlow<UUID?>(null)
 
     private val _sortState = MutableStateFlow(LibrarySortState())
     val sortState: StateFlow<LibrarySortState> = _sortState.asStateFlow()
+
+    val loadState = homeRepository.loadState
+
+    private val library = combine(selectedLibrary, homeRepository.libraries) { libraryId, libraries ->
+        libraries.find { it.id == libraryId }
+    }
+
+    val libraryName: StateFlow<String> = library.map { it?.name.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    /** Number of items before filtering, null until the library is known. */
+    val totalCount: StateFlow<Int?> = library.map { it?.let { library -> library.series?.size ?: library.movies?.size ?: 0 } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val genres: StateFlow<List<String>> = library.map { library ->
+        val genres = library?.series?.flatMap { it.genres } ?: library?.movies?.flatMap { it.genres }
+        genres.orEmpty().distinct().sorted()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val contents: StateFlow<List<MediaUiModel>> = combine(selectedLibrary, homeRepository.libraries, _sortState) {
         libraryId, libraries, sortState ->
@@ -55,6 +78,7 @@ class LibraryViewModel @Inject constructor(
                         LibraryFilter.FAVORITES -> series.favorite
                     }
                 }
+                .filter { series -> sortState.matches(series.name, series.genres) }
                 .sortedWith(
                     sortComparator(
                         sortState,
@@ -64,7 +88,7 @@ class LibraryViewModel @Inject constructor(
                         rating = { it.communityRating },
                     )
                 )
-                .map { series -> SeriesUiModel(series) }
+                .map { series -> SeriesUiModel(series, context.resources) }
             LibraryKind.MOVIES -> library.movies!!
                 .filter { movie ->
                     when (sortState.filter) {
@@ -73,6 +97,7 @@ class LibraryViewModel @Inject constructor(
                         LibraryFilter.FAVORITES -> movie.favorite
                     }
                 }
+                .filter { movie -> sortState.matches(movie.title, movie.genres) }
                 .sortedWith(
                     sortComparator(
                         sortState,
@@ -98,6 +123,20 @@ class LibraryViewModel @Inject constructor(
 
     fun setFilter(filter: LibraryFilter) {
         _sortState.update { it.copy(filter = filter) }
+    }
+
+    fun toggleGenre(genre: String) {
+        _sortState.update { state ->
+            state.copy(genres = if (genre in state.genres) state.genres - genre else state.genres + genre)
+        }
+    }
+
+    fun setQuery(query: String) {
+        _sortState.update { it.copy(query = query) }
+    }
+
+    fun clearFilters() {
+        _sortState.update { it.copy(filter = LibraryFilter.ALL, genres = emptySet(), query = "") }
     }
 
     init {
@@ -166,13 +205,32 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun selectLibrary(libraryId: UUID) {
+        if (selectedLibrary.value != libraryId) {
+            _sortState.update { it.copy(genres = emptySet(), query = "") }
+        }
         selectedLibrary.value = libraryId
     }
 }
 
 private val leadingArticle = Regex("^(the|an|a)\\s+", RegexOption.IGNORE_CASE)
 
-private fun sortableName(name: String): String = name.trim().replace(leadingArticle, "").lowercase()
+private val combiningMarks = Regex("\\p{Mn}+")
+
+private fun foldDiacritics(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(combiningMarks, "").lowercase()
+
+private fun sortableName(name: String): String = foldDiacritics(name.trim().replace(leadingArticle, ""))
+
+/** The letter an item is filed under when sorted by name; '#' for anything that is not a letter. */
+fun libraryIndexLetter(name: String): Char {
+    val first = sortableName(name).firstOrNull()?.uppercaseChar()
+    return if (first != null && first in 'A'..'Z') first else '#'
+}
+
+/** Genres are matched as "any of the selected". */
+private fun LibrarySortState.matches(name: String, itemGenres: List<String>): Boolean =
+    (genres.isEmpty() || itemGenres.any { it in genres }) &&
+        (query.isBlank() || foldDiacritics(name).contains(foldDiacritics(query.trim())))
 
 /** Items with a missing sort value are placed last regardless of direction. */
 private fun <T> sortComparator(

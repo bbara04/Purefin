@@ -1,5 +1,6 @@
 package hu.bbara.purefin.ui.screen.home.components.search
 
+import hu.bbara.purefin.ui.common.card.PosterRows
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
@@ -316,119 +317,14 @@ private fun SeerrResults(
             }
         )
 
-        else -> Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = modifier.fillMaxWidth()
-        ) {
-            state.results.chunked(2).forEach { rowItems ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    rowItems.forEach { item ->
-                        SeerrResultCard(
-                            item = item,
-                            onClick = { onResultClick(item) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (rowItems.size == 1) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun SearchHeader(
-    onBack: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
-) {
-    DefaultTopBar(
-        scrollBehavior = scrollBehavior,
-        leftActions = {
-            DefaultTopBarIconButton(
-                imageVector = Icons.Outlined.ArrowBack,
-                contentDescription = stringResource(R.string.common_back),
-                onClick = onBack
+        else -> PosterRows(items = state.results, modifier = modifier) { _, item, itemModifier ->
+            SeerrResultCard(
+                item = item,
+                onClick = { onResultClick(item) },
+                modifier = itemModifier
             )
         }
-    )
-}
-
-@Composable
-private fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = MaterialTheme.colorScheme
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
     }
-
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        textStyle = MaterialTheme.typography.titleMedium,
-        placeholder = {
-            Text(
-                text = stringResource(R.string.search_placeholder),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(30.dp)
-            )
-        },
-        trailingIcon = {
-            if (query.isNotBlank()) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.testTag(SearchClearButtonTag)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.search_clear),
-                        tint = scheme.onSurface
-                    )
-                }
-            }
-        },
-        shape = RoundedCornerShape(24.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = scheme.surfaceContainer,
-            unfocusedContainerColor = scheme.surfaceContainer,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
-        ),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(
-            onSearch = {
-                onSearch()
-                keyboardController?.hide()
-            }
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester)
-            .testTag(SearchQueryFieldTag)
-            .height(68.dp)
-    )
 }
 
 @Composable
@@ -437,32 +333,15 @@ private fun SearchResultsGrid(
     onResultClick: (SearchResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(SearchResultsGridTag)
-    ) {
-        results.chunked(2).forEachIndexed { rowIndex, rowItems ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                rowItems.forEachIndexed { columnIndex, item ->
-                    val itemIndex = rowIndex * 2 + columnIndex
-                    SearchResultCard(
-                        item = item,
-                        onClick = { onResultClick(item) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("$SearchResultItemTagPrefix$itemIndex")
-                    )
-                }
-                if (rowItems.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
+    PosterRows(
+        items = results,
+        modifier = modifier.testTag(SearchResultsGridTag)
+    ) { index, item, itemModifier ->
+        SearchResultCard(
+            item = item,
+            onClick = { onResultClick(item) },
+            modifier = itemModifier.testTag("$SearchResultItemTagPrefix$index")
+        )
     }
 }
 
@@ -674,3 +553,93 @@ internal const val SearchGenreSelectorTag = "search-genre-selector"
 internal const val SearchGenreChipTagPrefix = "search-genre-chip-"
 internal const val SearchGenreDialogTag = "search-genre-dialog"
 internal const val SearchGenreDialogChipTagPrefix = "search-genre-dialog-chip-"
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun SearchHeader(
+    onBack: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+) {
+    DefaultTopBar(
+        scrollBehavior = scrollBehavior,
+        leftActions = {
+            DefaultTopBarIconButton(
+                imageVector = Icons.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.common_back),
+                onClick = onBack
+            )
+        }
+    )
+}
+
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleMedium,
+        placeholder = {
+            Text(
+                text = stringResource(R.string.search_placeholder),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(30.dp)
+            )
+        },
+        trailingIcon = {
+            if (query.isNotBlank()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.testTag(SearchClearButtonTag)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.search_clear),
+                        tint = scheme.onSurface
+                    )
+                }
+            }
+        },
+        shape = RoundedCornerShape(24.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = scheme.surfaceContainer,
+            unfocusedContainerColor = scheme.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(
+            onSearch = {
+                onSearch()
+                keyboardController?.hide()
+            }
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)
+            .testTag(SearchQueryFieldTag)
+            .height(68.dp)
+    )
+}

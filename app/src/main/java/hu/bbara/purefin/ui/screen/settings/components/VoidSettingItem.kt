@@ -14,13 +14,15 @@ fun VoidSettingItem(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    supportingText: String? = null
+    supportingText: String? = null,
+    color: Color = Color.Unspecified
 ) {
     ListItem(
         headlineContent = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyLarge,
+                color = color
             )
         },
         supportingContent = supportingText?.let { { Text(text = it) } },

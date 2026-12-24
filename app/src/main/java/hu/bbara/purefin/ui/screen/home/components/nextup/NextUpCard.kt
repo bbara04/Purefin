@@ -1,5 +1,7 @@
 package hu.bbara.purefin.ui.screen.home.components.nextup
 
+import hu.bbara.purefin.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,11 +34,13 @@ internal fun NextUpCard(
         onMediaSelected(uiModel)
     }
 
-    val popupActions = remember(uiModel, onMarkAsWatched) {
+    val markWatched = stringResource(R.string.browse_mark_watched)
+    val markUnwatched = stringResource(R.string.browse_mark_unwatched)
+    val popupActions = remember(uiModel, onMarkAsWatched, markWatched, markUnwatched) {
         buildList {
             if (uiModel is MovieUiModel || uiModel is EpisodeUiModel || uiModel is SeriesUiModel) {
-                add(MediaAction(name = "Mark as watched") { onMarkAsWatched(uiModel, true) })
-                add(MediaAction(name = "Mark as unwatched") { onMarkAsWatched(uiModel, false) })
+                add(MediaAction(name = markWatched) { onMarkAsWatched(uiModel, true) })
+                add(MediaAction(name = markUnwatched) { onMarkAsWatched(uiModel, false) })
             }
         }
     }

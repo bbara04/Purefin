@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_screen_title">Settings</string>
+    <string name="settings_move_up">Move %1$s up</string>
+    <string name="settings_move_down">Move %1$s down</string>
+    <string name="settings_subtitle_preview_sample">This is how subtitles will look.</string>
+    <string name="player_seek_seconds">%1$02d s</string>
+</resources>

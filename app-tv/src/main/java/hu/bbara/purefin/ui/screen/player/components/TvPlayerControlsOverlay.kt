@@ -201,7 +201,9 @@ private fun TvPlayerBottomSection(
         wasPlaylistExpanded = isPlaylistExpanded
     }
 
-    val playlistExpandState = if (isPlaylistExpanded) "expanded" else "collapsed"
+    val playlistExpandState = stringResource(
+        if (isPlaylistExpanded) R.string.tv_player_playlist_expanded else R.string.tv_player_playlist_collapsed
+    )
     val expandPlaylistModifier = Modifier.onPreviewKeyEvent { event ->
         handleExpandPlaylistKey(event, onExpandPlaylist)
     }

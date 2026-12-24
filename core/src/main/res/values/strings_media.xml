@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="media_season_count">
+        <item quantity="one">%1$d season</item>
+        <item quantity="other">%1$d seasons</item>
+    </plurals>
+    <string name="media_unknown_name">Unknown</string>
+    <string name="media_unknown_title">Unknown title</string>
+    <string name="media_season_number">Season %1$d</string>
+    <string name="season_uncategorized">Uncategorized</string>
+</resources>

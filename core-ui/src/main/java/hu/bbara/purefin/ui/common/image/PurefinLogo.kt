@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import hu.bbara.purefin.core.ui.R
 
 @Composable
@@ -14,7 +15,7 @@ fun PurefinLogo(
 ) {
     Icon(
         painter = painterResource(id = R.drawable.purefin_logo_tintable),
-        contentDescription = "Purefin logo",
+        contentDescription = stringResource(R.string.purefin_logo_description),
         modifier = modifier,
         tint = color
     )

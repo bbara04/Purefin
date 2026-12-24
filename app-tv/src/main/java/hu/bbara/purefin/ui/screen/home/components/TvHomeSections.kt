@@ -283,7 +283,7 @@ private fun TvHomeLandscapeCard(
         ) {
             PurefinAsyncImage(
                 model = imageUrl,
-                contentDescription = null,
+                contentDescription = title,
                 modifier = imageModifier
                     .fillMaxSize()
                     .onFocusChanged {

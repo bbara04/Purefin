@@ -492,6 +492,7 @@ private fun SeekAmountIndicator(deltaMs: Long, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 private fun formatSeekDelta(deltaMs: Long): String {
     val totalSeconds = (deltaMs / 1000).toInt()
     val seconds = totalSeconds % 60
@@ -499,7 +500,7 @@ private fun formatSeekDelta(deltaMs: Long): String {
     return if (minutes > 0) {
         "%d:%02d".format(minutes, seconds)
     } else {
-        "%02d s".format(seconds)
+        stringResource(R.string.player_seek_seconds, seconds)
     }
 }
 
@@ -536,7 +537,7 @@ private fun restoreBrightness(activity: Activity?, originalValue: Float) {
 }
 
 @OptIn(UnstableApi::class)
-private fun SubtitleView.applyStyleSettings(settings: SubtitleStyleSettings) {
+internal fun SubtitleView.applyStyleSettings(settings: SubtitleStyleSettings) {
     setStyle(
         CaptionStyleCompat(
             settings.textColor.argb,

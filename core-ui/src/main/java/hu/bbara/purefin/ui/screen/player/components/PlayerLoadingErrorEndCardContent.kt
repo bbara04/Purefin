@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -19,11 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.player.model.PlayerUiState
+import hu.bbara.purefin.core.ui.R
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,20 +61,22 @@ fun PlayerLoadingErrorEndCardContent(
                 verticalArrangement = Arrangement.spacedBy(cardSpacing)
             ) {
                 Text(
-                    text = uiState.error ?: "Playback error",
+                    text = uiState.error ?: stringResource(R.string.player_card_error),
                     color = scheme.onBackground,
                     fontWeight = FontWeight.Bold,
-                    style = headlineStyle
+                    textAlign = TextAlign.Center,
+                    style = headlineStyle,
+                    modifier = Modifier.widthIn(max = 480.dp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = onRetry) {
-                        Text("Retry")
+                        Text(stringResource(R.string.player_card_retry))
                     }
                     Button(
                         onClick = onDismissError,
                         colors = ButtonDefaults.buttonColors(containerColor = scheme.surface)
                     ) {
-                        Text("Dismiss", color = scheme.onSurface)
+                        Text(stringResource(R.string.player_card_dismiss), color = scheme.onSurface)
                     }
                 }
             }
@@ -92,7 +98,7 @@ fun PlayerLoadingErrorEndCardContent(
             ) {
                 if (nextUp != null) {
                     Text(
-                        text = "Up next",
+                        text = stringResource(R.string.player_card_up_next),
                         color = scheme.primary,
                         fontWeight = FontWeight.Medium
                     )
@@ -103,16 +109,16 @@ fun PlayerLoadingErrorEndCardContent(
                         style = headlineStyle
                     )
                     Button(onClick = onNext) {
-                        Text("Play next")
+                        Text(stringResource(R.string.player_card_play_next))
                     }
                 } else {
                     Text(
-                        text = "Playback finished",
+                        text = stringResource(R.string.player_card_finished),
                         color = scheme.onBackground,
                         style = headlineStyle
                     )
                     Button(onClick = onReplay) {
-                        Text("Replay")
+                        Text(stringResource(R.string.player_card_replay))
                     }
                 }
             }

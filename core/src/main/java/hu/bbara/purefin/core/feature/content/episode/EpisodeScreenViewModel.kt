@@ -65,6 +65,9 @@ class EpisodeScreenViewModel @Inject constructor(
     private val _loadFailed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
+    private val _refreshFailed = MutableStateFlow(false)
+    val refreshFailed: StateFlow<Boolean> = _refreshFailed.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val downloadState: StateFlow<DownloadState> = _episode
         .flatMapLatest { episode ->
@@ -158,6 +161,24 @@ class EpisodeScreenViewModel @Inject constructor(
                 offline = current.offline,
             )
         }
+    }
+
+    fun refresh() {
+        val episode = _episode.value ?: return
+        viewModelScope.launch {
+            try {
+                mediaCatalogReader(episode.offline).refreshEpisode(episode.seriesId, episode.id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "Failed to refresh ${episode.id}")
+                _refreshFailed.value = true
+            }
+        }
+    }
+
+    fun onRefreshFailureShown() {
+        _refreshFailed.value = false
     }
 
     fun markAsWatched(watched: Boolean) {

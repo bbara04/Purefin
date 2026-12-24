@@ -250,7 +250,7 @@ private fun TvServerSearchFields(
             imeAction = ImeAction.Go
         ),
         keyboardActions = KeyboardActions(
-            onGo = { if (!state.isSearching) callbacks.onFindServer() }
+            onGo = { if (!state.isSearching && state.serverUrl.isNotBlank()) callbacks.onFindServer() }
         ),
         modifier = Modifier
             .focusRequester(serverFocusRequester)
@@ -272,7 +272,7 @@ private fun TvServerSearchFields(
 
     Button(
         onClick = callbacks.onFindServer,
-        enabled = !state.isSearching,
+        enabled = !state.isSearching && state.serverUrl.isNotBlank(),
         modifier = Modifier
             .focusRequester(findFocusRequester)
             .focusProperties {
@@ -474,7 +474,7 @@ private fun TvLoginFields(
                 placeholder = stringResource(R.string.tv_login_password_placeholder),
                 leadingIcon = Icons.Default.Lock,
                 keyboardActions = KeyboardActions(
-                    onDone = { if (!state.isQuickConnecting) callbacks.onConnect() }
+                    onDone = { if (!state.isQuickConnecting && state.username.isNotBlank()) callbacks.onConnect() }
                 ),
                 modifier = Modifier
                     .focusRequester(passwordFocusRequester)
@@ -488,7 +488,7 @@ private fun TvLoginFields(
 
             Button(
                 onClick = callbacks.onConnect,
-                enabled = !state.isQuickConnecting,
+                enabled = !state.isQuickConnecting && state.username.isNotBlank(),
                 modifier = Modifier
                     .focusRequester(connectFocusRequester)
                     .focusProperties {

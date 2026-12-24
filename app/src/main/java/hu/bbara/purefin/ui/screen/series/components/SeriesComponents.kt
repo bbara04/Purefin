@@ -66,23 +66,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import hu.bbara.purefin.R
-import hu.bbara.purefin.ui.common.CastButton
 import hu.bbara.purefin.core.download.DownloadState
 import hu.bbara.purefin.core.feature.content.series.SeriesViewModel
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Season
+import hu.bbara.purefin.model.episodeLabel
+import hu.bbara.purefin.ui.common.CastButton
 import hu.bbara.purefin.ui.common.badge.WatchStateBadge
 import hu.bbara.purefin.ui.common.bar.MediaProgressBar
 import hu.bbara.purefin.ui.common.button.GhostIconButton
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenu
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenuItem
+import hu.bbara.purefin.core.text.displayName
+import hu.bbara.purefin.ui.common.text.asString
 import hu.bbara.purefin.ui.model.MediaAction
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SeriesTopBar(
+    menuItems: List<MediaOverflowMenuItem>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     scrollBehavior: TopAppBarScrollBehavior? = null
@@ -97,7 +103,7 @@ internal fun SeriesTopBar(
         rightActions = {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CastButton()
-                GhostIconButton(icon = Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.common_more), onClick = { })
+                MediaOverflowMenu(items = menuItems)
             }
         },
         withIcon = false,
@@ -391,7 +397,7 @@ internal fun SeasonTabs(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = selectedSeason?.name ?: stringResource(R.string.series_select_season),
+            text = selectedSeason?.displayName()?.asString() ?: stringResource(R.string.series_select_season),
             style = MaterialTheme.typography.titleMedium,
             color = scheme.onSurface
         )
@@ -423,7 +429,7 @@ internal fun SeasonTabs(
                 items(seasons) { season ->
                     ListItem(
                         headlineContent = {
-                            Text(text = season.name)
+                            Text(text = season.displayName().asString())
                         },
                         leadingContent = if (season == selectedSeason) {
                             {
@@ -469,12 +475,14 @@ private fun EpisodeCard(
     val scheme = MaterialTheme.colorScheme
     val mutedStrong = scheme.onSurfaceVariant.copy(alpha = 0.7f)
     var showBottomSheet by remember { mutableStateOf(false) }
-    val popupActions = remember(episode.id) {
+    val markAsWatched = stringResource(R.string.common_mark_as_watched)
+    val markAsUnwatched = stringResource(R.string.common_mark_as_unwatched)
+    val popupActions = remember(episode.id, markAsWatched, markAsUnwatched) {
         listOf(
-            MediaAction(name = "Mark as watched") {
+            MediaAction(name = markAsWatched) {
                 viewModel.markEpisodeAsWatched(episode.id, true)
             },
-            MediaAction(name = "Mark as unwatched") {
+            MediaAction(name = markAsUnwatched) {
                 viewModel.markEpisodeAsWatched(episode.id, false)
             }
         )
@@ -543,12 +551,25 @@ private fun EpisodeCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = stringResource(R.string.series_episode_subtitle, episode.index, episode.runtime),
+                text = stringResource(
+                    R.string.details_episode_label_runtime,
+                    episodeLabel(episode.seasonIndex, episode.index),
+                    episode.runtime
+                ),
                 color = mutedStrong,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (episode.synopsis.isNotBlank()) {
+                Text(
+                    text = episode.synopsis,
+                    color = mutedStrong,
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 

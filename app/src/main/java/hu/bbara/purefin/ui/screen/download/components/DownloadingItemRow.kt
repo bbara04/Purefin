@@ -93,7 +93,7 @@ internal fun DownloadingItemRow(
                         trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                     )
                     Text(
-                        text = "${item.progress.toInt()}%",
+                        text = stringResource(R.string.browse_download_percent, item.progress.toInt()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -105,7 +105,7 @@ internal fun DownloadingItemRow(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.downloads_cancel_download),
+                    contentDescription = stringResource(R.string.browse_cancel_download_of, item.title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -1,10 +1,13 @@
 package hu.bbara.purefin.core.model
 
+import android.content.res.Resources
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.image.ArtworkKind
 import hu.bbara.purefin.core.image.ImageUrlBuilder
 import hu.bbara.purefin.model.Episode
 import hu.bbara.purefin.model.Movie
 import hu.bbara.purefin.model.Series
+import hu.bbara.purefin.model.episodeLabel
 import java.util.UUID
 
 sealed interface MediaUiModel {
@@ -59,7 +62,7 @@ class MovieUiModel: MediaUiModel {
                 Movie(
                     id = UUID.randomUUID(),
                     libraryId = UUID.randomUUID(),
-                    title = "Loading...",
+                    title = "",
                     progress = 0.0,
                     watched = false,
                     year = "",
@@ -83,6 +86,7 @@ class SeriesUiModel : MediaUiModel {
     override val watched: Boolean
     private val prefixImageUrl: String
     val unwatchedEpisodeCount: Int
+    val year: String
     override val primaryImageUrl: String
         get() {
             return ImageUrlBuilder.finishImageUrl(
@@ -98,10 +102,15 @@ class SeriesUiModel : MediaUiModel {
             )
         }
 
-    constructor(series: Series) {
+    constructor(series: Series, resources: Resources) {
         id = series.id
+        year = series.year
         primaryText = series.name
-        secondaryText = "${series.seasonCount} seasons"
+        secondaryText = resources.getQuantityString(
+            R.plurals.media_season_count,
+            series.seasonCount,
+            series.seasonCount,
+        )
         description = series.synopsis
         prefixImageUrl = series.imageUrlPrefix
         watched = series.unwatchedEpisodeCount == 0
@@ -137,7 +146,7 @@ class EpisodeUiModel : MediaUiModel {
     constructor(episode: Episode) {
         id = episode.id
         primaryText = episode.seriesName
-        secondaryText = "S${episode.seasonIndex.toString().padStart(2, '0')}xE${episode.index.toString().padStart(2, '0')} : ${episode.title}"
+        secondaryText = "${episodeLabel(episode.seasonIndex, episode.index)} · ${episode.title}"
         description = episode.synopsis
         prefixImageUrl = episode.imageUrlPrefix
         progress = (episode.progress?.toFloat() ?: 0f) / 100f

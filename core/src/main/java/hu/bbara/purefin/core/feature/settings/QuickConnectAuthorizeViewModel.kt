@@ -3,7 +3,9 @@ package hu.bbara.purefin.core.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.data.AuthenticationRepository
+import hu.bbara.purefin.core.text.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,7 @@ class QuickConnectAuthorizeViewModel @Inject constructor(
 ) : ViewModel() {
     sealed interface Result {
         data object Success : Result
-        data class Error(val message: String) : Result
+        data class Error(val message: UiText) : Result
     }
 
     private val _code = MutableStateFlow("")
@@ -40,7 +42,7 @@ class QuickConnectAuthorizeViewModel @Inject constructor(
             _result.value = if (authorized) {
                 Result.Success
             } else {
-                Result.Error("Could not authorize this code. Check the code and that Quick Connect is enabled on the server.")
+                Result.Error(UiText.Resource(R.string.login_error_quick_connect_code))
             }
             _isSubmitting.value = false
         }

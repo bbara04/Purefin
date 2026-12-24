@@ -2,7 +2,6 @@ package hu.bbara.purefin.ui.screen.movie.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -10,11 +9,14 @@ import androidx.compose.ui.res.stringResource
 import hu.bbara.purefin.R
 import hu.bbara.purefin.ui.common.CastButton
 import hu.bbara.purefin.ui.common.button.GhostIconButton
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenu
+import hu.bbara.purefin.ui.common.media.MediaOverflowMenuItem
 import hu.bbara.purefin.ui.screen.home.components.DefaultTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MovieTopBar(
+    menuItems: List<MediaOverflowMenuItem>,
     onBack: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
@@ -28,10 +30,7 @@ internal fun MovieTopBar(
         },
         rightActions = {
             CastButton()
-            GhostIconButton(
-                icon = Icons.Outlined.MoreVert,
-                contentDescription = stringResource(R.string.common_more),
-                onClick = { })
+            MediaOverflowMenu(items = menuItems)
         },
         withIcon = false,
         scrollBehavior = scrollBehavior,

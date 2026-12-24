@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_offline">You\'re offline</string>
+    <string name="browse_retry">Retry</string>
+    <string name="browse_refresh_failed">Couldn\'t refresh</string>
+    <string name="browse_home_failed">Couldn\'t load your home screen</string>
+    <string name="browse_page_position">Item %1$d of %2$d</string>
+    <string name="browse_play">Play</string>
+    <string name="browse_details">Details</string>
+    <string name="browse_details_of">Details of %1$s</string>
+    <string name="browse_mark_watched">Mark as watched</string>
+    <string name="browse_mark_unwatched">Mark as unwatched</string>
+    <string name="browse_see_all">See all</string>
+    <string name="browse_more_actions">More actions</string>
+    <string name="browse_type_movie">Movie</string>
+    <string name="browse_type_series">Series</string>
+    <string name="browse_type_title">Title</string>
+    <string name="browse_search_library">Search this library</string>
+    <string name="browse_close_search">Close search</string>
+    <string name="browse_genres">Genres</string>
+    <string name="browse_no_results">No results</string>
+    <string name="browse_clear_filters">Clear filters</string>
+    <string name="browse_library_empty">This library is empty</string>
+    <string name="browse_library_failed">Couldn\'t load this library</string>
+    <string name="browse_refresh">Refresh</string>
+    <string name="browse_jump_to">Jump to %1$s</string>
+    <plurals name="browse_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="browse_log_out">Log out</string>
+    <string name="browse_libraries_failed">Couldn\'t load your libraries</string>
+    <string name="browse_no_libraries">No libraries yet</string>
+    <plurals name="browse_movie_count">
+        <item quantity="one">%1$d movie</item>
+        <item quantity="other">%1$d movies</item>
+    </plurals>
+    <plurals name="browse_series_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+    <string name="browse_remove_download">Remove download</string>
+    <string name="browse_download_percent">%1$d%%</string>
+    <string name="browse_cancel_download_of">Cancel download of %1$s</string>
+    <string name="browse_turn_off_smart_of">Turn off smart downloads for %1$s</string>
+    <string name="browse_cast_subtitle_fallback">Subtitle %1$d</string>
+</resources>

@@ -1,5 +1,7 @@
 package hu.bbara.purefin.ui.screen.home.components.library
 
+import hu.bbara.purefin.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,7 +44,7 @@ fun LibraryPosterSection(
     ) {
         SectionHeader(
             title = library.name,
-            actionLabel = "See all",
+            actionLabel = stringResource(R.string.browse_see_all),
             onActionClick = { onLibrarySelected(library) }
         )
         Spacer(modifier = Modifier.height(8.dp))

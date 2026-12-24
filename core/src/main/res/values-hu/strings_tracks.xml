@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_unknown">Ismeretlen</string>
+    <string name="track_off">Ki</string>
+    <string name="track_forced">Kényszerített</string>
+    <string name="track_sdh">SDH</string>
+    <string name="track_external">Külső</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Sztereó</string>
+    <string name="track_surround_5_1">5.1</string>
+    <string name="track_surround_7_1">7.1</string>
+    <string name="track_channel_count">%1$d csatornás</string>
+    <string name="track_video_number">%1$d. videó</string>
+    <string name="track_video_height">%1$dp</string>
+    <string name="track_label_with_title">%1$s (%2$s)</string>
+</resources>

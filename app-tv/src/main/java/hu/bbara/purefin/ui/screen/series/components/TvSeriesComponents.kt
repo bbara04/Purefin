@@ -70,6 +70,8 @@ import hu.bbara.purefin.ui.common.badge.WatchStateBadge
 import hu.bbara.purefin.ui.common.bar.MediaProgressBar
 import hu.bbara.purefin.ui.common.image.PurefinAsyncImage
 import hu.bbara.purefin.ui.common.media.MediaMetadataFlowRow
+import hu.bbara.purefin.core.text.displayName
+import hu.bbara.purefin.ui.common.text.asString
 import hu.bbara.purefin.ui.screen.home.components.TvHomeRowBringIntoViewSpec
 import hu.bbara.purefin.ui.screen.player.components.TvIconButton
 import java.util.UUID
@@ -132,7 +134,7 @@ internal fun TvSeasonTabs(
     ) {
         itemsIndexed(seasons, key = { _, season -> season.id }) { index, season ->
             TvSeasonTab(
-                name = season.name,
+                name = season.displayName().asString(),
                 isSelected = index == selectedSeasonIndex,
                 onFocused = { onSelect(season) },
                 onClick = { onSelect(season) },
@@ -314,22 +316,24 @@ internal fun TvSeriesHeroSection(
         Spacer(modifier = Modifier.height(4.dp))
         TvSeriesMetaChips(series = series)
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.tv_media_overview_title),
-            color = scheme.onBackground,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = series.synopsis,
-            color = mutedStrong,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(0.4f)
-        )
+        if (series.synopsis.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.tv_media_overview_title),
+                color = scheme.onBackground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = series.synopsis,
+                color = mutedStrong,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(0.4f)
+            )
+        }
         Spacer(modifier = Modifier.height(12.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),

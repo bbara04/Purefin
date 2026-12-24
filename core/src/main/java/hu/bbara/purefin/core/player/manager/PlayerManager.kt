@@ -1,5 +1,6 @@
 package hu.bbara.purefin.core.player.manager
 
+import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -9,11 +10,14 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ViewModelScoped
 import hu.bbara.purefin.core.data.PlayableMediaRepository
 import hu.bbara.purefin.core.data.PlaybackMediaItemTag
 import hu.bbara.purefin.core.data.PlaybackMethod
 import hu.bbara.purefin.core.data.PlaybackReportContext
+import hu.bbara.purefin.core.download.R
+import hu.bbara.purefin.core.player.isSameLanguage
 import hu.bbara.purefin.core.player.model.MetadataState
 import hu.bbara.purefin.core.player.model.PlaybackProgressSnapshot
 import hu.bbara.purefin.core.player.model.PlaybackStats
@@ -42,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -60,7 +65,8 @@ class PlayerManager @Inject constructor(
     private val playableMediaRepository: PlayableMediaRepository,
     private val trackPreferencesRepository: TrackPreferencesRepository,
     private val trackMatcher: TrackMatcher,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    @param:ApplicationContext private val context: Context
 ) {
     companion object {
         private const val SEEK_SETTLE_TOLERANCE_MS = 750L
@@ -154,7 +160,7 @@ class PlayerManager @Inject constructor(
             scope.launch {
                 val currentMedia = _playlist.value.firstOrNull { it.id == _currentMediaId.value }
                 if (currentMedia == null) {
-                    _playbackState.update { it.copy(error = "Media not found in playlist") }
+                    _playbackState.update { it.copy(error = context.getString(R.string.player_error_not_in_playlist)) }
                     return@launch
                 }
                 val fallbackSeek = pendingFallbackSeek
@@ -250,14 +256,14 @@ class PlayerManager @Inject constructor(
                 player.seekToDefaultPosition(index)
             }
         } else {
-            _playbackState.update { it.copy(error = "Media not found in playlist") }
+            _playbackState.update { it.copy(error = context.getString(R.string.player_error_not_in_playlist)) }
         }
     }
 
     private suspend fun playNewMedia(mediaId: UUID) {
         val playableMedia = playableMediaRepository.getPlayableMedia(mediaId)
         if (playableMedia == null) {
-            _playbackState.update { it.copy(error = "Media not found") }
+            _playbackState.update { it.copy(error = context.getString(R.string.player_error_not_found)) }
             return
         }
         // setMediaItem replaces the whole timeline, so the playlist must start over as well.
@@ -399,10 +405,28 @@ class PlayerManager @Inject constructor(
     }
 
     fun retry() {
+        val currentMediaItem = player.currentMediaItem
+        val mediaId = currentMediaItem?.mediaId?.let { UUID.fromString(it) }
+        val positionMs = fallbackPositionMs()
         clearPendingSeek()
         clearActiveSkippableSegment()
-        player.prepare()
-        player.playWhenReady = true
+        if (mediaId == null || currentMediaItem.playbackReportContext()?.playMethod != PlaybackMethod.TRANSCODE) {
+            player.prepare()
+            player.playWhenReady = true
+            return
+        }
+        // The server never restarts a failed conversion, so a new stream has to be requested.
+        _playbackState.update { it.copy(error = null, isBuffering = true) }
+        scope.launch {
+            val playableMedia = playableMediaRepository.getPlayableMedia(mediaId)
+            if (player.currentMediaItem?.mediaId != currentMediaItem.mediaId) return@launch
+            if (playableMedia == null) {
+                player.prepare()
+            } else {
+                replaceCurrentMediaItem(playableMedia.mediaItem, positionMs)
+            }
+            player.playWhenReady = true
+        }
     }
 
     fun skipActiveSegment() {
@@ -423,10 +447,10 @@ class PlayerManager @Inject constructor(
         val preferences = trackPreferencesRepository
             .getMediaPreferences(currentMedia.preferenceMediaId.toString())
             .firstOrNull()
-            ?: return
 
         // Apply audio preference
-        preferences.audioPreference?.let { audioPreference ->
+        val audioPreference = preferences?.audioPreference
+        if (audioPreference != null) {
             val matchedAudio = trackMatcher.findBestAudioMatch(
                 currentTrackState.audioTracks,
                 audioPreference
@@ -434,10 +458,13 @@ class PlayerManager @Inject constructor(
             if (matchedAudio != null && matchedAudio.id != currentTrackState.selectedAudioTrackId) {
                 applyTrackSelection(matchedAudio)
             }
+        } else {
+            applyPreferredAudioLanguage(currentTrackState)
         }
 
         // Apply subtitle preference
-        preferences.subtitlePreference?.let { subtitlePreference ->
+        val subtitlePreference = preferences?.subtitlePreference
+        if (subtitlePreference != null) {
             val matchedSubtitle = trackMatcher.findBestSubtitleMatch(
                 currentTrackState.textTracks,
                 subtitlePreference
@@ -445,6 +472,38 @@ class PlayerManager @Inject constructor(
             if (matchedSubtitle != null && matchedSubtitle.id != currentTrackState.selectedTextTrackId) {
                 applyTrackSelection(matchedSubtitle)
             }
+        } else {
+            applyPreferredSubtitleLanguage(currentTrackState)
+        }
+    }
+
+    private suspend fun applyPreferredAudioLanguage(trackState: TrackSelectionState) {
+        val language = settingsRepository.value(SettingsOptions.preferredAudioLanguage).first()
+        if (language == SettingsOptions.NO_PREFERRED_LANGUAGE) return
+
+        val selected = trackState.audioTracks.firstOrNull { it.id == trackState.selectedAudioTrackId }
+        if (selected != null && isSameLanguage(selected.language, language)) return
+        trackState.audioTracks
+            .firstOrNull { isSameLanguage(it.language, language) }
+            ?.let(::applyTrackSelection)
+    }
+
+    private suspend fun applyPreferredSubtitleLanguage(trackState: TrackSelectionState) {
+        val language = settingsRepository.value(SettingsOptions.preferredSubtitleLanguage).first()
+        if (language == SettingsOptions.NO_PREFERRED_LANGUAGE) return
+
+        val selected = trackState.textTracks.firstOrNull { it.id == trackState.selectedTextTrackId }
+        val preferred = if (language == SettingsOptions.SUBTITLES_OFF) {
+            trackState.textTracks.firstOrNull { it.isOff }
+        } else {
+            if (selected != null && !selected.forced && isSameLanguage(selected.language, language)) return
+            // Full subtitles win over forced ones.
+            trackState.textTracks
+                .filter { isSameLanguage(it.language, language) }
+                .minByOrNull { it.forced }
+        }
+        if (preferred != null && preferred.id != selected?.id) {
+            applyTrackSelection(preferred)
         }
     }
 
@@ -635,6 +694,10 @@ class PlayerManager @Inject constructor(
     }
 
     private fun mapPlayerError(error: PlaybackException?): String? {
+        val tag = player.currentMediaItem?.localConfiguration?.tag as? PlaybackMediaItemTag
+        if (error != null && tag?.playbackReportContext?.playMethod == PlaybackMethod.TRANSCODE) {
+            return context.getString(R.string.player_error_transcoding)
+        }
         return error?.errorCodeName ?: error?.localizedMessage ?: error?.message
     }
 
@@ -643,8 +706,7 @@ class PlayerManager @Inject constructor(
         val playbackTag = currentMediaItem.localConfiguration?.tag as? PlaybackMediaItemTag
             ?: return false
         val fallbackUrl = playbackTag.transcodingFallbackUrl?.takeIf { it.isNotBlank() } ?: return false
-        val currentMediaItemIndex = player.currentMediaItemIndex
-        if (currentMediaItemIndex == C.INDEX_UNSET) return false
+        if (player.currentMediaItemIndex == C.INDEX_UNSET) return false
 
         val fallbackMediaItem = currentMediaItem.buildUpon()
             .setUri(fallbackUrl)
@@ -657,23 +719,28 @@ class PlayerManager @Inject constructor(
                 )
             )
             .build()
-        val fallbackPositionMs = fallbackPositionMs()
         val playWhenReady = player.playWhenReady
 
-        pendingFallbackSeek = PendingFallbackSeek(
-            mediaId = currentMediaItem.mediaId,
-            positionMs = fallbackPositionMs,
-        )
-        clearStalePendingFallbackSeek(currentMediaItem.mediaId)
-        player.replaceMediaItem(currentMediaItemIndex, fallbackMediaItem)
-        replacePlaylistMediaItem(fallbackMediaItem)
-        clearActiveSkippableSegment()
-        player.seekTo(currentMediaItemIndex, fallbackPositionMs)
-        player.prepare()
+        replaceCurrentMediaItem(fallbackMediaItem, fallbackPositionMs())
         player.playWhenReady = playWhenReady
         _playbackState.update { it.copy(error = null) }
 
         return true
+    }
+
+    /** Swaps the stream of the current item and continues it at [positionMs]. */
+    private fun replaceCurrentMediaItem(mediaItem: MediaItem, positionMs: Long) {
+        val currentMediaItemIndex = player.currentMediaItemIndex
+        pendingFallbackSeek = PendingFallbackSeek(
+            mediaId = mediaItem.mediaId,
+            positionMs = positionMs,
+        )
+        clearStalePendingFallbackSeek(mediaItem.mediaId)
+        player.replaceMediaItem(currentMediaItemIndex, mediaItem)
+        replacePlaylistMediaItem(mediaItem)
+        clearActiveSkippableSegment()
+        player.seekTo(currentMediaItemIndex, positionMs)
+        player.prepare()
     }
 
     private fun fallbackPositionMs(): Long {

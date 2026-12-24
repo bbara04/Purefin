@@ -1,7 +1,10 @@
 package hu.bbara.purefin.data.catalog
 
+import android.content.Context
 import androidx.datastore.core.DataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import hu.bbara.purefin.core.concurrency.SingleFlight
+import hu.bbara.purefin.core.data.HomeLoadState
 import hu.bbara.purefin.core.data.HomeRepository
 import hu.bbara.purefin.core.data.NetworkMonitor
 import hu.bbara.purefin.core.data.UserSessionRepository
@@ -55,6 +58,7 @@ class InMemoryAppContentRepository @Inject constructor(
     private val onlineMediaRepository: InMemoryLocalMediaRepository,
     private val networkMonitor: NetworkMonitor,
     private val singleFlight: SingleFlight,
+    @ApplicationContext private val context: Context,
 ) : HomeRepository {
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error ->
@@ -82,6 +86,9 @@ class InMemoryAppContentRepository @Inject constructor(
     private val latestLibraryContentState = MutableStateFlow<Map<UUID, List<Media>>>(emptyMap())
     override val latestLibraryContent: StateFlow<Map<UUID, List<Media>>> = latestLibraryContentState.asStateFlow()
 
+    private val loadStateState = MutableStateFlow(HomeLoadState.LOADING)
+    override val loadState: StateFlow<HomeLoadState> = loadStateState.asStateFlow()
+
     init {
         ensureReady()
     }
@@ -108,6 +115,7 @@ class InMemoryAppContentRepository @Inject constructor(
                 try {
                     Timber.tag(TAG).d("Refreshing home data")
                     if (!networkMonitor.isOnline.first()) {
+                        loadStateState.value = HomeLoadState.FAILED
                         return@launch
                     }
                     loadLibraries()
@@ -116,14 +124,17 @@ class InMemoryAppContentRepository @Inject constructor(
                     loadNextUp()
                     loadLatestLibraryContent()
                     Timber.tag(TAG).d("Home refresh successful")
+                    loadStateState.value = HomeLoadState.LOADED
                     persistHomeCache()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: HomeRefreshFailedException) {
                     restoreHomeContent(snapshot)
+                    loadStateState.value = HomeLoadState.FAILED
                     Timber.tag(TAG).w(error.cause, "Home refresh failed; keeping cached content")
                 } catch (error: Exception) {
                     restoreHomeContent(snapshot)
+                    loadStateState.value = HomeLoadState.FAILED
                     Timber.tag(TAG).w(error, "Home refresh failed; keeping cached content")
                     networkMonitor.checkConnection()
                 }
@@ -144,7 +155,22 @@ class InMemoryAppContentRepository @Inject constructor(
         continueWatchingState.value = emptyList()
         nextUpState.value = emptyList()
         latestLibraryContentState.value = emptyMap()
+        loadStateState.value = HomeLoadState.LOADING
         homeCacheDataStore.updateData { HomeCacheSerializer.defaultValue }
+    }
+
+    // The only writers of the two rows, so that they stay de-duplicated: one Continue Watching
+    // entry per series, and no Next Up entry for a series that is already in Continue Watching.
+    private fun publishContinueWatching(media: List<Media>) {
+        continueWatchingState.value = media.distinctBy { (it as? Media.EpisodeMedia)?.seriesId ?: it }
+    }
+
+    private fun publishNextUp(media: List<Media>) {
+        val continuedSeriesIds = continueWatchingState.value
+            .filterIsInstance<Media.EpisodeMedia>()
+            .map { it.seriesId }
+            .toSet()
+        nextUpState.value = media.filterNot { it is Media.EpisodeMedia && it.seriesId in continuedSeriesIds }
     }
 
     private suspend fun loadHomeCache() {
@@ -164,10 +190,10 @@ class InMemoryAppContentRepository @Inject constructor(
             suggestionsState.value = cache.suggestions.mapNotNull { it.toMedia() }
         }
         if (cache.continueWatching.isNotEmpty()) {
-            continueWatchingState.value = cache.continueWatching.mapNotNull { it.toMedia() }
+            publishContinueWatching(cache.continueWatching.mapNotNull { it.toMedia() })
         }
         if (cache.nextUp.isNotEmpty()) {
-            nextUpState.value = cache.nextUp.mapNotNull { it.toMedia() }
+            publishNextUp(cache.nextUp.mapNotNull { it.toMedia() })
         }
         if (cache.latestLibraryContent.isNotEmpty()) {
             latestLibraryContentState.value = cache.latestLibraryContent.mapNotNull { (key, items) ->
@@ -242,7 +268,7 @@ class InMemoryAppContentRepository @Inject constructor(
         val filteredLibraries = librariesItem.filter {
             it.collectionType == CollectionType.MOVIES || it.collectionType == CollectionType.TVSHOWS
         }
-        val emptyLibraries = filteredLibraries.mapNotNull { it.toLibrary(serverUrl()) }
+        val emptyLibraries = filteredLibraries.mapNotNull { it.toLibrary(context, serverUrl()) }
         librariesState.value = emptyLibraries
 
         val filledLibraries = emptyLibraries.map { loadLibrary(it) }
@@ -262,11 +288,11 @@ class InMemoryAppContentRepository @Inject constructor(
             }
         return when (library.type) {
             LibraryKind.MOVIES -> library.copy(
-                movies = contentItem.mapNotNull { it.toMovie(serverUrl()) },
+                movies = contentItem.mapNotNull { it.toMovie(context, serverUrl()) },
                 size = contentItem.size,
             )
             LibraryKind.SERIES -> library.copy(
-                series = contentItem.mapNotNull { it.toSeries(serverUrl()) },
+                series = contentItem.mapNotNull { it.toSeries(context, serverUrl()) },
                 size = contentItem.size,
             )
         }
@@ -285,7 +311,7 @@ class InMemoryAppContentRepository @Inject constructor(
         // would briefly drop from the home screen.
         suggestionsItems.forEach { item ->
             if (item.type == BaseItemKind.EPISODE) {
-                onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(serverUrl())))
+                onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(context, serverUrl())))
             }
         }
         suggestionsState.value = suggestionsItems.mapNotNull { item ->
@@ -315,10 +341,10 @@ class InMemoryAppContentRepository @Inject constructor(
         // section would briefly drop from the home screen.
         continueWatchingItems.forEach { item ->
             if (item.type == BaseItemKind.EPISODE) {
-                onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(serverUrl())))
+                onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(context, serverUrl())))
             }
         }
-        continueWatchingState.value = continueWatchingItems.mapNotNull { item ->
+        val media = continueWatchingItems.mapNotNull { item ->
             when (item.type) {
                 BaseItemKind.MOVIE -> Media.MovieMedia(movieId = item.id)
                 BaseItemKind.EPISODE -> item.seriesId?.let { seriesId ->
@@ -330,6 +356,7 @@ class InMemoryAppContentRepository @Inject constructor(
                 }
             }
         }
+        publishContinueWatching(media)
     }
 
     private suspend fun loadNextUp() = singleFlight.run("AppContent:loadNextUp") {
@@ -344,13 +371,14 @@ class InMemoryAppContentRepository @Inject constructor(
         // unresolvable for a single emission and the Next Up section
         // would briefly drop from the home screen.
         nextUpItems.forEach { item ->
-            onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(serverUrl())))
+            onlineMediaRepository.upsertEpisodes(listOf(item.toEpisode(context, serverUrl())))
         }
-        nextUpState.value = nextUpItems.mapNotNull { item ->
+        val media = nextUpItems.mapNotNull { item ->
             item.seriesId?.let { seriesId ->
                 Media.EpisodeMedia(episodeId = item.id, seriesId = seriesId)
             }
         }
+        publishNextUp(media)
     }
 
     private suspend fun loadLatestLibraryContent() = singleFlight.run("AppContent:loadLatestLibraryContent") {
@@ -365,21 +393,21 @@ class InMemoryAppContentRepository @Inject constructor(
                 }
             library.id to when (library.type) {
                 LibraryKind.MOVIES -> latestFromLibrary.mapNotNull {
-                    val movie = it.toMovie(url) ?: return@mapNotNull null
+                    val movie = it.toMovie(context, url) ?: return@mapNotNull null
                     Media.MovieMedia(movieId = movie.id)
                 }
                 LibraryKind.SERIES -> latestFromLibrary.mapNotNull {
                     when (it.type) {
                         BaseItemKind.SERIES -> {
-                            val series = it.toSeries(url) ?: return@mapNotNull null
+                            val series = it.toSeries(context, url) ?: return@mapNotNull null
                             Media.SeriesMedia(seriesId = series.id)
                         }
                         BaseItemKind.SEASON -> {
-                            val season = it.toSeason() ?: return@mapNotNull null
+                            val season = it.toSeason(context) ?: return@mapNotNull null
                             Media.SeasonMedia(seasonId = season.id, seriesId = season.seriesId)
                         }
                         BaseItemKind.EPISODE -> {
-                            val episode = it.toEpisode(url)
+                            val episode = it.toEpisode(context, url)
                             Media.EpisodeMedia(episodeId = episode.id, seriesId = episode.seriesId)
                         }
                         else -> {

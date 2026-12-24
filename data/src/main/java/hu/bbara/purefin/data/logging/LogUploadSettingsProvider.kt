@@ -1,7 +1,10 @@
 package hu.bbara.purefin.data.logging
 
 import hu.bbara.purefin.core.logging.PurefinLogger
+import hu.bbara.purefin.core.download.R
 import hu.bbara.purefin.core.settings.SettingGroup
+import hu.bbara.purefin.core.settings.SettingSection
+import hu.bbara.purefin.core.text.UiText
 import hu.bbara.purefin.core.settings.SettingsGroupProvider
 import hu.bbara.purefin.core.settings.VoidSetting
 import hu.bbara.purefin.data.jellyfin.client.JellyfinApiClient
@@ -22,11 +25,11 @@ class LogUploadSettingsProvider @Inject constructor(
     override val settingGroups: Flow<List<SettingGroup>> = flowOf(
         listOf(
             SettingGroup(
-                title = "Logs",
+                section = SettingSection.ABOUT,
                 options = listOf(
                     VoidSetting(
                         key = UPLOAD_LOGS_KEY,
-                        title = "Upload logs",
+                        title = UiText.Resource(R.string.settings_upload_logs_title),
                         onClick = { uploadLogs() }
                     )
                 )

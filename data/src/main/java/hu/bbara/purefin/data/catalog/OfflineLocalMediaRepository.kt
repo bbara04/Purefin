@@ -67,6 +67,18 @@ class OfflineLocalMediaRepository @Inject constructor(
         // Offline series content is already emitted with its saved episodes.
     }
 
+    override suspend fun refreshMovie(id: UUID) {
+        // Offline content has nothing to refresh from.
+    }
+
+    override suspend fun refreshEpisode(seriesId: UUID, episodeId: UUID) {
+        // Offline content has nothing to refresh from.
+    }
+
+    override suspend fun refreshSeries(id: UUID) {
+        // Offline content has nothing to refresh from.
+    }
+
     override suspend fun updateWatchProgress(mediaId: UUID, positionMs: Long, durationMs: Long) {
         if (durationMs <= 0) return
         val progressPercent = (positionMs.toDouble() / durationMs.toDouble()) * 100.0

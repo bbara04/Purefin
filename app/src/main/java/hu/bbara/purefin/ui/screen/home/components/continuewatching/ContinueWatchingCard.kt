@@ -1,5 +1,15 @@
 package hu.bbara.purefin.ui.screen.home.components.continuewatching
 
+import hu.bbara.purefin.ui.common.rememberCastAwarePlay
+import hu.bbara.purefin.core.model.SeriesUiModel
+import hu.bbara.purefin.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,22 +37,29 @@ internal fun ContinueWatchingCard(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val onClick = rememberHomeMediaSharedBoundsClick(sharedBoundsKey) {
+    val openDetails = rememberHomeMediaSharedBoundsClick(sharedBoundsKey) {
         onMediaSelected(item)
     }
+    val context = LocalContext.current
+    val resume = rememberCastAwarePlay(mediaId = item.id, launchLocal = { context.startActivity(it) })
+    val canResume = item !is SeriesUiModel
 
     MediaImageCard(
         imageUrl = item.primaryImageUrl,
         title = item.primaryText,
         subtitle = item.secondaryText,
-        onClick = onClick,
+        onClick = if (canResume) resume else openDetails,
         popupActions = listOf(
             MediaAction(
-                name = "Mark as watched",
+                name = stringResource(R.string.browse_details),
+                onClick = openDetails
+            ),
+            MediaAction(
+                name = stringResource(R.string.browse_mark_watched),
                 onClick = { onMarkAsWatched(item, true) }
             ),
             MediaAction(
-                name = "Mark as unwatched",
+                name = stringResource(R.string.browse_mark_unwatched),
                 onClick = { onMarkAsWatched(item, false) }
             )
         ),
@@ -66,6 +83,17 @@ internal fun ContinueWatchingCard(
                     )
                 )
         )
+        FilledTonalIconButton(
+            onClick = openDetails,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = stringResource(R.string.browse_details_of, item.primaryText)
+            )
+        }
         item.progress?.let { progress ->
             MediaProgressBar(
                 progress = progress,

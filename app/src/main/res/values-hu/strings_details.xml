@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_mark_watched">Megjelölés megnézettként</string>
+    <string name="details_mark_unwatched">Megjelölés nem megnézettként</string>
+    <string name="details_mark_series_watched">Sorozat megjelölése megnézettként</string>
+    <string name="details_mark_series_unwatched">Sorozat megjelölése nem megnézettként</string>
+    <string name="details_go_to_series">Ugrás a sorozathoz</string>
+    <string name="details_series">Sorozat</string>
+    <string name="details_refresh_failed">Nem sikerült frissíteni. Ellenőrizd a kapcsolatot.</string>
+    <string name="details_load_movie_failed">Nem sikerült betölteni ezt a filmet.</string>
+    <string name="details_load_episode_failed">Nem sikerült betölteni ezt az epizódot.</string>
+    <string name="details_load_series_failed">Nem sikerült betölteni ezt a sorozatot.</string>
+    <string name="details_play_episode">Lejátszás: %1$s</string>
+    <string name="details_resume_episode">Folytatás: %1$s</string>
+    <string name="details_episode_label_runtime">%1$s • %2$s</string>
+    <string name="details_cast">Szereplők</string>
+    <string name="details_crew">Stáb</string>
+    <string name="details_role_director">Rendező</string>
+    <string name="details_role_writer">Író</string>
+    <string name="details_role_creator">Alkotó</string>
+    <string name="details_person_movies">Filmek</string>
+    <string name="details_person_series">Sorozatok</string>
+    <string name="details_person_empty">Nincs más cím tőle a könyvtáradban.</string>
+    <string name="details_person_failed">Nem sikerült betölteni a címeket.</string>
+    <string name="details_download_options">Letöltési lehetőségek</string>
+</resources>

@@ -20,4 +20,6 @@ data class Episode(
     val imageUrlPrefix: String,
     val cast: List<CastMember>,
     val favorite: Boolean = false,
+    val videoInfo: String? = null,
+    val communityRating: Float? = null,
 )

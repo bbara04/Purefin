@@ -7,9 +7,11 @@ import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hu.bbara.purefin.core.download.DownloadState
+import hu.bbara.purefin.core.ui.R
 
 @Composable
 fun DownloadActionButton(
@@ -28,6 +30,14 @@ fun DownloadActionButton(
             is DownloadState.Downloaded -> Icons.Outlined.DownloadDone
             is DownloadState.Failed -> Icons.Outlined.Download
         },
+        contentDescription = stringResource(
+            when (downloadState) {
+                is DownloadState.NotDownloaded -> R.string.details_download
+                is DownloadState.Downloading -> R.string.details_cancel_download
+                is DownloadState.Downloaded -> R.string.details_remove_download
+                is DownloadState.Failed -> R.string.details_retry_download
+            }
+        ),
         height = height,
         modifier = modifier,
         onClick = onClick,

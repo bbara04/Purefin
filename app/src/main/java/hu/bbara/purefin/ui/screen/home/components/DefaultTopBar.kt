@@ -1,5 +1,7 @@
 package hu.bbara.purefin.ui.screen.home.components
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
@@ -54,6 +56,7 @@ fun DefaultTopBar(
     title: String? = null,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     transparentUntilScrolled: Boolean = false,
+    subtitle: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -69,11 +72,22 @@ fun DefaultTopBar(
                     )
                 }
                 if (title != null) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Column {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (subtitle != null) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         },

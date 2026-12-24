@@ -62,6 +62,9 @@ class MovieScreenViewModel @Inject constructor(
     private val _loadFailed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
 
+    private val _refreshFailed = MutableStateFlow(false)
+    val refreshFailed: StateFlow<Boolean> = _refreshFailed.asStateFlow()
+
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.NotDownloaded)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
@@ -140,6 +143,24 @@ class MovieScreenViewModel @Inject constructor(
                 _loadFailed.value = true
             }
         }
+    }
+
+    fun refresh() {
+        val movie = _movie.value ?: return
+        viewModelScope.launch {
+            try {
+                mediaCatalogReader(movie.offline).refreshMovie(movie.id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "Failed to refresh ${movie.id}")
+                _refreshFailed.value = true
+            }
+        }
+    }
+
+    fun onRefreshFailureShown() {
+        _refreshFailed.value = false
     }
 
     fun markAsWatched(watched: Boolean) {

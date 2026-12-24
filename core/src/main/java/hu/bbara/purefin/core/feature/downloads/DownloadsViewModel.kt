@@ -1,5 +1,6 @@
 package hu.bbara.purefin.core.feature.downloads
 
+import hu.bbara.purefin.model.episodeLabel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -91,7 +92,7 @@ class DownloadsViewModel @Inject constructor(
                             .map {
                                 DownloadedEpisode(
                                     media = EpisodeUiModel(it),
-                                    title = "S${it.seasonIndex.toString().padStart(2, '0')}xE${it.index.toString().padStart(2, '0')} : ${it.title}",
+                                    title = "${episodeLabel(it.seasonIndex, it.index)} · ${it.title}",
                                     isSmart = it.id in smartIds,
                                     sizeBytes = downloadManager.getDownloadedBytes(it.id.toString()),
                                 )

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_audio_track">Audio Track</string>
+    <string name="details_subtitles">Subtitles</string>
+    <string name="details_synopsis">Synopsis</string>
+    <string name="details_show_more">Show more</string>
+    <string name="details_show_less">Show less</string>
+    <string name="details_play">Play</string>
+    <string name="details_resume">Resume</string>
+    <string name="details_download">Download</string>
+    <string name="details_cancel_download">Cancel download</string>
+    <string name="details_remove_download">Remove download</string>
+    <string name="details_retry_download">Retry download</string>
+    <string name="details_community_rating">Community rating %1$s</string>
+</resources>

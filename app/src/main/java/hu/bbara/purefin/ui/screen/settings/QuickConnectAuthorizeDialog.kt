@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.bbara.purefin.R
 import hu.bbara.purefin.core.feature.settings.QuickConnectAuthorizeViewModel
+import hu.bbara.purefin.ui.common.text.asString
 
 @Composable
 fun QuickConnectAuthorizeDialog(
@@ -31,7 +32,7 @@ fun QuickConnectAuthorizeDialog(
     val code by viewModel.code.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
     val result by viewModel.result.collectAsStateWithLifecycle()
-    val errorMessage = (result as? QuickConnectAuthorizeViewModel.Result.Error)?.message
+    val errorMessage = (result as? QuickConnectAuthorizeViewModel.Result.Error)?.message?.asString()
 
     LaunchedEffect(result) {
         if (result is QuickConnectAuthorizeViewModel.Result.Success) {

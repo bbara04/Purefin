@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import hu.bbara.purefin.R
 import hu.bbara.purefin.core.data.SeerrMedia
 import hu.bbara.purefin.model.MediaKind
-import hu.bbara.purefin.ui.common.card.MediaImageCard
+import hu.bbara.purefin.ui.common.card.PosterGridCard
 import hu.bbara.purefin.ui.common.seerr.seerrStatusLabel
 
 @Composable
@@ -20,7 +20,7 @@ internal fun SeerrResultCard(
     )
     val status = seerrStatusLabel(item.status)
     val year = item.year
-    MediaImageCard(
+    PosterGridCard(
         imageUrl = item.posterUrl,
         title = item.title,
         subtitle = when {
