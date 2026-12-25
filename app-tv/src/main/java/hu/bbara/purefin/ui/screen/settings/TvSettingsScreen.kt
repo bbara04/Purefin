@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -30,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
@@ -106,45 +109,45 @@ fun TvSettingsScreen(
             TvSettingsTopBar(onBack = onBack)
         }
     ) { innerPadding ->
-        LazyColumn(
+        // Not lazy: D-pad focus can't move to rows that are not composed yet.
+        Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
         ) {
-            item {
-                Text(
-                    text = stringResource(R.string.tv_settings_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp)
-                )
-            }
+            Text(
+                text = stringResource(R.string.tv_settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp)
+            )
 
             settingGroups.forEach { group ->
                 group.section.titleRes?.let { titleRes ->
-                    item {
-                        Text(
-                            text = stringResource(titleRes),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
-                        )
-                    }
+                    Text(
+                        text = stringResource(titleRes),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)
+                    )
                 }
 
                 group.options.forEach { option ->
-                    item(key = option.key) {
-                        TvSettingOptionItem(
-                            option = option,
-                            viewModel = viewModel,
-                            requestInitialFocus = option.key == initialFocusKey
-                        )
-                        HorizontalDivider()
+                    key(option.key) {
+                        Column {
+                            TvSettingOptionItem(
+                                option = option,
+                                viewModel = viewModel,
+                                requestInitialFocus = option.key == initialFocusKey
+                            )
+                            HorizontalDivider()
+                        }
                     }
                 }
 
                 if (group.section == SettingSection.ACCOUNT) {
-                    item(key = "switch_account") {
+                    Column {
                         TvVoidSettingItem(
                             title = stringResource(R.string.tv_settings_switch_account),
                             onClick = {
